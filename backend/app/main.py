@@ -7,7 +7,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import auth, health
+from app.auth.rate_limit import SlidingWindowLimiter
 from app.core.db import create_engine_for
 from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
@@ -29,6 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.pg_engine = create_engine_for(settings, "app")
         app.state.neo4j_driver = create_driver(settings)
         app.state.graph_reader = GraphReader(app.state.neo4j_driver, settings.neo4j_database)
+        app.state.login_limiter = SlidingWindowLimiter(
+            settings.login_max_attempts, settings.login_window_seconds
+        )
         log.info("startup", env=settings.env, data_mode=settings.data_mode)
         try:
             yield
@@ -49,4 +53,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_problem_handlers(app)
     app.add_middleware(RequestContextMiddleware)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app

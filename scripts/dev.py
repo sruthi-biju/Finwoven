@@ -525,6 +525,19 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return devtools("migrate", *extra)
 
 
+def cmd_seed_users(args: argparse.Namespace) -> int:
+    extra = ["--reset-passwords"] if args.reset_passwords else []
+    return devtools("seed-users", *extra)
+
+
+def cmd_token(args: argparse.Namespace) -> int:
+    extra = ["--institution-id", args.institution_id, "--subject", args.subject]
+    for scope in args.scope:
+        extra += ["--scope", scope]
+    extra += ["--minutes", str(args.minutes)]
+    return devtools("token", *extra)
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -565,6 +578,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--database", help="PostgreSQL database (default FINWOVEN_PG_DB)")
     p.add_argument("--skip-neo4j", action="store_true")
     p.set_defaults(func=cmd_migrate)
+
+    p = sub.add_parser("seed-users", help="one synthetic user per role (passwords in var/)")
+    p.add_argument("--reset-passwords", action="store_true")
+    p.set_defaults(func=cmd_seed_users)
+
+    p = sub.add_parser("token", help="short-lived HS256 machine token (tests/machine clients)")
+    p.add_argument("--institution-id", required=True)
+    p.add_argument("--subject", default="local-machine-client")
+    p.add_argument("--scope", action="append", default=[], help="e.g. customer:read")
+    p.add_argument("--minutes", type=int, default=5)
+    p.set_defaults(func=cmd_token)
     return parser
 
 

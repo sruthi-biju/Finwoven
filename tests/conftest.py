@@ -49,7 +49,14 @@ def settings() -> Settings:
     test_db = s.pg_test_db
     if not test_db.endswith("_test"):
         raise RuntimeError(f"refusing to run tests against {test_db!r}: name must end in _test")
-    return s.model_copy(update={"pg_db": test_db})
+    return s.model_copy(
+        update={
+            "pg_db": test_db,
+            "allowed_origins": "https://testserver",
+            "login_max_attempts": 3,
+            "login_window_seconds": 60,
+        }
+    )
 
 
 @pytest.fixture(scope="session")
@@ -111,3 +118,33 @@ async def app_client(settings: Settings, migrated_db: str) -> AsyncIterator[Asyn
             headers={"origin": "https://testserver"},
         ) as client:
             yield client
+
+
+TEST_PASSWORD = "correct horse battery staple (synthetic)"
+
+
+@pytest.fixture
+def make_user(migrator: psycopg.Connection) -> Callable[..., dict[str, object]]:
+    from app.auth.passwords import hash_password
+
+    hashed = hash_password(TEST_PASSWORD)
+
+    def _make(
+        institution_id: uuid.UUID, role: str = "rm", active: bool = True
+    ) -> dict[str, object]:
+        user_id = uuid.uuid4()
+        username = f"u-{user_id.hex[:16]}"
+        migrator.execute(
+            "INSERT INTO app_user (user_id, institution_id, username, display_name, role, "
+            "password_hash, is_active) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (user_id, institution_id, username, f"Synthetic {role}", role, hashed, active),
+        )
+        return {
+            "user_id": user_id,
+            "username": username,
+            "password": TEST_PASSWORD,
+            "institution_id": institution_id,
+            "role": role,
+        }
+
+    return _make
