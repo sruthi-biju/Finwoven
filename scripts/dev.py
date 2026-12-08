@@ -29,7 +29,7 @@ WEB = ROOT / "apps" / "web"
 ENV_FILE = ROOT / ".env"
 IS_WINDOWS = os.name == "nt"
 
-# Agreed pins (handoff/PHASE0_CLAUDE_CODE_HANDOFF.md). Doctor compares installed tools against these.
+# Agreed pins (handoff/PHASE0_CLAUDE_CODE_HANDOFF.md). Doctor compares tools against these.
 PINS = {
     "uv": "0.13.13",
     "python": "3.14",
@@ -84,9 +84,13 @@ def run_capture(cmd: list[str], timeout: float = 20.0) -> str | None:
         return None
     try:
         proc = subprocess.run(
-            [exe, *cmd[1:]], capture_output=True, text=True, timeout=timeout, check=False
+            [exe, *cmd[1:]],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except OSError, subprocess.TimeoutExpired:
         return None
     return (proc.stdout + proc.stderr).strip()
 
@@ -116,7 +120,7 @@ def total_ram_bytes() -> int | None:
         pages = os.sysconf("SC_PHYS_PAGES")
         page_size = os.sysconf("SC_PAGE_SIZE")
         return int(pages * page_size)
-    except (ValueError, OSError, AttributeError):
+    except ValueError, OSError, AttributeError:
         return None
 
 
@@ -148,7 +152,7 @@ def version_check(name: str, found: str | None, pin: str, required: bool = True)
         return Check(name, "FAIL" if required else "WARN", f"not found (agreed pin {pin})")
     if found == pin or found.startswith(pin + "."):
         return Check(name, "OK", f"{found} (pin {pin})")
-    if found.split(".")[0] == pin.split(".")[0]:
+    if found.split(".")[0] == pin.split(".", maxsplit=1)[0]:
         return Check(name, "WARN", f"{found} differs from pin {pin} (same major)")
     return Check(name, "FAIL", f"{found} does not match pin {pin}")
 
@@ -167,7 +171,7 @@ def find_neo4j_version() -> str | None:
                 found = first_version(proc.stdout + proc.stderr)
                 if found:
                     return found
-            except (OSError, subprocess.TimeoutExpired):
+            except OSError, subprocess.TimeoutExpired:
                 continue
         else:
             found = first_version(run_capture(cmd, timeout=60))
@@ -183,7 +187,11 @@ def find_postgres_version() -> str | None:
         if exe.is_file():
             try:
                 proc = subprocess.run(
-                    [str(exe), "--version"], capture_output=True, text=True, timeout=20, check=False
+                    [str(exe), "--version"],
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                    check=False,
                 )
                 return first_version(proc.stdout)
             except OSError:
@@ -193,7 +201,13 @@ def find_postgres_version() -> str | None:
 
 def doctor_checks(require_services: bool) -> list[Check]:
     checks: list[Check] = []
-    checks.append(Check("os", "OK", f"{platform.system()} {platform.release()} ({platform.machine()})"))
+    checks.append(
+        Check(
+            "os",
+            "OK",
+            f"{platform.system()} {platform.release()} ({platform.machine()})",
+        )
+    )
 
     ram = total_ram_bytes()
     if ram is None:
@@ -202,7 +216,11 @@ def doctor_checks(require_services: bool) -> list[Check]:
         gb = ram / 1024**3
         status = "FAIL" if gb < MIN_RAM_GB - 0.5 else ("WARN" if gb < WARN_RAM_GB - 0.5 else "OK")
         checks.append(
-            Check("ram", status, f"{gb:.1f} GB (min {MIN_RAM_GB}, recommended {WARN_RAM_GB})")
+            Check(
+                "ram",
+                status,
+                f"{gb:.1f} GB (min {MIN_RAM_GB}, recommended {WARN_RAM_GB})",
+            )
         )
 
     machine = platform.machine().lower()
@@ -218,7 +236,11 @@ def doctor_checks(require_services: bool) -> list[Check]:
 
     cores = os.cpu_count() or 0
     checks.append(
-        Check("cpu", "OK" if cores >= MIN_CORES else "FAIL", f"{cores} logical cores (min {MIN_CORES})")
+        Check(
+            "cpu",
+            "OK" if cores >= MIN_CORES else "FAIL",
+            f"{cores} logical cores (min {MIN_CORES})",
+        )
     )
 
     free_gb = shutil.disk_usage(ROOT).free / 1024**3
@@ -238,13 +260,19 @@ def doctor_checks(require_services: bool) -> list[Check]:
             py = run_capture(["uv", "python", "find", PINS["python"]])
             py = run_capture([py, "--version"]) if py and Path(py).exists() else None
     checks.append(version_check("python (uv)", first_version(py), PINS["python"]))
-    checks.append(version_check("node", first_version(run_capture(["node", "--version"])), PINS["node"]))
+    checks.append(
+        version_check("node", first_version(run_capture(["node", "--version"])), PINS["node"])
+    )
     java = first_version(run_capture(["java", "-version"]), r'version "(\d+)')
     checks.append(version_check("java", java, PINS["java"]))
     checks.append(version_check("postgresql", find_postgres_version(), PINS["postgresql"]))
     checks.append(version_check("neo4j", find_neo4j_version(), PINS["neo4j"]))
 
-    service_ports = {"FINWOVEN_PG_PORT", "FINWOVEN_NEO4J_HTTP_PORT", "FINWOVEN_NEO4J_BOLT_PORT"}
+    service_ports = {
+        "FINWOVEN_PG_PORT",
+        "FINWOVEN_NEO4J_HTTP_PORT",
+        "FINWOVEN_NEO4J_BOLT_PORT",
+    }
     for key, default in DEFAULT_PORTS.items():
         port = int(env_value(key, str(default)) or default)
         in_use = port_in_use(port)
@@ -272,7 +300,9 @@ def doctor_checks(require_services: bool) -> list[Check]:
     if not ENV_FILE.exists():
         checks.append(Check(".env", "WARN", "missing; run: python scripts/dev.py init-secrets"))
     elif data_mode != "synthetic":
-        checks.append(Check(".env", "FAIL", f"FINWOVEN_DATA_MODE={data_mode!r}; must be 'synthetic'"))
+        checks.append(
+            Check(".env", "FAIL", f"FINWOVEN_DATA_MODE={data_mode!r}; must be 'synthetic'")
+        )
     else:
         checks.append(Check(".env", "OK", "present, FINWOVEN_DATA_MODE=synthetic"))
     return checks

@@ -1,0 +1,15 @@
+# Shared ruff config (used from the repo root by pre-commit and from backend/ by dev.py).
+line-length = 100
+target-version = "py314"
+src = ["backend", "simulator", "tests", "scripts"]
+extend-exclude = ["apps"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PL", "C4", "PT", "DTZ"]
+ignore = ["PLR0913", "PLR2004", "S101"]
+
+[lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "PLR0915", "S311", "S608"]
+"scripts/**" = ["S603", "S607", "PLR0912", "PLR0915", "PLR0911", "S608", "EXE001"]
+"simulator/**" = ["S311"]
+"migrations/**" = ["E501"]
