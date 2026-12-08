@@ -1,30 +1,72 @@
-# Project status — initial handoff
+# Project status
 Last updated: 2026-12-08
-Phase: 0 — not started. This pack contains specifications only; no application, repository, runtime or tests verified.
-Approved baseline: SOLUTION_HANDBOOK.md v0.2. Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
+Phase: 0 (native environment, connectivity, initialization). Implemented on branch
+`claude/project-thread-lm6ot4`; awaiting owner review and approval. Not production-ready.
+Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
+Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Current task
-Inspect local prerequisites, propose repo structure and pinned compatible versions, then scaffold a minimal runnable local system with synthetic-only configuration, health checks and smoke tests.
+## Phase 0 slices
+| Slice | What | State |
+|---|---|---|
+| S0 | `dev.py doctor`: RAM/cores/disk minimums, version pins, ports, .env, ARM64 guard | verified (CI ubuntu) |
+| S1 | Repo skeleton, exact pins, uv.lock, ruff/mypy strict, import-linter, pre-commit + gitleaks | verified (CI ubuntu) |
+| S2 | Install/start/stop/status scripts, Windows and Ubuntu; services on 127.0.0.1, capped config | Ubuntu verified in CI; Windows implemented, first CI run on the PR to main, then owner run |
+| S3 | Settings (synthetic-only guard), roles and databases (`init-db`, idempotent) | verified (CI ubuntu) |
+| S4 | Async FastAPI core: JSON logs with redaction, RFC 9457 problems, security headers, health live/ready | verified (CI ubuntu) |
+| S5 | Alembic + Neo4j migrations; RLS FORCE on every institution table; append-only audit | verified (CI ubuntu) |
+| S6 | Cookie-session login (Argon2id, CSRF, origin check, rate limit, audit), scoped HS256 machine tokens | verified (CI ubuntu) |
+| S7 | Worker: LISTEN/NOTIFY + polling, SKIP LOCKED leases, idempotent projection, quarantine, checkpoint | verified (CI ubuntu, real Neo4j) |
+| S8 | Seeded synthetic simulator (outbox), customer list (RLS) and graph (read-only Neo4j) API | verified (CI ubuntu) |
+| S9 | React web app (login, health, customers, Cytoscape graph + accessible table), generated client, demo mode | verified (CI ubuntu, Playwright) |
+| S10 | `dev.py verify`, schemathesis contract fuzzing, Playwright + axe + CSP smoke tests, CI | ubuntu verified; windows job pending first run |
+| S11 | Status, ADRs, runbook, PR | done in this handoff |
 
-## Phase 0 planning (2026-12-08) — PLANNED only
-- Plan doc: "Finwoven Phase 0 Implementation Plan" (Claude Docs, project). Handoff: handoff/PHASE0_CLAUDE_CODE_HANDOFF.md. Prompts: BUILD_PROMPTS.md. Rules: CLAUDE.md.
-- Handbook v0.2.2 = v0.2 + A1 local-first (ADR-014) + A2 review hardening (ADR-010, 011, 013, 015-020), both owner-approved; requirements unchanged.
-- Platform: native Windows 10/11 on several devices (minimum 8 GB RAM, 4 cores, 10 GB disk); CI ubuntu-24.04 always, windows-2025 on PRs to main. Product name: Finwoven (package/identifier prefix `finwoven`, ADR-021). Repo: https://github.com/sruthi-biju/Finwoven (exists; nothing pushed by Claude).
-- Stack: PostgreSQL 18.7 + Neo4j Community 2026.10.2 as Windows services (Java 21); uv + Python 3.14; async FastAPI + worker (LISTEN/NOTIFY); cookie-session login; Postgres RLS; read-only graph access from API; Node 26 + shadcn/ui + @hey-api client; demo mode served by FastAPI with strict CSP.
-- Versions read from official sources 2026-12-08; not installed or tested together. No repo exists; no code run.
-- Still open: CSP style exception (only if needed), code licence, runtime LLM provider/budget, jurisdiction/licences, production deployment target.
+"Verified" means it ran in GitHub Actions ubuntu-24.04 against native PostgreSQL 18.7 and Neo4j
+Community 2026.10.2 (Java 21) with every service required, and passed.
 
-## Open decisions
-- Exact versions, local RAM/storage and operating environment to verify.
-- Runtime LLM provider/model and budget (disabled until configured); separate from Claude coding subscription.
-- Jurisdiction, market data licenses, live identity provider and enterprise graph licensing pending.
-- No real customer data or real predictive validation available.
+## Actual results (2026-12-08)
+- CI ubuntu-24.04, `dev.py verify --ci`: ruff, ruff format, mypy --strict, import-linter,
+  pytest 112 passed with 87% branch coverage (floor 80%), npm ci, eslint, tsc, vitest 16 passed,
+  generated client current, pip-audit and npm audit clean.
+- CI browser smoke tests (demo mode, Chromium, axe WCAG 2.1 AA, zero CSP violations): 3 passed
+  (login and wrong password, sign in/health/sign out, customer graph and table from Neo4j).
+  Run 48162019617, commit 447f881.
+- Cloud sandbox (PostgreSQL 16, no Neo4j, informal only): pytest 100 passed and 12 skipped (all
+  12 need Neo4j); Playwright login, health and sign-out passed.
+- Not yet run: the windows-2025 CI job and the owner's run on a real Windows device.
 
-## Session handoff template
-Date / branch / commit:
-Task and requirement IDs:
-Implemented files:
-Commands and actual test results:
-Unrun tests / blockers:
-Decisions and changed assumptions:
-Next smallest task:
+## Bugs found and fixed by the Phase 0 tests
+- Neo4j would not start where another JDK is the default (CI had Java 17): Java 21 pinned (ADR-028).
+- Doctor read a Java error message as the Neo4j version: calendar-version match.
+- Zod 4 and Cytoscape each caused a CSP violation: fixed without weakening the CSP (ADR-026).
+- Sign-out left the user cached, so /login bounced back: session query cleared.
+- A Neo4j outage returned 500: now 503 "Graph unavailable" with Retry-After.
+- The OpenAPI document omitted the error responses the API really returns; machine tokens on
+  browser-only endpoints got 400 instead of 403.
+
+## Requirement coverage in Phase 0 (foundation only)
+GOV-01 tenant scope (RLS + app-layer checks), GOV-02 audit (append-only, login events),
+CORE-02/LIVE outbox to graph projection with idempotent replay (foundation), synthetic-data
+guard. No banking domain model yet (Phase 1).
+
+## Owner decisions needed
+- Approve Phase 0 and the merge of the PR to main.
+- Approve proposed ADR-022..028 in DECISIONS.md (ADR-024 adds dependencies: sqlalchemy asyncio
+  extra, @types packages, pre-commit hooks).
+- Run the Windows setup once on one device (docs/runbooks/local-setup.md) and paste the output.
+- Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
+  jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version) status.
+
+## Known gaps and risks
+- Windows path is implemented but unverified until the windows-2025 job and the owner run.
+  The EDB installer URL pattern and Temurin-through-winget path are the least certain parts.
+- Windows on ARM64 unsupported (no psycopg-binary win_arm64 cp314 wheel).
+- Role-to-permission map and login rate limiter are Phase 0 placeholders (ADR-023).
+- Bundle is ~1 MB (Cytoscape); code-splitting deferred.
+
+## Next smallest task (after approval)
+Phase 1: ontology v0 and data contracts with coherent multi-source synthetic fixtures (CORE-01).
+
+## Session handoff
+Date / branch: 2026-12-08 / claude/project-thread-lm6ot4 (PR to main).
+Commands: see README quick start and docs/runbooks/local-setup.md.
