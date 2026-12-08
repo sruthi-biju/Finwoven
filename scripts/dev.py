@@ -16,6 +16,7 @@ import ctypes
 import os
 import platform
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -319,6 +320,168 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+# --------------------------------------------------------------------------- secrets and .env
+
+SECRET_PLACEHOLDER_PREFIX = "CHANGE_ME"  # noqa: S105 - placeholder marker, not a secret
+
+
+def new_secret() -> str:
+    # Hex keeps secrets safe inside connection strings and command lines.
+    return secrets.token_hex(32)
+
+
+def write_env_values(updates: dict[str, str], path: Path = ENV_FILE) -> None:
+    """Update or append KEY=VALUE lines, keeping comments and order."""
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    remaining = dict(updates)
+    out: list[str] = []
+    for line in lines:
+        key = (
+            line.split("=", 1)[0].strip()
+            if "=" in line and not line.lstrip().startswith("#")
+            else None
+        )
+        if key is not None and key in remaining:
+            out.append(f"{key}={remaining.pop(key)}")
+        else:
+            out.append(line)
+    out.extend(f"{k}={v}" for k, v in remaining.items())
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def cmd_init_secrets(args: argparse.Namespace) -> int:
+    """Create .env from .env.example, filling every CHANGE_ME with a per-device random secret.
+
+    Idempotent: existing non-placeholder values are never replaced.
+    """
+    example = ROOT / ".env.example"
+    template = read_env_file(example)
+    created = not ENV_FILE.exists()
+    if created:
+        ENV_FILE.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
+    current = read_env_file()
+    updates: dict[str, str] = {}
+    for key, default in template.items():
+        value = current.get(key)
+        if value is None:
+            value = default
+            updates[key] = value
+        if value.startswith(SECRET_PLACEHOLDER_PREFIX):
+            updates[key] = new_secret()
+    if updates:
+        write_env_values(updates)
+    if not IS_WINDOWS:
+        os.chmod(ENV_FILE, 0o600)
+    filled = sorted(k for k, v in updates.items() if v and k in template)
+    print(f"{'created' if created else 'updated'} {ENV_FILE.name}: {len(filled)} value(s) set")
+    for key in filled:
+        print(f"  {key}")
+    if read_env_file().get("FINWOVEN_DATA_MODE") != "synthetic":
+        print("FINWOVEN_DATA_MODE must be 'synthetic'", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_set_env(args: argparse.Namespace) -> int:
+    if not args.key.startswith("FINWOVEN_"):
+        print("only FINWOVEN_* keys can be set", file=sys.stderr)
+        return 2
+    if args.key == "FINWOVEN_DATA_MODE" and args.value != "synthetic":
+        print("FINWOVEN_DATA_MODE must be 'synthetic'", file=sys.stderr)
+        return 2
+    write_env_values({args.key: args.value})
+    print(f"set {args.key}")
+    return 0
+
+
+def cmd_get_env(args: argparse.Namespace) -> int:
+    value = env_value(args.key)
+    if value is None:
+        return 1
+    print(value)
+    return 0
+
+
+# --------------------------------------------------------------------------- service configuration
+
+BEGIN_MARK = "# >>> finwoven managed block (dev.py configure-services) >>>"
+END_MARK = "# <<< finwoven managed block <<<"
+
+
+def replace_managed_block(text: str, block: str) -> str:
+    start = text.find(BEGIN_MARK)
+    end = text.find(END_MARK)
+    managed = f"{BEGIN_MARK}\n{block.rstrip()}\n{END_MARK}\n"
+    if start != -1 and end != -1:
+        return text[:start] + managed + text[end + len(END_MARK) :].lstrip("\n")
+    return text.rstrip("\n") + "\n\n" + managed
+
+
+def render_template(name: str, values: dict[str, str]) -> str:
+    text = (ROOT / "infra" / "local" / name).read_text(encoding="utf-8")
+    for key, value in values.items():
+        text = text.replace("{{" + key + "}}", value)
+    if "{{" in text:
+        raise SystemExit(f"unrendered placeholder in {name}")
+    return text
+
+
+def service_values() -> dict[str, str]:
+    keys = [
+        "FINWOVEN_PG_PORT",
+        "FINWOVEN_PG_SHARED_BUFFERS",
+        "FINWOVEN_PG_WORK_MEM",
+        "FINWOVEN_PG_MAX_CONNECTIONS",
+        "FINWOVEN_NEO4J_HTTP_PORT",
+        "FINWOVEN_NEO4J_BOLT_PORT",
+        "FINWOVEN_NEO4J_HEAP",
+        "FINWOVEN_NEO4J_PAGECACHE",
+    ]
+    example = read_env_file(ROOT / ".env.example")
+    return {k: env_value(k, example.get(k)) or example[k] for k in keys}
+
+
+def cmd_configure_services(args: argparse.Namespace) -> int:
+    """Write localhost-only, memory-capped config for PostgreSQL and Neo4j (idempotent)."""
+    values = service_values()
+    pg_conf_file = args.pg_conf or env_value("FINWOVEN_PG_CONF")
+    neo4j_conf = args.neo4j_conf or env_value("FINWOVEN_NEO4J_CONF")
+    if not pg_conf_file and not neo4j_conf:
+        print("set FINWOVEN_PG_CONF and/or FINWOVEN_NEO4J_CONF (or pass --pg-conf/--neo4j-conf)")
+        return 2
+    if pg_conf_file:
+        path = Path(pg_conf_file)
+        block = render_template("postgres/finwoven.conf.template", values)
+        path.write_text(
+            replace_managed_block(path.read_text(encoding="utf-8"), block), encoding="utf-8"
+        )
+        print(f"PostgreSQL config updated: {path}")
+    if neo4j_conf:
+        path = Path(neo4j_conf)
+        block = render_template("neo4j/finwoven-neo4j.conf.template", values)
+        original = path.read_text(encoding="utf-8")
+        # Remove our keys from the vendor part so the managed block is the only definition.
+        managed_keys = {
+            line.split("=", 1)[0].strip()
+            for line in block.splitlines()
+            if "=" in line and not line.startswith("#")
+        }
+        kept = []
+        in_block = False
+        for line in original.splitlines():
+            if line.startswith(BEGIN_MARK):
+                in_block = True
+            if not in_block and line.split("=", 1)[0].strip() in managed_keys:
+                kept.append("#" + line + "  # overridden by finwoven managed block")
+                continue
+            kept.append(line)
+            if line.startswith(END_MARK):
+                in_block = False
+        path.write_text(replace_managed_block("\n".join(kept) + "\n", block), encoding="utf-8")
+        print(f"Neo4j config updated: {path}")
+    return 0
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -333,6 +496,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="fail (not warn) when PostgreSQL or Neo4j is not listening",
     )
     p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("init-secrets", help="create/complete .env with per-device random secrets")
+    p.set_defaults(func=cmd_init_secrets)
+
+    p = sub.add_parser("set-env", help="set one FINWOVEN_* value in .env")
+    p.add_argument("key")
+    p.add_argument("value")
+    p.set_defaults(func=cmd_set_env)
+
+    p = sub.add_parser("get-env", help="print one value from the environment or .env")
+    p.add_argument("key")
+    p.set_defaults(func=cmd_get_env)
+
+    p = sub.add_parser("configure-services", help="write localhost-only, capped service config")
+    p.add_argument("--pg-conf", help="postgresql.conf path (default FINWOVEN_PG_CONF)")
+    p.add_argument("--neo4j-conf", help="neo4j.conf path (default FINWOVEN_NEO4J_CONF)")
+    p.set_defaults(func=cmd_configure_services)
     return parser
 
 
