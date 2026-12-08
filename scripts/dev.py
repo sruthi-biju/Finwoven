@@ -582,6 +582,81 @@ def cmd_worker(args: argparse.Namespace) -> int:
     return uv_run(["python", "-m", "worker"])
 
 
+# --------------------------------------------------------------------------- test and verify
+
+
+def pytest_args(extra: list[str]) -> list[str]:
+    return ["pytest", "-c", str(BACKEND / "pyproject.toml"), *extra]
+
+
+def cmd_test(args: argparse.Namespace) -> int:
+    return uv_run(pytest_args(args.pytest_args))
+
+
+def npm() -> str | None:
+    return shutil.which("npm.cmd" if IS_WINDOWS else "npm") or shutil.which("npm")
+
+
+def run_step(name: str, cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> bool:
+    print(f"\n=== {name}: {' '.join(cmd)}", flush=True)
+    proc = subprocess.run(cmd, cwd=cwd, env=env or backend_env(), check=False)
+    print(f"=== {name}: {'PASS' if proc.returncode == 0 else f'FAIL ({proc.returncode})'}")
+    return proc.returncode == 0
+
+
+def verify_steps(ci: bool) -> list[tuple[str, list[str], Path, dict[str, str] | None]]:
+    uv = shutil.which("uv") or "uv"
+    run = [uv, "run", "--project", str(BACKEND), "--locked"]
+    test_env = backend_env()
+    test_env["FINWOVEN_TEST_REQUIRE_SERVICES"] = "1"
+    steps: list[tuple[str, list[str], Path, dict[str, str] | None]] = [
+        ("ruff check", [*run, "ruff", "check", "."], ROOT, None),
+        ("ruff format", [*run, "ruff", "format", "--check", "."], ROOT, None),
+        (
+            "mypy --strict",
+            [*run, "mypy", "app", "worker", "../simulator/finwoven_sim", "../scripts/dev.py"],
+            BACKEND,
+            None,
+        ),
+        ("import-linter", [*run, "lint-imports"], BACKEND, None),
+        (
+            "pytest + coverage",
+            [*run, *pytest_args(["--cov", "--cov-report=term-missing:skip-covered", "-q"])],
+            BACKEND,
+            test_env,
+        ),
+    ]
+    npm_exe = npm()
+    if (WEB / "package.json").exists() and npm_exe:
+        steps += [
+            ("npm ci", [npm_exe, "ci", "--no-audit", "--no-fund"], WEB, None),
+            ("eslint", [npm_exe, "run", "lint"], WEB, None),
+            ("tsc", [npm_exe, "run", "typecheck"], WEB, None),
+            ("vitest", [npm_exe, "run", "test"], WEB, None),
+        ]
+    steps.append(
+        ("pip-audit", [*run, "python", str(ROOT / "scripts" / "audit_python.py")], BACKEND, None)
+    )
+    if (WEB / "package.json").exists() and npm_exe:
+        steps.append(
+            ("npm audit", [npm_exe, "audit", "--audit-level=high", "--omit=dev"], WEB, None)
+        )
+    return steps
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    results: list[tuple[str, bool]] = []
+    for name, cmd, cwd, env in verify_steps(args.ci):
+        ok = run_step(name, cmd, cwd, env)
+        results.append((name, ok))
+        if not ok:
+            break
+    print("\n=== verify summary")
+    for name, ok in results:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}")
+    return 0 if results and all(ok for _, ok in results) else 1
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -639,6 +714,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("worker", help="run only the outbox worker")
     p.set_defaults(func=cmd_worker)
+
+    p = sub.add_parser("test", help="run pytest (extra args are passed through)")
+    p.add_argument("pytest_args", nargs=argparse.REMAINDER)
+    p.set_defaults(func=cmd_test)
+
+    p = sub.add_parser("verify", help="every quality gate in order; stops at the first failure")
+    p.add_argument("--ci", action="store_true", help="CI mode")
+    p.set_defaults(func=cmd_verify)
     return parser
 
 

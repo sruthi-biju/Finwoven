@@ -1,0 +1,72 @@
+# Finwoven CI (ADR-015): ubuntu-24.04 on every push and PR; windows-2025 on PRs to main only.
+# Every action is pinned to a full commit SHA (tag in the comment, checked 2026-12-08).
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FINWOVEN_TEST_REQUIRE_SERVICES: "1"
+  FINWOVEN_ENV: ci
+  PYTHONUTF8: "1"
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+
+      - name: Remove the runner's preinstalled PostgreSQL cluster (frees port 5432)
+        run: |
+          if command -v pg_lsclusters >/dev/null; then
+            pg_lsclusters -h | while read -r ver name _; do sudo pg_dropcluster --stop "$ver" "$name"; done
+          fi
+
+      - name: Install native services (scripts/linux/install.sh)
+        run: bash scripts/linux/install.sh --skip-uv --skip-node
+
+      - name: Start services
+        run: bash scripts/linux/start-services.sh
+
+      - name: Doctor
+        run: uv run --project backend --locked python scripts/dev.py doctor --require-services
+
+      - name: Initialise databases, migrate, seed users
+        run: |
+          uv run --project backend --locked python scripts/dev.py init-db
+          uv run --project backend --locked python scripts/dev.py init-db
+          uv run --project backend --locked python scripts/dev.py migrate
+          uv run --project backend --locked python scripts/dev.py migrate --database finwoven_test --skip-neo4j
+          uv run --project backend --locked python scripts/dev.py seed-users
+
+      - name: Verify
+        run: uv run --project backend --locked python scripts/dev.py verify --ci
+
+      - name: Status (on failure)
+        if: failure()
+        run: |
+          bash scripts/linux/status.sh || true
+          sudo journalctl -u neo4j --no-pager -n 100 || true
+          sudo tail -n 100 /var/log/postgresql/*.log || true

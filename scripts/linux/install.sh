@@ -31,9 +31,9 @@ if [[ $SKIP_UV -eq 0 ]]; then
     curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" | sh
     export PATH="$HOME/.local/bin:$PATH"
   fi
-  step "Python $PYTHON_VERSION (uv)"
-  uv python install "$PYTHON_VERSION"
 fi
+step "Python $PYTHON_VERSION (uv)"
+uv python install "$PYTHON_VERSION"
 uv sync --locked --project "$ROOT/backend"
 
 step ".env (per-device secrets)"
