@@ -53,9 +53,19 @@ function Assert-Admin {
 }
 
 function Update-SessionPath {
+    # Add PATH entries that installers just wrote to the registry, keeping everything already
+    # on this session's PATH (tools set up only for this session must not disappear).
     $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $env:Path = "$machine;$user;$env:USERPROFILE\.local\bin"
+    $seen = @{}
+    $merged = foreach ($entry in (@($env:Path, $machine, $user, "$env:USERPROFILE\.local\bin") -join ';') -split ';') {
+        $trimmed = $entry.Trim()
+        if ($trimmed -and -not $seen.ContainsKey($trimmed.ToLowerInvariant())) {
+            $seen[$trimmed.ToLowerInvariant()] = $true
+            $trimmed
+        }
+    }
+    $env:Path = $merged -join ';'
 }
 
 function Get-File([string]$Url, [string]$OutFile) {
