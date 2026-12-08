@@ -516,6 +516,15 @@ def cmd_init_db(args: argparse.Namespace) -> int:
     return devtools("init-db", *extra)
 
 
+def cmd_migrate(args: argparse.Namespace) -> int:
+    extra: list[str] = []
+    if args.database:
+        extra += ["--database", args.database]
+    if args.skip_neo4j:
+        extra.append("--skip-neo4j")
+    return devtools("migrate", *extra)
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -551,6 +560,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("init-db", help="create roles and databases (idempotent); check Neo4j login")
     p.add_argument("--skip-neo4j", action="store_true", help="only PostgreSQL")
     p.set_defaults(func=cmd_init_db)
+
+    p = sub.add_parser("migrate", help="apply PostgreSQL (Alembic) and Neo4j migrations")
+    p.add_argument("--database", help="PostgreSQL database (default FINWOVEN_PG_DB)")
+    p.add_argument("--skip-neo4j", action="store_true")
+    p.set_defaults(func=cmd_migrate)
     return parser
 
 
