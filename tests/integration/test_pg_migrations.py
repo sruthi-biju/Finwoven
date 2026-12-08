@@ -18,7 +18,14 @@ EXPECTED_TABLES = {
     "job_lease",
     "projection_checkpoint",
 }
-RLS_TABLES = {"institution", "app_user", "user_session", "audit_event", "outbox_event"}
+RLS_TABLES = {
+    "institution",
+    "app_user",
+    "user_session",
+    "audit_event",
+    "outbox_event",
+    "synthetic_customer",
+}
 
 
 def _tables(conn: psycopg.Connection) -> set[str]:

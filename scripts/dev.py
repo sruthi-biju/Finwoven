@@ -579,8 +579,17 @@ def run_processes(extra_env: dict[str, str] | None = None) -> int:
 
 def cmd_seed(args: argparse.Namespace) -> int:
     return uv_run(
-        ["python", "-m", "finwoven_sim", "--seed", str(args.seed), "--count", str(args.count),
-         "--currency", args.currency]
+        [
+            "python",
+            "-m",
+            "finwoven_sim",
+            "--seed",
+            str(args.seed),
+            "--count",
+            str(args.count),
+            "--currency",
+            args.currency,
+        ]
     )
 
 
