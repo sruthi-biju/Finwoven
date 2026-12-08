@@ -1,0 +1,113 @@
+"""Shared test fixtures.
+
+Safety guards (handbook GOV-02, CLAUDE.md):
+- Integration tests only ever touch a PostgreSQL database whose name ends in `_test`.
+- Neo4j tests write only nodes carrying a `test-<run id>` institution namespace and delete them.
+
+Services: integration tests skip when PostgreSQL/Neo4j are unreachable, unless
+FINWOVEN_TEST_REQUIRE_SERVICES=1 (set by `dev.py verify` and CI), in which case they fail.
+"""
+
+from __future__ import annotations
+
+import os
+import socket
+import uuid
+from collections.abc import AsyncIterator, Callable, Iterator
+from urllib.parse import urlparse
+
+import psycopg
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.core.settings import Settings
+
+REQUIRE_SERVICES = os.environ.get("FINWOVEN_TEST_REQUIRE_SERVICES") == "1"
+RUN_ID = uuid.uuid4().hex[:12]
+
+
+def _reachable(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=1.0):
+            return True
+    except OSError:
+        return False
+
+
+def _need(service: str, host: str, port: int) -> None:
+    if _reachable(host, port):
+        return
+    message = f"{service} not reachable at {host}:{port}"
+    if REQUIRE_SERVICES:
+        pytest.fail(message)
+    pytest.skip(message)
+
+
+@pytest.fixture(scope="session")
+def settings() -> Settings:
+    s = Settings(env="test")
+    test_db = s.pg_test_db
+    if not test_db.endswith("_test"):
+        raise RuntimeError(f"refusing to run tests against {test_db!r}: name must end in _test")
+    return s.model_copy(update={"pg_db": test_db})
+
+
+@pytest.fixture(scope="session")
+def pg_available(settings: Settings) -> None:
+    _need("PostgreSQL", settings.pg_host, settings.pg_port)
+
+
+@pytest.fixture(scope="session")
+def neo4j_available(settings: Settings) -> None:
+    parsed = urlparse(settings.neo4j_uri)
+    _need("Neo4j", parsed.hostname or "127.0.0.1", parsed.port or 7687)
+
+
+@pytest.fixture(scope="session")
+def migrated_db(settings: Settings, pg_available: None) -> str:
+    from app.devtools.migrate import pg_upgrade
+
+    pg_upgrade(settings.pg_db)
+    return settings.pg_db
+
+
+@pytest.fixture
+def migrator(settings: Settings, migrated_db: str) -> Iterator[psycopg.Connection]:
+    with psycopg.connect(settings.pg_conninfo("migrator"), autocommit=True) as conn:
+        yield conn
+
+
+def connect_as(settings: Settings, role: str) -> psycopg.Connection:
+    return psycopg.connect(settings.pg_conninfo(role))  # type: ignore[arg-type]
+
+
+@pytest.fixture
+def make_institution(migrator: psycopg.Connection) -> Callable[[str], uuid.UUID]:
+    """Create synthetic institutions for a test. Rows are unique per run; audit rows that
+    reference them are append-only, so institutions are not deleted."""
+
+    def _make(label: str = "inst") -> uuid.UUID:
+        institution_id = uuid.uuid4()
+        code = f"t-{RUN_ID}-{label}-{institution_id.hex[:6]}"[:40]
+        migrator.execute(
+            "INSERT INTO institution (institution_id, code, name) VALUES (%s, %s, %s)",
+            (institution_id, code, f"Test institution {label}"),
+        )
+        return institution_id
+
+    return _make
+
+
+@pytest.fixture
+async def app_client(settings: Settings, migrated_db: str) -> AsyncIterator[AsyncClient]:
+    from app.main import create_app
+
+    app = create_app(settings)
+    async with app.router.lifespan_context(app):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(
+            transport=transport,
+            base_url="https://testserver",
+            headers={"origin": "https://testserver"},
+        ) as client:
+            yield client

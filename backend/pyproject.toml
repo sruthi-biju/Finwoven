@@ -9,7 +9,7 @@ dependencies = [
     "uvicorn==0.56.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
-    "sqlalchemy==2.1.10",
+    "sqlalchemy[asyncio]==2.1.10",
     "alembic==1.20.1",
     "psycopg[binary]==3.3.10",
     "neo4j==6.4.1",
@@ -57,7 +57,7 @@ ignore_missing_imports = false
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["../tests"]
-pythonpath = [".", "../simulator"]
+pythonpath = [".", "../simulator", "../tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
