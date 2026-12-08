@@ -6,10 +6,14 @@ extend-exclude = ["apps"]
 
 [lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PL", "C4", "PT", "DTZ"]
-ignore = ["PLR0913", "PLR2004", "S101"]
+ignore = ["PLR0913", "PLR2004", "S101", "PLC0415"]
 
 [lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "PLR0915", "S311", "S608"]
 "scripts/**" = ["S603", "S607", "PLR0912", "PLR0915", "PLR0911", "S608", "EXE001"]
 "simulator/**" = ["S311"]
 "migrations/**" = ["E501"]
+
+# dev.py must run on any Python >= 3.10 before uv has installed 3.14.
+[per-file-target-version]
+"scripts/**" = "py310"

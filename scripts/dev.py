@@ -91,7 +91,7 @@ def run_capture(cmd: list[str], timeout: float = 20.0) -> str | None:
             timeout=timeout,
             check=False,
         )
-    except OSError, subprocess.TimeoutExpired:
+    except (OSError, subprocess.TimeoutExpired):
         return None
     return (proc.stdout + proc.stderr).strip()
 
@@ -121,7 +121,7 @@ def total_ram_bytes() -> int | None:
         pages = os.sysconf("SC_PHYS_PAGES")
         page_size = os.sysconf("SC_PAGE_SIZE")
         return int(pages * page_size)
-    except ValueError, OSError, AttributeError:
+    except (ValueError, OSError, AttributeError):
         return None
 
 
@@ -172,7 +172,7 @@ def find_neo4j_version() -> str | None:
                 found = first_version(proc.stdout + proc.stderr)
                 if found:
                     return found
-            except OSError, subprocess.TimeoutExpired:
+            except (OSError, subprocess.TimeoutExpired):
                 continue
         else:
             found = first_version(run_capture(cmd, timeout=60))
@@ -482,6 +482,40 @@ def cmd_configure_services(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- backend delegation
+
+
+def backend_env() -> dict[str, str]:
+    env = dict(os.environ)
+    paths = [str(BACKEND), str(ROOT / "simulator")]
+    if env.get("PYTHONPATH"):
+        paths.append(env["PYTHONPATH"])
+    env["PYTHONPATH"] = os.pathsep.join(paths)
+    env.setdefault("PYTHONUTF8", "1")
+    return env
+
+
+def uv_run(args: list[str], *, cwd: Path = BACKEND, check: bool = False) -> int:
+    uv = shutil.which("uv")
+    if uv is None:
+        print("uv not found on PATH; run the install script first", file=sys.stderr)
+        return 127
+    cmd = [uv, "run", "--project", str(BACKEND), "--locked", *args]
+    proc = subprocess.run(cmd, cwd=cwd, env=backend_env(), check=False)
+    if check and proc.returncode != 0:
+        raise SystemExit(proc.returncode)
+    return proc.returncode
+
+
+def devtools(*args: str) -> int:
+    return uv_run(["python", "-m", "app.devtools", *args])
+
+
+def cmd_init_db(args: argparse.Namespace) -> int:
+    extra = ["--skip-neo4j"] if args.skip_neo4j else []
+    return devtools("init-db", *extra)
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -513,6 +547,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pg-conf", help="postgresql.conf path (default FINWOVEN_PG_CONF)")
     p.add_argument("--neo4j-conf", help="neo4j.conf path (default FINWOVEN_NEO4J_CONF)")
     p.set_defaults(func=cmd_configure_services)
+
+    p = sub.add_parser("init-db", help="create roles and databases (idempotent); check Neo4j login")
+    p.add_argument("--skip-neo4j", action="store_true", help="only PostgreSQL")
+    p.set_defaults(func=cmd_init_db)
     return parser
 
 
