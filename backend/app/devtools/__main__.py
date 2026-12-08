@@ -22,6 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--subject", default="local-machine-client")
     p.add_argument("--scope", action="append", default=[], dest="scopes")
     p.add_argument("--minutes", type=int, default=5)
+    sub.add_parser("openapi")
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -45,6 +46,10 @@ def main(argv: list[str] | None = None) -> int:
             scopes=args.scopes,
             minutes=args.minutes,
         )
+    if args.command == "openapi":
+        from app.devtools import openapi
+
+        return openapi.run()
     parser.error(f"unknown command {args.command}")  # pragma: no cover
     return 2  # pragma: no cover
 

@@ -593,6 +593,44 @@ def cmd_seed(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_gen_client(args: argparse.Namespace) -> int:
+    """OpenAPI spec from FastAPI -> typed client in apps/web/src/client (never hand-edited)."""
+    code = devtools("openapi")
+    if code != 0:
+        return code
+    npm_exe = npm()
+    if npm_exe is None:
+        print("npm not found", file=sys.stderr)
+        return 127
+    code = subprocess.run([npm_exe, "run", "gen-client"], cwd=WEB, check=False).returncode
+    if code != 0 or not args.check:
+        return code
+    diff = subprocess.run(
+        [
+            "git",
+            "diff",
+            "--exit-code",
+            "--stat",
+            "--",
+            "docs/api/openapi.json",
+            "apps/web/src/client",
+        ],
+        cwd=ROOT,
+        check=False,
+    )
+    untracked = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", "apps/web/src/client"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if diff.returncode != 0 or untracked:
+        print("generated client is out of date: run dev.py gen-client and commit", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     return run_processes()
 
@@ -733,6 +771,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--currency", default="INR", help="ISO 4217 code for synthetic products")
     p.set_defaults(func=cmd_seed)
+
+    p = sub.add_parser("gen-client", help="regenerate the OpenAPI spec and the web client")
+    p.add_argument("--check", action="store_true", help="fail if the committed client differs")
+    p.set_defaults(func=cmd_gen_client)
 
     p = sub.add_parser("run", help="run the API and the worker (development)")
     p.set_defaults(func=cmd_run)
