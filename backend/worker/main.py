@@ -57,6 +57,9 @@ async def run(settings: Settings, stop: asyncio.Event, *, owner: str | None = No
             )
             for task in pending:
                 task.cancel()
+            # Let cancelled waits finish unwinding (psycopg removes its socket reader) before
+            # the next iteration or listener.close(); Windows' select loop fails on a closed fd.
+            await asyncio.gather(*pending, return_exceptions=True)
     finally:
         await listener.close()
         await driver.close()
