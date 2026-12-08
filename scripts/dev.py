@@ -635,6 +635,25 @@ def cmd_run(args: argparse.Namespace) -> int:
     return run_processes()
 
 
+def cmd_demo(args: argparse.Namespace) -> int:
+    """Build the web app, then serve it from FastAPI (same origin, strict CSP; ADR-019)."""
+    npm_exe = npm()
+    if npm_exe is None:
+        print("npm not found on PATH (install Node 26.14.0)", file=sys.stderr)
+        return 127
+    if not args.skip_build:
+        if not (WEB / "node_modules").exists():
+            code = subprocess.run(
+                [npm_exe, "ci", "--no-audit", "--no-fund"], cwd=WEB, check=False
+            ).returncode
+            if code != 0:
+                return code
+        code = subprocess.run([npm_exe, "run", "build"], cwd=WEB, check=False).returncode
+        if code != 0:
+            return code
+    return run_processes({"FINWOVEN_SERVE_WEB": "true"})
+
+
 def cmd_worker(args: argparse.Namespace) -> int:
     return uv_run(["python", "-m", "worker"])
 
@@ -778,6 +797,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("run", help="run the API and the worker (development)")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("demo", help="build the web app and serve it with the API and worker")
+    p.add_argument("--skip-build", action="store_true", help="serve the existing apps/web/dist")
+    p.set_defaults(func=cmd_demo)
 
     p = sub.add_parser("worker", help="run only the outbox worker")
     p.set_defaults(func=cmd_worker)

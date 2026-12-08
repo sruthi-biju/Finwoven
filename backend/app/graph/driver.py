@@ -5,9 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from neo4j import READ_ACCESS, AsyncDriver, AsyncGraphDatabase, AsyncManagedTransaction
+from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
+from app.core.logging import get_logger
+from app.core.problems import Problem
 from app.core.settings import Settings
 from app.graph.queries import read_query
+
+log = get_logger(__name__)
 
 
 def create_driver(settings: Settings) -> AsyncDriver:
@@ -38,4 +43,15 @@ class GraphReader:
                 result = await tx.run(cypher, params)
                 return [record.data() async for record in result]
 
-            return await session.execute_read(work)
+            try:
+                return await session.execute_read(work)
+            except (ServiceUnavailable, SessionExpired) as exc:
+                # The graph is a rebuildable projection: say it is unavailable (503) instead
+                # of failing with a generic 500. PostgreSQL-backed reads keep working.
+                log.warning("graph.unavailable", query=name, error=type(exc).__name__)
+                raise Problem(
+                    503,
+                    "The relationship graph is temporarily unavailable. Try again shortly.",
+                    title="Graph unavailable",
+                    headers={"retry-after": "10"},
+                ) from exc

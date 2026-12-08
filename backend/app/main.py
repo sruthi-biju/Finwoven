@@ -15,6 +15,7 @@ from app.core.middleware import RequestContextMiddleware
 from app.core.problems import install_problem_handlers
 from app.core.settings import Settings, assert_synthetic, get_settings
 from app.graph.driver import GraphReader, create_driver
+from app.web import mount_web
 
 log = get_logger(__name__)
 
@@ -55,4 +56,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(customers.router)
+    if settings.serve_web:
+        mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
     return app

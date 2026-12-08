@@ -81,6 +81,11 @@ function CustomerGraphSection({ customerId }: { customerId: string }) {
       <h2 id="graph-title" className="flex items-center gap-2 text-lg font-semibold">
         Relationship graph <Badge variant="outline">{customerId}</Badge>
       </h2>
+      {graph.isPending && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading graph…
+        </p>
+      )}
       {graph.isError && (
         <Alert variant="destructive">
           <AlertDescription>{graph.error.message}</AlertDescription>

@@ -18,8 +18,11 @@ export function Layout() {
   async function onLogout() {
     await logout()
     setCsrfToken(null)
-    queryClient.clear()
-    await navigate("/login")
+    // Tell the mounted auth observer the session is gone, then drop every other cached
+    // response so no customer data outlives the session in memory.
+    queryClient.setQueryData(["me"], null)
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" })
+    await navigate("/login", { replace: true })
   }
 
   return (
