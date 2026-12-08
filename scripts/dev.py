@@ -444,8 +444,11 @@ def service_values() -> dict[str, str]:
 def cmd_configure_services(args: argparse.Namespace) -> int:
     """Write localhost-only, memory-capped config for PostgreSQL and Neo4j (idempotent)."""
     values = service_values()
-    pg_conf_file = args.pg_conf or env_value("FINWOVEN_PG_CONF")
-    neo4j_conf = args.neo4j_conf or env_value("FINWOVEN_NEO4J_CONF")
+    if args.pg_conf or args.neo4j_conf:  # explicit flags: touch only what was named
+        pg_conf_file, neo4j_conf = args.pg_conf, args.neo4j_conf
+    else:
+        pg_conf_file = env_value("FINWOVEN_PG_CONF")
+        neo4j_conf = env_value("FINWOVEN_NEO4J_CONF")
     if not pg_conf_file and not neo4j_conf:
         print("set FINWOVEN_PG_CONF and/or FINWOVEN_NEO4J_CONF (or pass --pg-conf/--neo4j-conf)")
         return 2
@@ -572,6 +575,13 @@ def run_processes(extra_env: dict[str, str] | None = None) -> int:
                 p.kill()
     codes = [p.returncode for p in procs]
     return 0 if all(c in (0, None, -15, 1) for c in codes) else 1
+
+
+def cmd_seed(args: argparse.Namespace) -> int:
+    return uv_run(
+        ["python", "-m", "finwoven_sim", "--seed", str(args.seed), "--count", str(args.count),
+         "--currency", args.currency]
+    )
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -708,6 +718,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--scope", action="append", default=[], help="e.g. customer:read")
     p.add_argument("--minutes", type=int, default=5)
     p.set_defaults(func=cmd_token)
+
+    p = sub.add_parser("seed", help="write seeded synthetic customers through the outbox")
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--count", type=int, default=1)
+    p.add_argument("--currency", default="INR", help="ISO 4217 code for synthetic products")
+    p.set_defaults(func=cmd_seed)
 
     p = sub.add_parser("run", help="run the API and the worker (development)")
     p.set_defaults(func=cmd_run)
