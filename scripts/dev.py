@@ -97,7 +97,8 @@ def run_capture(cmd: list[str], timeout: float = 20.0) -> str | None:
 
 
 def total_ram_bytes() -> int | None:
-    if IS_WINDOWS:
+    # sys.platform (not IS_WINDOWS) so mypy checks only the branch for the platform it runs on.
+    if sys.platform == "win32":
 
         class MemoryStatus(ctypes.Structure):
             _fields_ = [
@@ -114,15 +115,16 @@ def total_ram_bytes() -> int | None:
 
         status = MemoryStatus()
         status.dwLength = ctypes.sizeof(MemoryStatus)
-        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):  # type: ignore[attr-defined]
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             return int(status.ullTotalPhys)
         return None
-    try:
-        pages = os.sysconf("SC_PHYS_PAGES")
-        page_size = os.sysconf("SC_PAGE_SIZE")
-        return int(pages * page_size)
-    except (ValueError, OSError, AttributeError):
-        return None
+    else:
+        try:
+            pages = os.sysconf("SC_PHYS_PAGES")
+            page_size = os.sysconf("SC_PAGE_SIZE")
+            return int(pages * page_size)
+        except (ValueError, OSError, AttributeError):
+            return None
 
 
 def port_in_use(port: int, host: str = "127.0.0.1") -> bool:
