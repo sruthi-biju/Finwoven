@@ -538,6 +538,50 @@ def cmd_token(args: argparse.Namespace) -> int:
     return devtools("token", *extra)
 
 
+def run_processes(extra_env: dict[str, str] | None = None) -> int:
+    """Run the API and the worker as two native processes until Ctrl+C."""
+    uv = shutil.which("uv")
+    if uv is None:
+        print("uv not found on PATH", file=sys.stderr)
+        return 127
+    env = backend_env()
+    env.update(extra_env or {})
+    base = [uv, "run", "--project", str(BACKEND), "--locked", "python", "-m"]
+    procs = [
+        subprocess.Popen([*base, "app.serve"], cwd=BACKEND, env=env),
+        subprocess.Popen([*base, "worker"], cwd=BACKEND, env=env),
+    ]
+    port = env_value("FINWOVEN_API_PORT", "8000")
+    print(f"API on http://127.0.0.1:{port}  (Ctrl+C stops API and worker)")
+    try:
+        while all(p.poll() is None for p in procs):
+            try:
+                procs[0].wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                continue
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.terminate()
+        for p in procs:
+            try:
+                p.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                p.kill()
+    codes = [p.returncode for p in procs]
+    return 0 if all(c in (0, None, -15, 1) for c in codes) else 1
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    return run_processes()
+
+
+def cmd_worker(args: argparse.Namespace) -> int:
+    return uv_run(["python", "-m", "worker"])
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -589,6 +633,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--scope", action="append", default=[], help="e.g. customer:read")
     p.add_argument("--minutes", type=int, default=5)
     p.set_defaults(func=cmd_token)
+
+    p = sub.add_parser("run", help="run the API and the worker (development)")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("worker", help="run only the outbox worker")
+    p.set_defaults(func=cmd_worker)
     return parser
 
 

@@ -17,6 +17,7 @@ def create_driver(settings: Settings) -> AsyncDriver:
         max_connection_pool_size=10,
         connection_acquisition_timeout=5.0,
         connection_timeout=3.0,
+        max_transaction_retry_time=settings.neo4j_retry_seconds,
     )
 
 

@@ -9,7 +9,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PL", "C4",
 ignore = ["PLR0913", "PLR2004", "S101", "PLC0415"]
 
 [lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S107", "PLR0915", "S311", "S608", "E501", "SIM117"]
+"tests/**" = ["S105", "S106", "S107", "PLR0915", "PLR0917", "PT018", "S311", "S608", "E501", "SIM117"]
 "scripts/**" = ["S603", "S607", "PLR0912", "PLR0915", "PLR0911", "S608", "EXE001"]
 "simulator/**" = ["S311"]
 "migrations/**" = ["E501"]

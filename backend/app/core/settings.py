@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: SecretStr = SecretStr("")
     neo4j_database: str = "neo4j"
+    neo4j_retry_seconds: float = Field(default=5.0, ge=0, le=60)
 
     session_secret: SecretStr = SecretStr("")
     session_idle_minutes: int = Field(default=30, ge=1, le=240)

@@ -148,3 +148,12 @@ def make_user(migrator: psycopg.Connection) -> Callable[..., dict[str, object]]:
         }
 
     return _make
+
+
+if os.name == "nt":  # psycopg async needs a selector loop on Windows
+
+    @pytest.fixture(scope="session")
+    def event_loop_policy() -> object:
+        import asyncio
+
+        return asyncio.WindowsSelectorEventLoopPolicy()  # type: ignore[attr-defined]
