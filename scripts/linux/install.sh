@@ -103,6 +103,18 @@ if [[ $SKIP_NEO4J -eq 0 ]]; then
   sudo apt-get update -qq
   sudo apt-get install -y -qq "neo4j=1:$NEO4J_VERSION"
   sudo apt-mark hold neo4j >/dev/null
+  # Neo4j 2026.x needs Java 21. Machines (and CI runners) can have another JDK as the
+  # system default, so point Neo4j at the Ubuntu OpenJDK 21 explicitly.
+  java21_bin="$(dpkg -L openjdk-21-jre-headless 2>/dev/null | grep -E '/bin/java$' | head -n 1 || true)"
+  if [[ -z "$java21_bin" ]]; then
+    echo "OpenJDK 21 not found (installed with --skip-java?). Install openjdk-21-jre-headless." >&2
+    exit 1
+  fi
+  NEO4J_JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$java21_bin")")")"
+  sudo mkdir -p /etc/systemd/system/neo4j.service.d
+  printf '[Service]\nEnvironment=JAVA_HOME=%s\n' "$NEO4J_JAVA_HOME" \
+    | sudo tee /etc/systemd/system/neo4j.service.d/finwoven-java.conf >/dev/null
+  sudo systemctl daemon-reload
   conf=/etc/neo4j/neo4j.conf
   dev set-env FINWOVEN_NEO4J_HOME /usr/share/neo4j
   dev set-env FINWOVEN_NEO4J_CONF "$conf"
@@ -110,7 +122,7 @@ if [[ $SKIP_NEO4J -eq 0 ]]; then
   dev configure-services --neo4j-conf "$tmpconf"
   sudo install -o neo4j -g neo4j -m 0640 "$tmpconf" "$conf"; rm -f "$tmpconf"
   if ! sudo test -f /var/lib/neo4j/data/dbms/auth.ini; then
-    sudo -u neo4j neo4j-admin dbms set-initial-password "$(dev get-env FINWOVEN_NEO4J_PASSWORD)"
+    sudo -u neo4j env JAVA_HOME="$NEO4J_JAVA_HOME" neo4j-admin dbms set-initial-password "$(dev get-env FINWOVEN_NEO4J_PASSWORD)"
   fi
   sudo systemctl restart neo4j
 fi

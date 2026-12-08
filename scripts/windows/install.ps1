@@ -174,6 +174,26 @@ if (-not $SkipJava) {
     }
 }
 
+# Neo4j 2026.x needs Java 21. Devices (and CI runners) often have several JDKs and
+# JAVA_HOME may point at another one, so resolve a Java 21 home explicitly.
+function Get-Java21Home {
+    $roots = @("$env:ProgramFiles\Eclipse Adoptium", "$env:ProgramFiles\Java", "$env:ProgramFiles\Microsoft")
+    foreach ($root in $roots) {
+        if (-not (Test-Path $root)) { continue }
+        $hit = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^(jre|jdk)-?21[.\-]' -and (Test-Path (Join-Path $_.FullName 'bin\java.exe')) } |
+            Sort-Object Name -Descending | Select-Object -First 1
+        if ($hit) { return $hit.FullName }
+    }
+    foreach ($candidate in @($env:JAVA_HOME)) {
+        if ($candidate -and (Test-Path (Join-Path $candidate 'bin\java.exe'))) {
+            $out = (& cmd /c "`"$(Join-Path $candidate 'bin\java.exe')`" -version 2>&1") -join ' '
+            if ($out -match 'version "21') { return $candidate }
+        }
+    }
+    throw 'Java 21 not found. Install Temurin 21 (run without -SkipJava) or set JAVA_HOME to a Java 21 install.'
+}
+
 # ------------------------------------------------------------------ PostgreSQL 18.7
 if (-not $SkipPostgres) {
     Write-Step "PostgreSQL $PgVersion (service $PgService)"
@@ -220,6 +240,8 @@ if (-not $SkipNeo4j) {
     Invoke-Dev @('set-env', 'FINWOVEN_NEO4J_CONF', $neo4jConf)
     Invoke-Dev @('configure-services', '--neo4j-conf', $neo4jConf)
 
+    $env:JAVA_HOME = Get-Java21Home
+    Write-Host "    using Java 21 at $env:JAVA_HOME"
     $neo4jBat = Join-Path $neo4jHome 'bin\neo4j.bat'
     $adminBat = Join-Path $neo4jHome 'bin\neo4j-admin.bat'
     $authFile = Join-Path $neo4jHome 'data\dbms\auth.ini'
@@ -232,7 +254,10 @@ if (-not $SkipNeo4j) {
     # Dedicated local account for the service (ADR-015): not LocalSystem.
     $accountPassword = $null
     if (-not (Get-LocalUser -Name $Neo4jServiceAccount -ErrorAction SilentlyContinue)) {
-        $accountPassword = [Convert]::ToBase64String((1..32 | ForEach-Object { [byte](Get-Random -Maximum 256) })) + 'aA1!'
+        $bytes = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+        $accountPassword = [Convert]::ToBase64String($bytes) + 'aA1!'
         $secure = ConvertTo-SecureString $accountPassword -AsPlainText -Force
         New-LocalUser -Name $Neo4jServiceAccount -Password $secure -PasswordNeverExpires -UserMayNotChangePassword `
             -Description 'Runs the local Finwoven Neo4j service' | Out-Null
