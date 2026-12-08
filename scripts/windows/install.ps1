@@ -242,6 +242,7 @@ if (-not $SkipNeo4j) {
 
     $env:JAVA_HOME = Get-Java21Home
     Write-Host "    using Java 21 at $env:JAVA_HOME"
+    Invoke-Dev @('set-env', 'FINWOVEN_JAVA_HOME', $env:JAVA_HOME)
     $neo4jBat = Join-Path $neo4jHome 'bin\neo4j.bat'
     $adminBat = Join-Path $neo4jHome 'bin\neo4j-admin.bat'
     $authFile = Join-Path $neo4jHome 'data\dbms\auth.ini'

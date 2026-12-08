@@ -115,6 +115,7 @@ if [[ $SKIP_NEO4J -eq 0 ]]; then
   printf '[Service]\nEnvironment=JAVA_HOME=%s\n' "$NEO4J_JAVA_HOME" \
     | sudo tee /etc/systemd/system/neo4j.service.d/finwoven-java.conf >/dev/null
   sudo systemctl daemon-reload
+  dev set-env FINWOVEN_JAVA_HOME "$NEO4J_JAVA_HOME"
   conf=/etc/neo4j/neo4j.conf
   dev set-env FINWOVEN_NEO4J_HOME /usr/share/neo4j
   dev set-env FINWOVEN_NEO4J_CONF "$conf"

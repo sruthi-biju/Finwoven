@@ -158,26 +158,59 @@ def version_check(name: str, found: str | None, pin: str, required: bool = True)
     return Check(name, "FAIL", f"{found} does not match pin {pin}")
 
 
+def java_env() -> dict[str, str]:
+    """Environment that points at the Java 21 chosen by the install scripts, if recorded."""
+    env = dict(os.environ)
+    java_home = env_value("FINWOVEN_JAVA_HOME")
+    if java_home:
+        env["JAVA_HOME"] = java_home
+    return env
+
+
+def find_java_version() -> str | None:
+    """The Java that Neo4j uses (FINWOVEN_JAVA_HOME), else the first java on PATH."""
+    java_home = env_value("FINWOVEN_JAVA_HOME")
+    cmd = ["java", "-version"]
+    if java_home:
+        exe = Path(java_home) / "bin" / ("java.exe" if IS_WINDOWS else "java")
+        if not exe.is_file():
+            return None
+        cmd[0] = str(exe)
+    if not Path(cmd[0]).is_file():
+        return first_version(run_capture(cmd), r'version "(\d+)')
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return first_version(proc.stdout + proc.stderr, r'version "(\d+)')
+
+
+# Neo4j uses calendar versions (2026.10.2); match only that shape so a Java error message
+# such as "Unsupported Java 17.0.21.1" is never read as the Neo4j version.
+NEO4J_VERSION_RE = r"\b(20\d\d\.\d+\.\d+)\b"
+
+
 def find_neo4j_version() -> str | None:
     home = env_value("FINWOVEN_NEO4J_HOME")
     candidates: list[list[str]] = []
     if home:
         exe = Path(home) / "bin" / ("neo4j.bat" if IS_WINDOWS else "neo4j")
         candidates.append([str(exe), "--version"])
-    candidates.append(["neo4j", "--version"])
+    which = shutil.which("neo4j")
+    if which:
+        candidates.append([which, "--version"])
     for cmd in candidates:
-        if Path(cmd[0]).is_file():
-            try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
-                found = first_version(proc.stdout + proc.stderr)
-                if found:
-                    return found
-            except (OSError, subprocess.TimeoutExpired):
-                continue
-        else:
-            found = first_version(run_capture(cmd, timeout=60))
-            if found:
-                return found
+        if not Path(cmd[0]).is_file():
+            continue
+        try:
+            proc = subprocess.run(
+                cmd, capture_output=True, text=True, timeout=60, check=False, env=java_env()
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        found = first_version(proc.stdout + proc.stderr, NEO4J_VERSION_RE)
+        if found:
+            return found
     return None
 
 
@@ -264,8 +297,7 @@ def doctor_checks(require_services: bool) -> list[Check]:
     checks.append(
         version_check("node", first_version(run_capture(["node", "--version"])), PINS["node"])
     )
-    java = first_version(run_capture(["java", "-version"]), r'version "(\d+)')
-    checks.append(version_check("java", java, PINS["java"]))
+    checks.append(version_check("java", find_java_version(), PINS["java"]))
     checks.append(version_check("postgresql", find_postgres_version(), PINS["postgresql"]))
     checks.append(version_check("neo4j", find_neo4j_version(), PINS["neo4j"]))
 
@@ -709,6 +741,12 @@ def verify_steps(ci: bool) -> list[tuple[str, list[str], Path, dict[str, str] | 
             ("eslint", [npm_exe, "run", "lint"], WEB, None),
             ("tsc", [npm_exe, "run", "typecheck"], WEB, None),
             ("vitest", [npm_exe, "run", "test"], WEB, None),
+            (
+                "generated client is current",
+                [*run, "python", str(ROOT / "scripts" / "dev.py"), "gen-client", "--check"],
+                ROOT,
+                None,
+            ),
         ]
     steps.append(
         ("pip-audit", [*run, "python", str(ROOT / "scripts" / "audit_python.py")], BACKEND, None)

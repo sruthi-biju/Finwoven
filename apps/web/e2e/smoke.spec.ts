@@ -89,7 +89,11 @@ test("customer graph and table come from the live projection", async ({ page }) 
   }
   await customers.first().click()
   await expect(page.getByRole("heading", { name: /Relationship graph/ })).toBeVisible()
-  await expect(page.getByRole("img", { name: /^Graph of / })).toBeVisible()
+  // The worker projects seeded customers asynchronously; allow for projection lag.
+  await expect(async () => {
+    await page.reload()
+    await expect(page.getByRole("img", { name: /^Graph of / })).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 30_000 })
   const table = page.getByTestId("graph-table")
   await expect(table).toBeVisible()
   await expect(table.getByRole("row")).not.toHaveCount(0)
