@@ -1,0 +1,33 @@
+# Secrets and local state (never commit)
+.env
+.env.*
+!.env.example
+var/
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.hypothesis/
+
+# Node / web
+node_modules/
+dist/
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/blob-report/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
