@@ -13,7 +13,7 @@ from sqlalchemy import text
 from app.auth.deps import require
 from app.auth.principal import Principal
 from app.core.db import tenant_transaction
-from app.core.problems import Problem
+from app.core.problems import Problem, problem_responses
 
 router = APIRouter(prefix="/api/v1/customers", tags=["customers"])
 CustomerReader = Annotated[Principal, Depends(require("customer:read"))]
@@ -52,7 +52,12 @@ class CustomerGraph(BaseModel):
     edges: list[GraphEdge]
 
 
-@router.get("", response_model=list[CustomerSummary], operation_id="listCustomers")
+@router.get(
+    "",
+    response_model=list[CustomerSummary],
+    operation_id="listCustomers",
+    responses=problem_responses(401, 403),
+)
 async def list_customers(request: Request, principal: CustomerReader) -> list[CustomerSummary]:
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         rows = (
@@ -79,7 +84,7 @@ async def list_customers(request: Request, principal: CustomerReader) -> list[Cu
     "/{customer_id}/graph",
     response_model=CustomerGraph,
     operation_id="getCustomerGraph",
-    responses={404: {"description": "Not found or not yet projected"}},
+    responses=problem_responses(401, 403, 404, 422, 503),
 )
 async def customer_graph(
     customer_id: CustomerId, request: Request, principal: CustomerReader

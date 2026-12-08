@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.core.logging import get_logger
-from app.core.problems import problem_response
+from app.core.problems import problem_response, problem_responses
 
 router = APIRouter(prefix="/api/v1/health", tags=["health"])
 log = get_logger(__name__)
@@ -66,12 +66,7 @@ async def _safe(name: str, coro: Coroutine[Any, Any, bool]) -> DependencyStatus:
     "/ready",
     response_model=Ready,
     operation_id="healthReady",
-    responses={
-        503: {
-            "description": "A dependency is unavailable",
-            "content": {"application/problem+json": {}},
-        }
-    },
+    responses=problem_responses(503),
 )
 async def ready(request: Request) -> Ready | JSONResponse:
     checks = list(

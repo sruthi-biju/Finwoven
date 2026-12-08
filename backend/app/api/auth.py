@@ -14,7 +14,7 @@ from app.auth.principal import Principal
 from app.auth.rate_limit import SlidingWindowLimiter
 from app.auth.sessions import cookie_name, create_session, csrf_token, delete_session
 from app.core.db import tenant_transaction, unscoped_transaction
-from app.core.problems import Problem
+from app.core.problems import Problem, problem_responses
 from app.core.settings import Settings
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
@@ -68,7 +68,7 @@ GENERIC_LOGIN_FAILURE = "Invalid username or password."
     "/login",
     response_model=SessionView,
     operation_id="login",
-    responses={401: {"description": "Login failed"}, 429: {"description": "Too many attempts"}},
+    responses=problem_responses(400, 401, 403, 422, 429),
 )
 async def login(  # noqa: PLR0917 - FastAPI injects these by name
     body: LoginRequest,
@@ -143,10 +143,12 @@ async def login(  # noqa: PLR0917 - FastAPI injects these by name
     )
 
 
-@router.post("/logout", status_code=204, operation_id="logout")
+@router.post(
+    "/logout", status_code=204, operation_id="logout", responses=problem_responses(401, 403)
+)
 async def logout(request: Request, principal: CurrentPrincipal, settings: SettingsDep) -> Response:
     if principal.kind != "user":
-        raise Problem(400, "Only browser sessions can log out.")
+        raise Problem(403, "Only browser sessions can log out.")
     engine = request.app.state.pg_engine
     await delete_session(engine, principal.institution_id, request.state.session_token)
     async with tenant_transaction(engine, principal.institution_id) as conn:
@@ -169,10 +171,12 @@ async def logout(request: Request, principal: CurrentPrincipal, settings: Settin
     return response
 
 
-@router.get("/me", response_model=SessionView, operation_id="me")
+@router.get(
+    "/me", response_model=SessionView, operation_id="me", responses=problem_responses(401, 403)
+)
 async def me(request: Request, principal: CurrentPrincipal, settings: SettingsDep) -> SessionView:
     if principal.kind != "user":
-        raise Problem(400, "Only browser sessions have a user profile.")
+        raise Problem(403, "Only browser sessions have a user profile.")
     return SessionView(
         user=_user_view(principal), csrf_token=csrf_token(settings, request.state.session_token)
     )

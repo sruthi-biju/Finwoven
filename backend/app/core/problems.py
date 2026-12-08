@@ -117,3 +117,47 @@ def install_problem_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
     app.add_exception_handler(Exception, _unhandled_handler)
+
+
+# --------------------------------------------------------------------------- OpenAPI docs
+
+PROBLEM_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "title": "Problem",
+    "description": "RFC 9457 problem details (application/problem+json).",
+    "required": ["type", "title", "status"],
+    "properties": {
+        "type": {"type": "string"},
+        "title": {"type": "string"},
+        "status": {"type": "integer"},
+        "detail": {"type": "string"},
+        "instance": {"type": "string"},
+        "request_id": {"type": "string"},
+    },
+    "additionalProperties": True,
+}
+
+_PROBLEM_DESCRIPTIONS = {
+    400: "The request body could not be parsed",
+    401: "Not signed in, or the session or token is invalid or expired",
+    403: "Origin, CSRF or permission check failed",
+    404: "Not found (or not visible in this institution)",
+    422: "Request validation failed",
+    429: "Too many attempts",
+    503: "A dependency is unavailable",
+}
+
+
+def problem_responses(*codes: int) -> dict[int | str, dict[str, Any]]:
+    """OpenAPI `responses` entries for problem+json errors a route really returns.
+
+    Declaring 422 here also replaces FastAPI's default application/json validation error,
+    which this API never sends (validation errors are problem+json too).
+    """
+    return {
+        code: {
+            "description": _PROBLEM_DESCRIPTIONS.get(code, HTTPStatus(code).phrase),
+            "content": {PROBLEM_JSON: {"schema": PROBLEM_SCHEMA}},
+        }
+        for code in codes
+    }

@@ -284,3 +284,25 @@ async def test_bearer_not_accepted_from_browser_context(
     # app_client sends an Origin header like a browser would
     r = await app_client.get(ME, headers={"authorization": f"Bearer {token}"})
     assert r.status_code == 401
+
+
+async def test_machine_tokens_cannot_use_browser_only_endpoints(
+    app_client: AsyncClient,
+    settings: Settings,
+    make_institution: Callable[[str], uuid.UUID],
+) -> None:
+    token = _machine_token(settings, make_institution("m"), {"customer:read"})
+    # A machine client sends no Origin; drop the browser-like default header.
+    app_client.headers.pop("origin", None)
+    for method, path in (("GET", ME), ("POST", "/api/v1/auth/logout")):
+        r = await app_client.request(method, path, headers={"authorization": f"Bearer {token}"})
+        assert r.status_code == 403, (method, path, r.text)
+        assert r.headers["content-type"].startswith("application/problem+json")
+
+
+async def test_unparsable_login_body_is_a_problem(app_client: AsyncClient) -> None:
+    r = await app_client.post(
+        "/api/v1/auth/login", content=b"\x00\x00\x00", headers={"content-type": "application/json"}
+    )
+    assert r.status_code in {400, 422}, r.text  # both documented on login
+    assert r.headers["content-type"].startswith("application/problem+json")
