@@ -104,3 +104,64 @@ jobs:
           bash scripts/linux/status.sh || true
           sudo journalctl -u neo4j --no-pager -n 100 || true
           sudo tail -n 100 /var/log/postgresql/*.log || true
+
+  windows:
+    # ADR-015: the native Windows path (install.ps1 + Windows services) on PRs to main.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+
+      - name: Stop the runner's preinstalled PostgreSQL (frees port 5432)
+        run: |
+          Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue |
+            Where-Object Status -eq 'Running' | Stop-Service -Force
+          Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Format-Table -AutoSize
+
+      - name: Install native services (scripts/windows/install.ps1)
+        # The runner already has a Java 21; devices without one get Temurin 21 via winget.
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          .\scripts\windows\install.ps1 -SkipUv -SkipNode -SkipJava
+
+      - name: Start services
+        run: .\scripts\windows\start-services.ps1
+
+      - name: Doctor
+        run: uv run --project backend --locked python scripts/dev.py doctor --require-services
+
+      - name: Initialise databases, migrate, seed users
+        run: |
+          # Stop at the first failing command (pwsh otherwise only checks the last one).
+          $PSNativeCommandUseErrorActionPreference = $true
+          uv run --project backend --locked python scripts/dev.py init-db
+          uv run --project backend --locked python scripts/dev.py init-db
+          uv run --project backend --locked python scripts/dev.py migrate
+          uv run --project backend --locked python scripts/dev.py migrate --database finwoven_test --skip-neo4j
+          uv run --project backend --locked python scripts/dev.py seed-users
+
+      - name: Verify
+        run: uv run --project backend --locked python scripts/dev.py verify --ci
+
+      - name: Status (on failure)
+        if: failure()
+        run: |
+          .\scripts\windows\status.ps1
+          Get-ChildItem C:\finwoven-tools\neo4j-community-*\logs\*.log -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_ -Tail 80 }
