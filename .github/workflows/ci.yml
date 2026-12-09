@@ -199,6 +199,9 @@ jobs:
           $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\windows\install-user.ps1'
           @"
           `$env:Path = '$($env:Path -replace "'", "''")'
+          # setup-uv's restored cache belongs to the elevated runner account; the basic-user token
+          # cannot lock it, so the non-elevated install uses its own cache (as on a real device).
+          `$env:UV_CACHE_DIR = Join-Path `$env:LOCALAPPDATA 'uv-cache-basic-user'
           `$code = 1
           try {
             `$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
