@@ -1,6 +1,113 @@
 {
   "components": {
     "schemas": {
+      "AccountHolding": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "account_type": {
+            "title": "Account Type",
+            "type": "string"
+          },
+          "balance_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance As Of"
+          },
+          "balance_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Minor"
+          },
+          "counted_in_totals": {
+            "title": "Counted In Totals",
+            "type": "boolean"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "joint": {
+            "title": "Joint",
+            "type": "boolean"
+          },
+          "maturity_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maturity Date"
+          },
+          "opened_on": {
+            "format": "date",
+            "title": "Opened On",
+            "type": "string"
+          },
+          "owners": {
+            "title": "Owners",
+            "type": "integer"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "rate_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Bps"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "account_type",
+          "product_code",
+          "currency",
+          "status",
+          "opened_on",
+          "role",
+          "owners",
+          "joint",
+          "counted_in_totals",
+          "balance_minor",
+          "balance_as_of"
+        ],
+        "title": "AccountHolding",
+        "type": "object"
+      },
       "ApprovalIn": {
         "additionalProperties": false,
         "properties": {
@@ -51,6 +158,164 @@
           "not_computed"
         ],
         "title": "AttentionCounts",
+        "type": "object"
+      },
+      "CardHolding": {
+        "properties": {
+          "card_id": {
+            "title": "Card Id",
+            "type": "string"
+          },
+          "card_type": {
+            "title": "Card Type",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "last4": {
+            "title": "Last4",
+            "type": "string"
+          },
+          "minimum_due_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Due Minor"
+          },
+          "paid_in_full": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid In Full"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "statement_balance_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Balance Minor"
+          },
+          "statement_period_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Period End"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "card_type",
+          "product_code",
+          "last4",
+          "currency",
+          "status",
+          "statement_balance_minor",
+          "statement_period_end",
+          "minimum_due_minor",
+          "paid_in_full"
+        ],
+        "title": "CardHolding",
+        "type": "object"
+      },
+      "Check": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "ok",
+          "detail"
+        ],
+        "title": "Check",
+        "type": "object"
+      },
+      "CurrencyTotals": {
+        "properties": {
+          "card_balances_minor": {
+            "title": "Card Balances Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "deposits_joint_minor": {
+            "title": "Deposits Joint Minor",
+            "type": "integer"
+          },
+          "deposits_minor": {
+            "title": "Deposits Minor",
+            "type": "integer"
+          },
+          "deposits_sole_minor": {
+            "title": "Deposits Sole Minor",
+            "type": "integer"
+          },
+          "insurance_cover_minor": {
+            "title": "Insurance Cover Minor",
+            "type": "integer"
+          },
+          "investments_cost_minor": {
+            "title": "Investments Cost Minor",
+            "type": "integer"
+          },
+          "loans_outstanding_minor": {
+            "title": "Loans Outstanding Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "deposits_minor",
+          "deposits_sole_minor",
+          "deposits_joint_minor",
+          "loans_outstanding_minor",
+          "card_balances_minor",
+          "investments_cost_minor",
+          "insurance_cover_minor"
+        ],
+        "title": "CurrencyTotals",
         "type": "object"
       },
       "CustomerGraph": {
@@ -397,6 +662,42 @@
           "features"
         ],
         "title": "Evidence",
+        "type": "object"
+      },
+      "Freshness": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "latest",
+          "stale",
+          "note"
+        ],
+        "title": "Freshness",
         "type": "object"
       },
       "GraphEdge": {
@@ -774,6 +1075,105 @@
         "title": "InsightOut",
         "type": "object"
       },
+      "InsurancePolicy": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "policy_id": {
+            "title": "Policy Id",
+            "type": "string"
+          },
+          "policy_type": {
+            "title": "Policy Type",
+            "type": "string"
+          },
+          "premium_frequency": {
+            "title": "Premium Frequency",
+            "type": "string"
+          },
+          "premium_minor": {
+            "title": "Premium Minor",
+            "type": "integer"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "sum_assured_minor": {
+            "title": "Sum Assured Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "policy_id",
+          "policy_type",
+          "sum_assured_minor",
+          "premium_minor",
+          "premium_frequency",
+          "currency",
+          "start_date",
+          "end_date",
+          "status"
+        ],
+        "title": "InsurancePolicy",
+        "type": "object"
+      },
+      "InvestmentHolding": {
+        "properties": {
+          "cost_basis_minor": {
+            "title": "Cost Basis Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "held_since": {
+            "format": "date",
+            "title": "Held Since",
+            "type": "string"
+          },
+          "holding_id": {
+            "title": "Holding Id",
+            "type": "string"
+          },
+          "instrument_ref": {
+            "title": "Instrument Ref",
+            "type": "string"
+          },
+          "instrument_type": {
+            "title": "Instrument Type",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holding_id",
+          "instrument_type",
+          "instrument_ref",
+          "units",
+          "cost_basis_minor",
+          "currency",
+          "held_since"
+        ],
+        "title": "InvestmentHolding",
+        "type": "object"
+      },
       "Live": {
         "properties": {
           "status": {
@@ -786,6 +1186,96 @@
           "status"
         ],
         "title": "Live",
+        "type": "object"
+      },
+      "LoanHolding": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "disbursed_on": {
+            "format": "date",
+            "title": "Disbursed On",
+            "type": "string"
+          },
+          "installment_minor": {
+            "title": "Installment Minor",
+            "type": "integer"
+          },
+          "last_paid_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Paid On"
+          },
+          "loan_id": {
+            "title": "Loan Id",
+            "type": "string"
+          },
+          "loan_type": {
+            "title": "Loan Type",
+            "type": "string"
+          },
+          "next_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due"
+          },
+          "outstanding_principal_minor": {
+            "title": "Outstanding Principal Minor",
+            "type": "integer"
+          },
+          "principal_minor": {
+            "title": "Principal Minor",
+            "type": "integer"
+          },
+          "product_code": {
+            "title": "Product Code",
+            "type": "string"
+          },
+          "rate_bps": {
+            "title": "Rate Bps",
+            "type": "integer"
+          },
+          "repaid_principal_minor": {
+            "title": "Repaid Principal Minor",
+            "type": "integer"
+          },
+          "tenor_months": {
+            "title": "Tenor Months",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "loan_id",
+          "loan_type",
+          "product_code",
+          "currency",
+          "principal_minor",
+          "repaid_principal_minor",
+          "outstanding_principal_minor",
+          "rate_bps",
+          "tenor_months",
+          "disbursed_on",
+          "installment_minor",
+          "last_paid_on",
+          "next_due"
+        ],
+        "title": "LoanHolding",
         "type": "object"
       },
       "LoginRequest": {
@@ -853,6 +1343,102 @@
           "split_at"
         ],
         "title": "Merge",
+        "type": "object"
+      },
+      "Overview": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountHolding"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardHolding"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "freshness": {
+            "items": {
+              "$ref": "#/components/schemas/Freshness"
+            },
+            "title": "Freshness",
+            "type": "array"
+          },
+          "insurance": {
+            "items": {
+              "$ref": "#/components/schemas/InsurancePolicy"
+            },
+            "title": "Insurance",
+            "type": "array"
+          },
+          "investments": {
+            "items": {
+              "$ref": "#/components/schemas/InvestmentHolding"
+            },
+            "title": "Investments",
+            "type": "array"
+          },
+          "known_at": {
+            "format": "date-time",
+            "title": "Known At",
+            "type": "string"
+          },
+          "loans": {
+            "items": {
+              "$ref": "#/components/schemas/LoanHolding"
+            },
+            "title": "Loans",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyTotals"
+            },
+            "title": "Totals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "as_of",
+          "known_at",
+          "accounts",
+          "loans",
+          "cards",
+          "investments",
+          "insurance",
+          "totals",
+          "freshness",
+          "checks",
+          "notes"
+        ],
+        "title": "Overview",
         "type": "object"
       },
       "PartyRef": {
@@ -1032,6 +1618,75 @@
         "title": "Portfolio",
         "type": "object"
       },
+      "Profile": {
+        "properties": {
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Since"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "relationship_manager": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationshipManager"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "customer_id",
+          "kind",
+          "display_name",
+          "status",
+          "segment",
+          "customer_since",
+          "synthetic",
+          "relationship_manager"
+        ],
+        "title": "Profile",
+        "type": "object"
+      },
       "ProjectionLag": {
         "properties": {
           "max_seconds": {
@@ -1108,6 +1763,29 @@
           "checks"
         ],
         "title": "Ready",
+        "type": "object"
+      },
+      "RelationshipManager": {
+        "properties": {
+          "branch_code": {
+            "title": "Branch Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rm_id": {
+            "title": "Rm Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rm_id",
+          "name",
+          "branch_code"
+        ],
+        "title": "RelationshipManager",
         "type": "object"
       },
       "ReviewIn": {
@@ -2728,6 +3406,216 @@
         "summary": "Customer Insights",
         "tags": [
           "insights"
+        ]
+      }
+    },
+    "/api/v1/customers/{customer_id}/overview": {
+      "get": {
+        "operationId": "getCustomerOverview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "customer_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+              "title": "Customer Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+            "in": "header",
+            "name": "X-Finwoven-Purpose",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "relationship_service",
+                    "complaint_review",
+                    "identity_review",
+                    "audit_review",
+                    "machine_tool"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+              "title": "X-Finwoven-Purpose"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "description": "RFC 9457 problem details (application/problem+json).",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not signed in, or the session or token is invalid or expired"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "description": "RFC 9457 problem details (application/problem+json).",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Origin, CSRF or permission check failed"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "description": "RFC 9457 problem details (application/problem+json).",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not found (or not visible in this institution)"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "description": "RFC 9457 problem details (application/problem+json).",
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "request_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "title": "Problem",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Request validation failed"
+          }
+        },
+        "summary": "Customer Overview",
+        "tags": [
+          "customers"
         ]
       }
     },

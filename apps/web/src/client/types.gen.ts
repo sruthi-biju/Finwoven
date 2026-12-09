@@ -5,6 +5,68 @@ export type ClientOptions = {
 };
 
 /**
+ * AccountHolding
+ */
+export type AccountHolding = {
+    /**
+     * Account Id
+     */
+    account_id: string;
+    /**
+     * Account Type
+     */
+    account_type: string;
+    /**
+     * Balance As Of
+     */
+    balance_as_of: string | null;
+    /**
+     * Balance Minor
+     */
+    balance_minor: number | null;
+    /**
+     * Counted In Totals
+     */
+    counted_in_totals: boolean;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Joint
+     */
+    joint: boolean;
+    /**
+     * Maturity Date
+     */
+    maturity_date?: string | null;
+    /**
+     * Opened On
+     */
+    opened_on: string;
+    /**
+     * Owners
+     */
+    owners: number;
+    /**
+     * Product Code
+     */
+    product_code: string;
+    /**
+     * Rate Bps
+     */
+    rate_bps?: number | null;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
  * ApprovalIn
  */
 export type ApprovalIn = {
@@ -38,6 +100,108 @@ export type AttentionCounts = {
      * Watch
      */
     watch: number;
+};
+
+/**
+ * CardHolding
+ */
+export type CardHolding = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Card Type
+     */
+    card_type: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Last4
+     */
+    last4: string;
+    /**
+     * Minimum Due Minor
+     */
+    minimum_due_minor: number | null;
+    /**
+     * Paid In Full
+     */
+    paid_in_full: boolean | null;
+    /**
+     * Product Code
+     */
+    product_code: string;
+    /**
+     * Statement Balance Minor
+     */
+    statement_balance_minor: number | null;
+    /**
+     * Statement Period End
+     */
+    statement_period_end: string | null;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
+ * Check
+ */
+export type Check = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+};
+
+/**
+ * CurrencyTotals
+ */
+export type CurrencyTotals = {
+    /**
+     * Card Balances Minor
+     */
+    card_balances_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Deposits Joint Minor
+     */
+    deposits_joint_minor: number;
+    /**
+     * Deposits Minor
+     */
+    deposits_minor: number;
+    /**
+     * Deposits Sole Minor
+     */
+    deposits_sole_minor: number;
+    /**
+     * Insurance Cover Minor
+     */
+    insurance_cover_minor: number;
+    /**
+     * Investments Cost Minor
+     */
+    investments_cost_minor: number;
+    /**
+     * Loans Outstanding Minor
+     */
+    loans_outstanding_minor: number;
 };
 
 /**
@@ -251,6 +415,28 @@ export type Evidence = {
 };
 
 /**
+ * Freshness
+ */
+export type Freshness = {
+    /**
+     * Latest
+     */
+    latest: string | null;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Stale
+     */
+    stale: boolean;
+};
+
+/**
  * GraphEdge
  */
 export type GraphEdge = {
@@ -439,6 +625,82 @@ export type InsightOut = {
 };
 
 /**
+ * InsurancePolicy
+ */
+export type InsurancePolicy = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Type
+     */
+    policy_type: string;
+    /**
+     * Premium Frequency
+     */
+    premium_frequency: string;
+    /**
+     * Premium Minor
+     */
+    premium_minor: number;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Sum Assured Minor
+     */
+    sum_assured_minor: number;
+};
+
+/**
+ * InvestmentHolding
+ */
+export type InvestmentHolding = {
+    /**
+     * Cost Basis Minor
+     */
+    cost_basis_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Held Since
+     */
+    held_since: string;
+    /**
+     * Holding Id
+     */
+    holding_id: string;
+    /**
+     * Instrument Ref
+     */
+    instrument_ref: string;
+    /**
+     * Instrument Type
+     */
+    instrument_type: string;
+    /**
+     * Units
+     */
+    units: string;
+};
+
+/**
  * Live
  */
 export type Live = {
@@ -446,6 +708,64 @@ export type Live = {
      * Status
      */
     status: 'ok';
+};
+
+/**
+ * LoanHolding
+ */
+export type LoanHolding = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Disbursed On
+     */
+    disbursed_on: string;
+    /**
+     * Installment Minor
+     */
+    installment_minor: number;
+    /**
+     * Last Paid On
+     */
+    last_paid_on: string | null;
+    /**
+     * Loan Id
+     */
+    loan_id: string;
+    /**
+     * Loan Type
+     */
+    loan_type: string;
+    /**
+     * Next Due
+     */
+    next_due: string | null;
+    /**
+     * Outstanding Principal Minor
+     */
+    outstanding_principal_minor: number;
+    /**
+     * Principal Minor
+     */
+    principal_minor: number;
+    /**
+     * Product Code
+     */
+    product_code: string;
+    /**
+     * Rate Bps
+     */
+    rate_bps: number;
+    /**
+     * Repaid Principal Minor
+     */
+    repaid_principal_minor: number;
+    /**
+     * Tenor Months
+     */
+    tenor_months: number;
 };
 
 /**
@@ -484,6 +804,57 @@ export type Merge = {
      */
     split_at: string | null;
     survivor: PartyRef;
+};
+
+/**
+ * Overview
+ */
+export type Overview = {
+    /**
+     * Accounts
+     */
+    accounts: Array<AccountHolding>;
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Cards
+     */
+    cards: Array<CardHolding>;
+    /**
+     * Checks
+     */
+    checks: Array<Check>;
+    /**
+     * Freshness
+     */
+    freshness: Array<Freshness>;
+    /**
+     * Insurance
+     */
+    insurance: Array<InsurancePolicy>;
+    /**
+     * Investments
+     */
+    investments: Array<InvestmentHolding>;
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Loans
+     */
+    loans: Array<LoanHolding>;
+    /**
+     * Notes
+     */
+    notes: Array<string>;
+    profile: Profile;
+    /**
+     * Totals
+     */
+    totals: Array<CurrencyTotals>;
 };
 
 /**
@@ -589,6 +960,41 @@ export type Portfolio = {
 };
 
 /**
+ * Profile
+ */
+export type Profile = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Customer Since
+     */
+    customer_since: string | null;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    relationship_manager: RelationshipManager | null;
+    /**
+     * Segment
+     */
+    segment: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+};
+
+/**
  * ProjectionLag
  */
 export type ProjectionLag = {
@@ -628,6 +1034,24 @@ export type Ready = {
      * Status
      */
     status: 'ready';
+};
+
+/**
+ * RelationshipManager
+ */
+export type RelationshipManager = {
+    /**
+     * Branch Code
+     */
+    branch_code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rm Id
+     */
+    rm_id: string;
 };
 
 /**
@@ -1368,6 +1792,96 @@ export type GetCustomerInsightsResponses = {
 };
 
 export type GetCustomerInsightsResponse = GetCustomerInsightsResponses[keyof GetCustomerInsightsResponses];
+
+export type GetCustomerOverviewData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/overview';
+};
+
+export type GetCustomerOverviewErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetCustomerOverviewError = GetCustomerOverviewErrors[keyof GetCustomerOverviewErrors];
+
+export type GetCustomerOverviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: Overview;
+};
+
+export type GetCustomerOverviewResponse = GetCustomerOverviewResponses[keyof GetCustomerOverviewResponses];
 
 export type GetInsightEvidenceData = {
     body?: never;
