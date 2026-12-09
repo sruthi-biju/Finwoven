@@ -151,3 +151,21 @@ test("customer graph and table come from the live projection", async ({ page }) 
   await expect(page.getByRole("radio", { name: "Risk and service" })).toHaveAttribute("aria-checked", "true")
   await expectNoAxeViolations(page)
 })
+
+test("assistant answers from cited records and declines predictions", async ({ page }) => {
+  await signIn(page)
+  await page.goto("/customers")
+  const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
+  await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
+  if (!requireServices) {
+    test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
+  }
+  await customers.first().click()
+  await page.getByRole("link", { name: "Ask" }).click()
+  await page.getByRole("button", { name: "Brief me for a meeting" }).click()
+  await expect(page.getByText("Facts from records").or(page.getByText("Not answered"))).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByLabel("Question").fill("Will this customer leave next month?")
+  await page.getByRole("button", { name: "Ask", exact: true }).click()
+  await expect(page.getByText("I cannot predict what a customer will do.", { exact: false })).toBeVisible()
+})

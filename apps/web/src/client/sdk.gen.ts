@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActionFeedbackData, ActionFeedbackErrors, ActionFeedbackResponses, ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, CallToolData, CallToolErrors, CallToolResponses, CloseActionData, CloseActionErrors, CloseActionResponses, CompareCustomerGraphData, CompareCustomerGraphErrors, CompareCustomerGraphResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetActionData, GetActionErrors, GetActionResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetCustomerOverviewData, GetCustomerOverviewErrors, GetCustomerOverviewResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListActionsData, ListActionsErrors, ListActionsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, ListToolsData, ListToolsErrors, ListToolsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ProposeActionData, ProposeActionErrors, ProposeActionResponses, ReviewActionData, ReviewActionErrors, ReviewActionResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses, StreamActionsData, StreamActionsErrors, StreamActionsResponses } from './types.gen';
+import type { ActionFeedbackData, ActionFeedbackErrors, ActionFeedbackResponses, ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, AskAssistantData, AskAssistantErrors, AskAssistantResponses, CallToolData, CallToolErrors, CallToolResponses, CloseActionData, CloseActionErrors, CloseActionResponses, CompareCustomerGraphData, CompareCustomerGraphErrors, CompareCustomerGraphResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetActionData, GetActionErrors, GetActionResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetCustomerOverviewData, GetCustomerOverviewErrors, GetCustomerOverviewResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListActionsData, ListActionsErrors, ListActionsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, ListToolsData, ListToolsErrors, ListToolsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ProposeActionData, ProposeActionErrors, ProposeActionResponses, ReviewActionData, ReviewActionErrors, ReviewActionResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses, StreamActionsData, StreamActionsErrors, StreamActionsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -93,6 +93,18 @@ export const reviewAction = <ThrowOnError extends boolean = false>(options: Opti
  * Pipeline Health
  */
 export const getPipelineHealth = <ThrowOnError extends boolean = false>(options?: Options<GetPipelineHealthData, ThrowOnError>): RequestResult<GetPipelineHealthResponses, GetPipelineHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetPipelineHealthResponses, GetPipelineHealthErrors, ThrowOnError>({ url: '/api/v1/admin/pipeline-health', ...options });
+
+/**
+ * Ask
+ */
+export const askAssistant = <ThrowOnError extends boolean = false>(options: Options<AskAssistantData, ThrowOnError>): RequestResult<AskAssistantResponses, AskAssistantErrors, ThrowOnError> => (options.client ?? client).post<AskAssistantResponses, AskAssistantErrors, ThrowOnError>({
+    url: '/api/v1/assistant/query',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Login

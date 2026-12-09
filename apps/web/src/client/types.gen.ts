@@ -381,6 +381,69 @@ export type ActionReviewIn = {
 };
 
 /**
+ * Answer
+ */
+export type Answer = {
+    /**
+     * Abstained
+     */
+    abstained: boolean;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Cutoff
+     */
+    cutoff: string | null;
+    /**
+     * Dropped Claims
+     *
+     * Claims removed by the citation check
+     */
+    dropped_claims?: number;
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Facts
+     */
+    facts: Array<Claim>;
+    /**
+     * Freshness
+     */
+    freshness: {
+        [key: string]: unknown;
+    };
+    /**
+     * Inferences
+     */
+    inferences: Array<Inference>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
+    /**
+     * Mode
+     */
+    mode: 'deterministic' | 'llm';
+    /**
+     * Question Intents
+     */
+    question_intents: Array<string>;
+    suggested_action: SuggestedAction | null;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Tools Used
+     */
+    tools_used: Array<string>;
+};
+
+/**
  * ApprovalIn
  */
 export type ApprovalIn = {
@@ -478,6 +541,26 @@ export type Check = {
      * Ok
      */
     ok: boolean;
+};
+
+/**
+ * Claim
+ */
+export type Claim = {
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Untrusted
+     *
+     * Quotes text a person wrote; not verified
+     */
+    untrusted?: boolean;
 };
 
 /**
@@ -1056,6 +1139,32 @@ export type IdentityCase = {
 };
 
 /**
+ * Inference
+ */
+export type Inference = {
+    /**
+     * Basis
+     *
+     * Which rule or calculation produced it
+     */
+    basis: string;
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Untrusted
+     *
+     * Quotes text a person wrote; not verified
+     */
+    untrusted?: boolean;
+};
+
+/**
  * InsightOut
  */
 export type InsightOut = {
@@ -1490,6 +1599,20 @@ export type ProjectionLag = {
 };
 
 /**
+ * Question
+ */
+export type Question = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Question
+     */
+    question: string;
+};
+
+/**
  * Ready
  */
 export type Ready = {
@@ -1652,6 +1775,28 @@ export type SnapshotInfo = {
      * Valid At
      */
     valid_at: string;
+};
+
+/**
+ * SuggestedAction
+ */
+export type SuggestedAction = {
+    /**
+     * Insight Id
+     */
+    insight_id: number;
+    /**
+     * Purpose
+     */
+    purpose: string;
+    /**
+     * Requires Manager Approval
+     */
+    requires_manager_approval: boolean;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -2443,6 +2588,133 @@ export type GetPipelineHealthResponses = {
 };
 
 export type GetPipelineHealthResponse = GetPipelineHealthResponses[keyof GetPipelineHealthResponses];
+
+export type AskAssistantData = {
+    body: Question;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/assistant/query';
+};
+
+export type AskAssistantErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type AskAssistantError = AskAssistantErrors[keyof AskAssistantErrors];
+
+export type AskAssistantResponses = {
+    /**
+     * Successful Response
+     */
+    200: Answer;
+};
+
+export type AskAssistantResponse = AskAssistantResponses[keyof AskAssistantResponses];
 
 export type LoginData = {
     body: LoginRequest;

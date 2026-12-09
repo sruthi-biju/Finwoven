@@ -11,6 +11,7 @@ const TABS = [
   ["overview", "Overview"],
   ["insights", "Insights and actions"],
   ["graph", "Relationship graph"],
+  ["ask", "Ask"],
 ] as const
 
 export function useCustomerId(): string {

@@ -16,8 +16,6 @@ none. `propose_followup` returns a draft that a person must submit through the a
 from __future__ import annotations
 
 import asyncio
-import time
-from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -36,6 +34,7 @@ from app.api.customers import (
 from app.api.insights import InsightOut, load_evidence, load_insights
 from app.api.overview import load_overview
 from app.auth.principal import Principal
+from app.auth.rate_limit import SlidingWindowLimiter
 from app.auth.scope import CustomerScope, require_party
 from app.core.problems import Problem
 
@@ -488,21 +487,21 @@ ToolName = Literal[
 
 
 class RateLimiter:
-    """Per-principal sliding window, in process. One API process serves this deployment; a
-    multi-process deployment needs a shared limiter (recorded as a limitation)."""
+    """Per-caller tool call budget (the login limiter's sliding window, in process). One API
+    process serves this deployment; several processes would need a shared limiter."""
 
     def __init__(self, per_minute: int = CALLS_PER_MINUTE) -> None:
-        self.per_minute = per_minute
-        self.calls: dict[str, deque[float]] = defaultdict(deque)
+        self.window = SlidingWindowLimiter(per_minute, 60.0)
 
     def check(self, key: str) -> None:
-        now = time.monotonic()
-        window = self.calls[key]
-        while window and now - window[0] > 60:
-            window.popleft()
-        if len(window) >= self.per_minute:
-            raise Problem(429, "Too many tool calls; try again in a minute.")
-        window.append(now)
+        wait = self.window.retry_after(key)
+        if wait:
+            raise Problem(
+                429,
+                "Too many tool calls; try again shortly.",
+                headers={"Retry-After": str(wait)},
+            )
+        self.window.hit(key)
 
 
 LIMITER = RateLimiter()
