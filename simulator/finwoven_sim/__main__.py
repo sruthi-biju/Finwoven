@@ -53,13 +53,20 @@ def lifecycle(argv: list[str]) -> int:
         return 1
     if not result.created or result.landing is None:
         print("already landed for this seed and scale (nothing new)")
-        return 0
+        return ingest_run()
     lr = result.landing
     print(
         f"landed {lr.landed}, duplicate deliveries {lr.duplicates}, conflicting duplicates "
         f"{lr.conflicts}, rejected envelopes {lr.rejected}"
     )
-    return 0
+    return ingest_run()
+
+
+def ingest_run() -> int:
+    from app.devtools.ingest import run
+
+    print("loading into the canonical tables ...")
+    return run()
 
 
 def main(argv: list[str] | None = None) -> int:

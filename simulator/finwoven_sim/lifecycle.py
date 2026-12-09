@@ -165,6 +165,8 @@ class _Builder:
         self.faker = Faker("en_IN")
         self.faker.seed_instance(seed)
         self.rm_keys: list[str] = []
+        self.party_emitted: dict[str, datetime] = {}
+        self.last_xref_emitted = _at(self.window_start, 0)
 
     # -------------------------------------------------------------- helpers
     def named(self, stream: int, index: int) -> Faker:
@@ -187,8 +189,9 @@ class _Builder:
         truth: str | None,
         leaf: bool = False,
     ) -> Emission:
-        if emitted is None:
-            emitted = max(effective, _at(self.window_start, 0)) + timedelta(minutes=5)
+        if emitted is None:  # parents (parties, RMs) a minute before records that refer to them
+            lag = 5 if entity_type in {"party", "relationship_manager"} else 6
+            emitted = max(effective, _at(self.window_start, 0)) + timedelta(minutes=lag)
         e = Emission(
             source_system=system,
             source_record_id=record_id,
@@ -237,8 +240,11 @@ class _Builder:
                 "verified": verified,
             },
             effective=_at(self.window_start, 0),
+            # never before the party it links to (new customers arrive inside the window)
+            emitted=max(_at(self.window_start, 0), self.party_emitted[cif]) + timedelta(minutes=1),
             truth=ref,
         )
+        self.last_xref_emitted = e.source_emitted_at
         if not verified:
             e.defect_kinds.append("unverified_xref")
         return verified
@@ -316,7 +322,7 @@ class _Builder:
         else:
             since = self.window_start - timedelta(days=int(rng.integers(30, 3650)))
         start = max(since, self.window_start)
-        self.emit(
+        party = self.emit(
             "core_banking",
             "party",
             f"cb.party.{cif}",
@@ -333,6 +339,7 @@ class _Builder:
             effective=_at(since),
             truth=ref,
         )
+        self.party_emitted[cif] = party.source_emitted_at
         if segment != "mass":
             self.assign_rm(rng, cif, ref, start)
 
@@ -529,7 +536,7 @@ class _Builder:
                 "valid_to": None,
             },
             effective=_at(start),
-            emitted=_at(max(start, self.window_start), 0, 6),
+            emitted=max(_at(start), _at(self.window_start, 0)) + timedelta(minutes=7),
             truth=ref,
         )
 
@@ -630,7 +637,7 @@ class _Builder:
                     "verified": True,
                 },
                 effective=_at(self.window_start, 0),
-                emitted=_at(self.window_start, 0) + timedelta(hours=1),
+                emitted=self.last_xref_emitted + timedelta(hours=1),
                 truth=ref,
             )
             e.defect_kinds.append("xref_conflict")
