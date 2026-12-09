@@ -1,11 +1,44 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 0 (native environment, connectivity, initialization) merged to main 2026-12-09 (PR 1).
-Phase 1 not started: waits for the owner's explicit go-ahead. Not production-ready.
+Phase: 1 (ontology, data contracts, synthetic sources, ingestion, reconciliation) implemented on
+branch claude/project-thread-lm6ot4; PR to main open, waiting for CI and the owner's review.
+Phase 0 merged to main 2026-12-09 (PR 1); docs PR 2 merged. Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 0 slices
+## Phase 1 slices (plan: docs/plans/phase1-plan.md)
+| Slice | What | State |
+|---|---|---|
+| S1 | Ontology v0 (docs/ontology/ontology-v0.md); 24 typed source contracts (JSON Schema in docs/contracts) | implemented, unit-tested locally |
+| S2 | PostgreSQL 0003 canonical bitemporal model: parties, identifiers, accounts, holders, balances, deposits, transactions, loans and schedules, cards, wealth, insurance, interactions, CRM, complaints, data-quality issues, currencies, fx_rate (empty), sim_truth; FORCE RLS, composite tenant keys, no-overlap constraints (ADR-029), write roles (ADR-030) | implemented, integration-tested locally (PostgreSQL 16) |
+| S2b | Neo4j V0002 ontology constraints with down migrations (D files) | implemented; needs CI (no local Neo4j) |
+| S3 | Exact finance helpers: EMI, amortization schedules, deposit maturity (Decimal, ROUND_HALF_UP) | implemented, unit-tested |
+| S4 | Deterministic lifecycle simulator (9 source systems, corrections, late and duplicate deliveries, conflicts, missing fields, orphans, unverified cross-references), ground truth, landing service, dataset-derivation script | implemented, tested locally |
+| S5 | Ingestion: contract validation, identity only through CIF or verified cross-reference, versioned/bitemporal writes, data-quality issues, party.changed outbox events | implemented, tested locally |
+| S6 | Reconciliation checks 1-8 and injected-defect scoring; `dev.py ingest`, `dev.py reconcile` | implemented, tested locally |
+| S7 | Customer list and graph on the canonical party model; worker projects party.changed; Neo4j V0003 and PostgreSQL 0004 retire the Phase 0 demo tables | implemented; graph parts need CI (no local Neo4j) |
+| S8 | Runbook, status, decisions, phase report | this handoff |
+
+"Implemented, tested locally" means it ran in the cloud sandbox against PostgreSQL 16 without
+Neo4j. Nothing in Phase 1 is "verified" until CI (PostgreSQL 18.7, Neo4j 2026.10.2) passes on
+the PR and the owner runs it on a Windows device.
+
+## Phase 1 actual results (2026-12-09, cloud sandbox, informal)
+- Backend: ruff and ruff format clean; mypy --strict clean on Linux and `--platform win32`;
+  import-linter 2 contracts kept. pytest 196 passed, 14 skipped (all 14 need Neo4j), branch
+  coverage 85.4% (floor 80%).
+- Web: tsc, eslint, vitest 16 passed, production build OK; generated client regenerated.
+- Standard scale (1,000 retail + 100 corporate customers, 12 months): simulate 3.2 s; land
+  247,948 records in 24.3 s (2,199 duplicate deliveries, 361 conflicting duplicates); load
+  245,919 records and reject 2,024 in 100 s; reconcile 3.2 s. Every injected defect kind was
+  detected with recall 1.0 and precision 1.0, and every balance and deposit break is explained
+  by an injected defect. Synthetic data only: this shows the pipeline catches the defects the
+  simulator injects, not how it performs on real bank data.
+- `dev.py seed --scale tiny` then `dev.py reconcile` on the dev database: RESULT PASS.
+- Not run here: anything needing Neo4j (projection, graph API, Neo4j migrations), Playwright
+  browser tests, Windows. These run in CI on the PR.
+
+## Phase 0 slices (merged)
 | Slice | What | State |
 |---|---|---|
 | S0 | `dev.py doctor`: RAM/cores/disk minimums, version pins, ports, .env, ARM64 guard | verified (CI ubuntu) |
@@ -24,7 +57,7 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 "Verified" means it ran in GitHub Actions ubuntu-24.04 against native PostgreSQL 18.7 and Neo4j
 Community 2026.10.2 (Java 21) with every service required, and passed.
 
-## Actual results (2026-12-08)
+## Phase 0 actual results (2026-12-08)
 - CI ubuntu-24.04, `dev.py verify --ci`: ruff, ruff format, mypy --strict, import-linter,
   pytest 112 passed with 87% branch coverage (floor 80%), npm ci, eslint, tsc, vitest 16 passed,
   generated client current, pip-audit and npm audit clean.
@@ -57,30 +90,48 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
 - The OpenAPI document omitted the error responses the API really returns; machine tokens on
   browser-only endpoints got 400 instead of 403.
 
-## Requirement coverage in Phase 0 (foundation only)
-GOV-01 tenant scope (RLS + app-layer checks), GOV-02 audit (append-only, login events),
-CORE-02/LIVE outbox to graph projection with idempotent replay (foundation), synthetic-data
-guard. No banking domain model yet (Phase 1).
+## Requirement coverage
+- Phase 0 (foundation): GOV-01 tenant scope (RLS + app-layer checks), GOV-02 audit, outbox to
+  graph projection with idempotent replay, synthetic-data guard.
+- Phase 1: CORE-01 ontology v0 and canonical model (retail first, corporate ownership,
+  directorship and employment supported); handbook §5 selective bitemporal facts with half-open
+  intervals, preserved corrections and non-overlapping current versions; multi-source synthetic
+  histories with ground truth, corrections, missing and conflicting records (ADR-004);
+  data-quality issues instead of guesses; source reconciliation (Phase 1 exit criterion);
+  exact money in minor units with ISO currency, no cross-currency sums; projection of current
+  party state to Neo4j (CORE-02, LIVE foundation). Identity resolution beyond CIF and verified
+  cross-references is Phase 2.
 
 ## Owner decisions needed
-- Phase 0 PR merged by the owner 2026-12-09; ADR-022..028 accepted 2026-12-09.
-- Explicit go-ahead to start Phase 1.
-- Run the Windows setup once on one device (docs/runbooks/local-setup.md) and paste the output.
+- Review and merge the Phase 1 PR once CI is green; approve or change ADR-029, ADR-030, ADR-031.
+- Run Phase 1 once on a Windows device (docs/runbooks/local-setup.md section 7) and paste the
+  output of `dev.py seed` and `dev.py reconcile`.
+- Optional: download UCI Bank Marketing and IBM AML yourself and run `finwoven_sim derive`
+  (runbook section 7); the sandbox cannot download them. Until then the simulator uses
+  documented hand-set values.
+- Explicit go-ahead before Phase 2.
 - Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
-  jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version) status.
+  jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version) status,
+  FX rate source (fx_rate stays empty until a licensed source is chosen).
 
 ## Known gaps and risks
-- Windows path verified on the windows-2025 runner only; a real device may differ (Temurin
-  through winget, antivirus, existing PostgreSQL/Java installs).
+- Phase 1 graph code (projection queries, V0003, graph API) has not run against Neo4j yet; CI
+  is the first run.
+- Loading the standard scale takes about 100 s in the sandbox; Windows devices may be slower.
+  Benchmark scale (10,000 customers) is defined but not run.
+- The customer list returns the first 200 parties; search and paging come with the Phase 4 UI.
+- Only verified corporate relations are projected; declared or disputed ones stay in
+  PostgreSQL as data-quality evidence for Phase 2.
 - Windows on ARM64 unsupported (no psycopg-binary win_arm64 cp314 wheel).
 - Role-to-permission map and login rate limiter are Phase 0 placeholders (ADR-023).
 - Bundle is ~1 MB (Cytoscape); code-splitting deferred.
-- UI: in the graph, the customer's label can overlap product nodes (seen on the owner's device).
-  Fix with the graph explorer work in Phase 4 (label placement and layout spacing).
+- UI: in the graph, the customer's label can overlap other nodes (seen on the owner's device);
+  more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Phase 1: ontology v0 and data contracts with coherent multi-source synthetic fixtures (CORE-01).
+Phase 2: identity resolution (deterministic rules over party identifiers and unverified
+cross-references, with review queue) and bitemporal history queries.
 
 ## Session handoff
-Date / branch: 2026-12-08 / claude/project-thread-lm6ot4 (PR to main).
-Commands: see README quick start and docs/runbooks/local-setup.md.
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 1 PR to main).
+Commands: README quick start and docs/runbooks/local-setup.md (section 7 for Phase 1).
