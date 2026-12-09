@@ -31,7 +31,12 @@ from app.core.problems import Problem
 
 PURPOSE_HEADER: Final = "X-Finwoven-Purpose"
 Purpose = Literal[
-    "relationship_service", "complaint_review", "identity_review", "audit_review", "machine_tool"
+    "relationship_service",
+    "complaint_review",
+    "identity_review",
+    "audit_review",
+    "machine_tool",
+    "adviser_review",
 ]
 COMPLIANCE_PURPOSES: Final[frozenset[str]] = frozenset(
     {"complaint_review", "identity_review", "audit_review"}
@@ -99,6 +104,9 @@ async def resolve(
                 + ", ".join(sorted(COMPLIANCE_PURPOSES)),
             )
         return CustomerScope("institution", purpose, principal)
+    if role == "adviser":
+        # Advisers review plans institution-wide under one fixed, audited purpose (plan choice F1).
+        return CustomerScope("institution", "adviser_review", principal)
     if role in ("rm", "manager"):
         row = (
             await conn.execute(

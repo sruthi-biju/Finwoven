@@ -142,6 +142,7 @@ class WriteOut(BaseModel):
         "knowledge_attempt",
         "choice",
         "education_preference",
+        "plan",
     ]
     version_id: int
     replaced: list[int]

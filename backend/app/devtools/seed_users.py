@@ -26,7 +26,7 @@ DEMO_INSTITUTION_CODE = "demo-bank"
 DEMO_INSTITUTION_NAME = "Demo Bank (synthetic)"
 # uuid5 keeps the demo institution id stable across devices without storing it anywhere.
 DEMO_INSTITUTION_ID = uuid.uuid5(uuid.NAMESPACE_URL, "finwoven:institution:demo-bank")
-ROLES = ("rm", "manager", "compliance", "admin")
+ROLES = ("rm", "manager", "compliance", "admin", "adviser")
 CREDENTIALS_FILE = REPO_ROOT / "var" / "seed-users.txt"
 
 

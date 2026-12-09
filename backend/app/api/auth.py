@@ -30,7 +30,7 @@ class UserView(BaseModel):
     user_id: str
     username: str
     display_name: str
-    role: Literal["rm", "manager", "compliance", "admin"]
+    role: Literal["rm", "manager", "compliance", "admin", "adviser"]
     permissions: list[str]
     features: list[Literal["wealth"]] = Field(
         default_factory=list, description="Optional modules switched on for this deployment"
