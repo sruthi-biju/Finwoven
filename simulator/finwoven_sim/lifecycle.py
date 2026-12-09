@@ -1330,18 +1330,24 @@ class _Builder:
                 continue
             is_txn = e.entity_type == "transaction"
             roll = rng.random()
+            # One payload-breaking defect per record, never on top of an earlier one, so each
+            # injected defect has exactly one observable cause.
+            clean = not e.defect_kinds
             if roll < rates["late_arrival"]:
                 e.source_emitted_at = e.effective_at + timedelta(days=int(rng.integers(10, 40)))
                 e.defect_kinds.append("late_arrival")
-            elif is_txn and roll < rates["late_arrival"] + rates["orphan_reference"]:
+            elif clean and is_txn and roll < rates["late_arrival"] + rates["orphan_reference"]:
                 e.payload = {**e.payload, "account_key": "SB9999999NA"}
                 e.defect_kinds.append("orphan_reference")
-            elif is_txn and roll < sum(
-                rates[k] for k in ("late_arrival", "orphan_reference", "unknown_currency")
+            elif (
+                clean
+                and is_txn
+                and roll
+                < sum(rates[k] for k in ("late_arrival", "orphan_reference", "unknown_currency"))
             ):
                 e.payload = {**e.payload, "currency": "ZZZ"}
                 e.defect_kinds.append("unknown_currency")
-            elif roll < sum(
+            elif clean and roll < sum(
                 rates[k]
                 for k in ("late_arrival", "orphan_reference", "unknown_currency", "missing_field")
             ):

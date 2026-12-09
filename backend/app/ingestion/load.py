@@ -425,6 +425,8 @@ class Loader:
             },
         )
         self.identifiers[(p.source_system.value, p.source_party_key)] = (party_id, p.verified)
+        if not p.verified:  # stored as evidence, but never used to link records
+            self.issue(rec, UNVERIFIED_XREF, "info", {"field": "verified"})
 
     def rm_assignment(self, rec: _Record, p: c.RmAssignment) -> None:
         party_id = self.party_by_cif(p.party_key)
@@ -895,6 +897,7 @@ class Loader:
             return ""  # an earlier record about this entity is waiting: keep the order
         seen = self.versions.get(record, 0)
         if rec.source_version < seen:
+            self.observe(rec)  # a late correction is still worth flagging
             self.result.superseded += 1
             return "superseded"
         try:

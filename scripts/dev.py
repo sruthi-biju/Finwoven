@@ -633,6 +633,12 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     return devtools("ingest", *extra)
 
 
+def cmd_reconcile(args: argparse.Namespace) -> int:
+    """Source reconciliation report (and injected-defect detection for simulated data)."""
+    extra = ["--institution-id", args.institution_id] if args.institution_id else []
+    return devtools("reconcile", *extra, *(["--json"] if args.json else []))
+
+
 def cmd_contracts(args: argparse.Namespace) -> int:
     """Source data contracts -> docs/contracts/contracts.schema.json (JSON Schema)."""
     return devtools("contracts", *(["--check"] if args.check else []))
@@ -851,6 +857,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ingest", help="load landed source records into canonical tables")
     p.add_argument("--institution-id", help="default: the demo institution")
     p.set_defaults(func=cmd_ingest)
+    p = sub.add_parser("reconcile", help="reconcile canonical data against its sources")
+    p.add_argument("--institution-id", help="default: the demo institution")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reconcile)
     p = sub.add_parser("contracts", help="write the source data contracts as JSON Schema")
     p.add_argument("--check", action="store_true", help="fail if the committed schemas differ")
     p.set_defaults(func=cmd_contracts)

@@ -25,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return pe
     sub.add_parser("openapi")
     p = sub.add_parser("contracts")
     p.add_argument("--check", action="store_true")
+    p = sub.add_parser("reconcile")
+    p.add_argument("--institution-id")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("ingest")
     p.add_argument("--institution-id")
     p.add_argument("--database")
@@ -55,6 +58,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return pe
         from app.devtools import contracts
 
         return contracts.run(check=args.check)
+    if args.command == "reconcile":
+        from app.devtools import reconcile
+
+        return reconcile.run(institution_id=args.institution_id, as_json=args.json)
     if args.command == "ingest":
         from app.devtools import ingest
 
