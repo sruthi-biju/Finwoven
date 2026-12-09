@@ -554,6 +554,78 @@ export type AssistantStatus = {
 };
 
 /**
+ * AttemptIn
+ */
+export type AttemptIn = {
+    /**
+     * Answers
+     */
+    answers: {
+        [key: string]: string | null;
+    };
+    /**
+     * Form Id
+     */
+    form_id: number;
+    /**
+     * Phase
+     */
+    phase: 'pre' | 'post';
+};
+
+/**
+ * AttemptOut
+ */
+export type AttemptOut = {
+    /**
+     * Answered
+     */
+    answered: number;
+    /**
+     * Attempt Id
+     */
+    attempt_id: number;
+    /**
+     * Complete
+     */
+    complete: boolean;
+    /**
+     * Correct
+     */
+    correct: number;
+    /**
+     * Form Id
+     */
+    form_id: number;
+    /**
+     * Phase
+     */
+    phase: string;
+    /**
+     * Recorded At
+     */
+    recorded_at: unknown;
+    /**
+     * Score Bps
+     *
+     * 100 x correct / answered in bps; null if none
+     */
+    score_bps: number | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Variant
+     */
+    variant: string;
+};
+
+/**
  * AttentionCounts
  */
 export type AttentionCounts = {
@@ -577,6 +649,44 @@ export type AttentionCounts = {
      * Watch
      */
     watch: number;
+};
+
+/**
+ * AwarenessOut
+ */
+export type AwarenessOut = {
+    /**
+     * Customers
+     */
+    customers: number;
+    /**
+     * Disclaimer
+     */
+    disclaimer: string;
+    informed_choice: InformedOut;
+    /**
+     * Interest Transitions
+     */
+    interest_transitions: {
+        [key: string]: number | null;
+    };
+    knowledge: KnowledgeOut;
+    /**
+     * Min Cell
+     */
+    min_cell: number;
+    /**
+     * Opted Out
+     */
+    opted_out: number | null;
+    /**
+     * Participants
+     */
+    participants: number;
+    /**
+     * Scope
+     */
+    scope: string;
 };
 
 /**
@@ -755,6 +865,62 @@ export type Check = {
 };
 
 /**
+ * ChoiceIn
+ */
+export type ChoiceIn = {
+    /**
+     * Choice
+     */
+    choice: 'no_action' | 'keep_saving' | 'defer' | 'decline' | 'discuss_with_adviser';
+    /**
+     * Goal Key
+     */
+    goal_key?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Voluntary Confirmed
+     */
+    voluntary_confirmed: boolean;
+};
+
+/**
+ * ChoiceOut
+ */
+export type ChoiceOut = {
+    /**
+     * Choice
+     */
+    choice: string;
+    /**
+     * Choice Id
+     */
+    choice_id: number;
+    /**
+     * Goal Key
+     */
+    goal_key: string | null;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Recorded At
+     */
+    recorded_at: unknown;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Voluntary Confirmed
+     */
+    voluntary_confirmed: boolean;
+};
+
+/**
  * Claim
  */
 export type Claim = {
@@ -890,6 +1056,98 @@ export type ConsentOut = {
      * Version Id
      */
     version_id: number;
+};
+
+/**
+ * ContentBody
+ */
+export type ContentBody = {
+    /**
+     * Downside
+     */
+    downside: string;
+    /**
+     * Uncertainty
+     */
+    uncertainty: string;
+    /**
+     * Upside
+     */
+    upside: string;
+    /**
+     * What
+     */
+    what: string;
+    /**
+     * Why
+     */
+    why: string;
+};
+
+/**
+ * ContentDraftIn
+ */
+export type ContentDraftIn = {
+    body: ContentBody;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Topic
+     */
+    topic: 'inflation' | 'compounding' | 'diversification' | 'volatility' | 'liquidity' | 'fees' | 'loss';
+};
+
+/**
+ * ContentOut
+ */
+export type ContentOut = {
+    /**
+     * Approval Basis
+     */
+    approval_basis: string | null;
+    /**
+     * Approved At
+     */
+    approved_at: unknown | null;
+    body: ContentBody;
+    /**
+     * Content Id
+     */
+    content_id: number;
+    /**
+     * Created At
+     */
+    created_at: unknown;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Language
+     */
+    language: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Topic
+     */
+    topic: string;
+    /**
+     * Version
+     */
+    version: number;
 };
 
 /**
@@ -1173,6 +1431,54 @@ export type DraftIn = {
 };
 
 /**
+ * EducationOut
+ */
+export type EducationOut = {
+    /**
+     * Attempts
+     */
+    attempts: Array<AttemptOut>;
+    /**
+     * Choices
+     */
+    choices: Array<ChoiceOut>;
+    /**
+     * Consent Granted
+     */
+    consent_granted: boolean;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Forms
+     */
+    forms: Array<FormOut>;
+    /**
+     * Gain Points
+     *
+     * Latest post minus the latest earlier pre, in points of 100; null if unpaired
+     */
+    gain_points: string | null;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Offered
+     */
+    offered: Array<ContentOut>;
+    /**
+     * Opted Out
+     */
+    opted_out: boolean;
+    /**
+     * Sessions
+     */
+    sessions: Array<SessionOut>;
+};
+
+/**
  * EventOut
  */
 export type EventOut = {
@@ -1423,6 +1729,38 @@ export type FeesOut = {
      * Ongoing Over Horizon Minor
      */
     ongoing_over_horizon_minor: number;
+};
+
+/**
+ * FormOut
+ */
+export type FormOut = {
+    /**
+     * Form Id
+     */
+    form_id: number;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Questions
+     */
+    questions: {
+        [key: string]: QuestionOut;
+    };
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Variant
+     */
+    variant: string;
+    /**
+     * Version
+     */
+    version: number;
 };
 
 /**
@@ -2056,6 +2394,30 @@ export type Inference = {
 };
 
 /**
+ * InformedOut
+ */
+export type InformedOut = {
+    /**
+     * Choice Mix
+     */
+    choice_mix: {
+        [key: string]: number | null;
+    };
+    /**
+     * Denominator
+     */
+    denominator: number | null;
+    /**
+     * Numerator
+     */
+    numerator: number | null;
+    /**
+     * Rate Bps
+     */
+    rate_bps: number | null;
+};
+
+/**
  * InsightOut
  */
 export type InsightOut = {
@@ -2251,6 +2613,46 @@ export type InvestmentHolding = {
      * Units
      */
     units: string;
+};
+
+/**
+ * KnowledgeOut
+ *
+ * Null means suppressed (fewer customers than min_cell) or not computable, never zero.
+ */
+export type KnowledgeOut = {
+    /**
+     * Mean Gain Points
+     */
+    mean_gain_points: string | null;
+    /**
+     * Mean Post Points
+     */
+    mean_post_points: string | null;
+    /**
+     * Mean Pre Points
+     */
+    mean_pre_points: string | null;
+    /**
+     * Paired Incomplete
+     */
+    paired_incomplete: number | null;
+    /**
+     * Paired N
+     */
+    paired_n: number | null;
+    /**
+     * Paired Unscored
+     */
+    paired_unscored: number | null;
+    /**
+     * Post Only
+     */
+    post_only: number | null;
+    /**
+     * Pre Only
+     */
+    pre_only: number | null;
 };
 
 /**
@@ -2689,6 +3091,16 @@ export type Portfolio = {
 };
 
 /**
+ * PreferenceIn
+ */
+export type PreferenceIn = {
+    /**
+     * Status
+     */
+    status: 'opted_out' | 'opted_in';
+};
+
+/**
  * Profile
  */
 export type Profile = {
@@ -2882,6 +3294,22 @@ export type QuestionOption = {
      * Score
      */
     score: number;
+};
+
+/**
+ * QuestionOut
+ */
+export type QuestionOut = {
+    /**
+     * Options
+     */
+    options: {
+        [key: string]: string;
+    };
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -3564,6 +3992,46 @@ export type Series = {
 };
 
 /**
+ * SessionIn
+ */
+export type SessionIn = {
+    /**
+     * Content Ids
+     */
+    content_ids: Array<number>;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * SessionOut
+ */
+export type SessionOut = {
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Recorded At
+     */
+    recorded_at: unknown;
+    /**
+     * Session Id
+     */
+    session_id: number;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Topics
+     */
+    topics: Array<string>;
+};
+
+/**
  * SessionView
  */
 export type SessionView = {
@@ -4023,7 +4491,7 @@ export type WriteOut = {
     /**
      * Kind
      */
-    kind: 'consent' | 'fact' | 'goal' | 'questionnaire' | 'interest';
+    kind: 'consent' | 'fact' | 'goal' | 'questionnaire' | 'interest' | 'education_session' | 'knowledge_attempt' | 'choice' | 'education_preference';
     /**
      * Replaced
      */
@@ -6084,6 +6552,124 @@ export type CompareInstrumentsResponses = {
 
 export type CompareInstrumentsResponse = CompareInstrumentsResponses[keyof CompareInstrumentsResponses];
 
+export type RecordWealthChoiceData = {
+    body: ChoiceIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/choices';
+};
+
+export type RecordWealthChoiceErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordWealthChoiceError = RecordWealthChoiceErrors[keyof RecordWealthChoiceErrors];
+
+export type RecordWealthChoiceResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordWealthChoiceResponse = RecordWealthChoiceResponses[keyof RecordWealthChoiceResponses];
+
 export type RecordWealthConsentData = {
     body: ConsentIn;
     headers: {
@@ -6201,6 +6787,450 @@ export type RecordWealthConsentResponses = {
 };
 
 export type RecordWealthConsentResponse = RecordWealthConsentResponses[keyof RecordWealthConsentResponses];
+
+export type GetEducationData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/education';
+};
+
+export type GetEducationErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetEducationError = GetEducationErrors[keyof GetEducationErrors];
+
+export type GetEducationResponses = {
+    /**
+     * Successful Response
+     */
+    200: EducationOut;
+};
+
+export type GetEducationResponse = GetEducationResponses[keyof GetEducationResponses];
+
+export type RecordKnowledgeAttemptData = {
+    body: AttemptIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/education/attempts';
+};
+
+export type RecordKnowledgeAttemptErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordKnowledgeAttemptError = RecordKnowledgeAttemptErrors[keyof RecordKnowledgeAttemptErrors];
+
+export type RecordKnowledgeAttemptResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordKnowledgeAttemptResponse = RecordKnowledgeAttemptResponses[keyof RecordKnowledgeAttemptResponses];
+
+export type RecordEducationPreferenceData = {
+    body: PreferenceIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/education/preference';
+};
+
+export type RecordEducationPreferenceErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordEducationPreferenceError = RecordEducationPreferenceErrors[keyof RecordEducationPreferenceErrors];
+
+export type RecordEducationPreferenceResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordEducationPreferenceResponse = RecordEducationPreferenceResponses[keyof RecordEducationPreferenceResponses];
+
+export type RecordEducationSessionData = {
+    body: SessionIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/education/sessions';
+};
+
+export type RecordEducationSessionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordEducationSessionError = RecordEducationSessionErrors[keyof RecordEducationSessionErrors];
+
+export type RecordEducationSessionResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordEducationSessionResponse = RecordEducationSessionResponses[keyof RecordEducationSessionResponses];
 
 export type RecordInvestorFactData = {
     body: FactIn;
@@ -10778,6 +11808,357 @@ export type ApproveAllocationPolicyResponses = {
 };
 
 export type ApproveAllocationPolicyResponse = ApproveAllocationPolicyResponses[keyof ApproveAllocationPolicyResponses];
+
+export type GetAwarenessData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/awareness';
+};
+
+export type GetAwarenessErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetAwarenessError = GetAwarenessErrors[keyof GetAwarenessErrors];
+
+export type GetAwarenessResponses = {
+    /**
+     * Successful Response
+     */
+    200: AwarenessOut;
+};
+
+export type GetAwarenessResponse = GetAwarenessResponses[keyof GetAwarenessResponses];
+
+export type ListEducationContentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/education/content';
+};
+
+export type ListEducationContentErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListEducationContentError = ListEducationContentErrors[keyof ListEducationContentErrors];
+
+export type ListEducationContentResponses = {
+    /**
+     * Response Listeducationcontent
+     *
+     * Successful Response
+     */
+    200: Array<ContentOut>;
+};
+
+export type ListEducationContentResponse = ListEducationContentResponses[keyof ListEducationContentResponses];
+
+export type CreateEducationContentDraftData = {
+    body: ContentDraftIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/education/content';
+};
+
+export type CreateEducationContentDraftErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CreateEducationContentDraftError = CreateEducationContentDraftErrors[keyof CreateEducationContentDraftErrors];
+
+export type CreateEducationContentDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: ContentOut;
+};
+
+export type CreateEducationContentDraftResponse = CreateEducationContentDraftResponses[keyof CreateEducationContentDraftResponses];
+
+export type ApproveEducationContentData = {
+    body: ApprovalIn;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: number;
+    };
+    query?: never;
+    url: '/api/v1/wealth/education/content/{content_id}/approve';
+};
+
+export type ApproveEducationContentErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ApproveEducationContentError = ApproveEducationContentErrors[keyof ApproveEducationContentErrors];
+
+export type ApproveEducationContentResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContentOut;
+};
+
+export type ApproveEducationContentResponse = ApproveEducationContentResponses[keyof ApproveEducationContentResponses];
 
 export type ListSuitabilityPoliciesData = {
     body?: never;

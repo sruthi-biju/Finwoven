@@ -1,15 +1,28 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged (PR 9, merge 7a92064),
-5B merged (PR 10, merge e9880b7), both CI green. 5C (sector interest, product comparison,
-allocation scenarios) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next. Owner
-standing approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass and continue without
-waiting. Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
+Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged (PR 9), 5B (PR 10), 5C
+(PR 11, merge 897e080), all CI green. 5D (education, pre/post knowledge, choices, awareness)
+IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next; 5E after it. Owner standing
+approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass and continue without waiting.
+Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
 Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 5C slices (plan: docs/plans/phase5-plan.md, "5C in detail") - behind FINWOVEN_FEATURE_WEALTH
+## Phase 5D slices (plan: docs/plans/phase5-plan.md, "5D in detail") - behind FINWOVEN_FEATURE_WEALTH
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0017: education_content (four eyes), knowledge_form A/B, knowledge_attempt, education_session, wealth_choice, education_preference (all insert-only except content governance), sim_truth.education_truth; seed-users adds 7 illustrative cards and forms A/B | implemented, applied to dev and test DBs |
+| S2 | `app/education/metrics.py` (pure): score, paired gain with missingness, interest transitions, informed choice with no action counted, small-cell suppression | implemented, 8 unit tests (incl. handbook example 4/10 -> 8/10 = +40 points) |
+| S3 | API: education read, sessions, checks (server-scored, key never returned), choices, opt-out / opt-in, content drafts and approval, awareness report over the caller's scope | implemented, 3 integration tests |
+| S4 | Simulator `dev.py sim education` (sessions, incomplete and missing checks, opt-outs, choices) with ground truth; `dev.py seed` runs it when the flag is on | implemented, integration test checks the API against ground truth |
+| S5 | Web: Education and choices section (cards, record session / check / choice / opt-out), Awareness page | implemented; e2e + axe 9 passed locally with the flag on; screenshots /mnt/project-files/phase5d/ |
+| S6 | Full suite with the flag off, mypy, ruff, import contracts, docs, ADR-061..063 proposed, runbook section 15 | see PR |
+
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0017), `... dev.py
+seed-users` (cards and forms), then with the flag on `... dev.py sim education` (runbook 15).
+
+## Phase 5C slices (plan: docs/plans/phase5-plan.md, "5C in detail") - MERGED (PR 11)
 | Slice | What | State |
 |---|---|---|
 | S1 | Migration 0016: interest_feedback (insert-only), instrument_terms_version and instrument_exposure_version (bitemporal, loaded by the research loader), allocation_policy (four eyes, seed v1 illustrative), allocation_scenario (insert-only with inputs and result) | implemented, applied to dev and test DBs |
@@ -323,10 +336,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Merge the 5C PR when CI is green (standing approval), then Phase 5D (education, responses and outcome measurement).
+Merge the 5D PR when CI is green (standing approval), then Phase 5E (RM game plan with adviser review, wealth graph lens, typed tools, outcomes, demographic invariance).
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5C PR to main).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5D PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)

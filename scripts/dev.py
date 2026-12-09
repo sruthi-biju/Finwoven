@@ -635,7 +635,15 @@ def cmd_seed(args: argparse.Namespace) -> int:
         if code != 0:
             return code
     # Link the demo RM and manager to the loaded RMs (customer scope); passwords unchanged.
-    return devtools("seed-users")
+    code = devtools("seed-users")
+    if code == 0 and (env_value("FINWOVEN_FEATURE_WEALTH", "false") or "").lower() in {
+        "1",
+        "true",
+        "yes",
+    }:
+        # Education journeys (5D) need the content and forms that seed-users adds.
+        code = uv_run(["python", "-m", "finwoven_sim", "education", "--seed", str(args.seed)])
+    return code
 
 
 def cmd_sim(args: argparse.Namespace) -> int:
@@ -995,7 +1003,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_worker)
 
     p = sub.add_parser(
-        "sim", help="run one simulator step: wealth, research, lifecycle (args passed through)"
+        "sim",
+        help="run one simulator step: wealth, research, education, lifecycle (args passed through)",
     )
     p.add_argument("sim_args", nargs=argparse.REMAINDER)
     p.set_defaults(func=cmd_sim)

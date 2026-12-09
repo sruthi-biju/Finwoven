@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 
 from app.auth.passwords import hash_password
 from app.core.settings import REPO_ROOT, get_settings
+from app.education import content as education_content
 from app.intelligence import rules
 from app.suitability import policy as suitability_policy
 from app.suitability.questionnaire import definition_v1
@@ -87,6 +88,44 @@ def ensure_default_rule_sets(conn: psycopg.Connection, institution_id: uuid.UUID
         )
 
 
+def ensure_default_education(conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
+    """Education seed (5D): one illustrative card per topic (approved, seed_illustrative) and
+    knowledge forms A and B (status illustrative). Skipped per topic or form when any version
+    exists, so later versions are never touched."""
+    for topic in education_content.TOPICS:
+        card = education_content.CARDS[topic]
+        conn.execute(
+            "INSERT INTO education_content (institution_id, topic, version, title, body, label,"
+            " status, approval_basis, approved_at)"
+            " SELECT %s, %s, 1, %s, %s, %s, 'approved', 'seed_illustrative', now()"
+            " WHERE NOT EXISTS (SELECT 1 FROM education_content WHERE institution_id = %s"
+            " AND topic = %s)",
+            (
+                institution_id,
+                topic,
+                card["title"],
+                Jsonb(card["body"]),
+                education_content.SEED_LABEL,
+                institution_id,
+                topic,
+            ),
+        )
+    for variant in ("A", "B"):
+        conn.execute(
+            "INSERT INTO knowledge_form (institution_id, version, variant, status, definition)"
+            " SELECT %s, 1, %s, %s, %s WHERE NOT EXISTS (SELECT 1 FROM knowledge_form"
+            " WHERE institution_id = %s AND variant = %s)",
+            (
+                institution_id,
+                variant,
+                education_content.FORM_STATUS,
+                Jsonb(education_content.form_definition(variant)),
+                institution_id,
+                variant,
+            ),
+        )
+
+
 def ensure_default_wealth(conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
     """Wealth seed: questionnaire v1 (status illustrative: not validated), suitability policy v1
     (5A) and allocation policy v1 (5C), both approval_basis seed_illustrative: uncalibrated,
@@ -122,6 +161,7 @@ def ensure_default_wealth(conn: psycopg.Connection, institution_id: uuid.UUID) -
             institution_id,
         ),
     )
+    ensure_default_education(conn, institution_id)
 
 
 def run(

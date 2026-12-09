@@ -4,6 +4,7 @@ python -m finwoven_sim lifecycle --seed 42 --scale standard
 python -m finwoven_sim lifecycle --seed 42 --scale tiny      (quick check: 24 customers)
 python -m finwoven_sim wealth --seed 42      (synthetic wealth fact-finds, after lifecycle)
 python -m finwoven_sim research --seed 42    (synthetic sector research fixtures)
+python -m finwoven_sim education --seed 42   (synthetic education journeys, after wealth)
 python -m finwoven_sim derive --uci FILE --ibm-aml FILE
 """
 
@@ -108,6 +109,27 @@ def research(argv: list[str]) -> int:
     return 0
 
 
+def education(argv: list[str]) -> int:
+    import psycopg
+
+    from finwoven_sim.education import simulate_education
+
+    parser = argparse.ArgumentParser(prog="finwoven_sim education")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args(argv)
+    with psycopg.connect(get_settings().pg_conninfo("migrator")) as conn:
+        r = simulate_education(conn, DEMO_INSTITUTION_ID, args.seed)
+    if not r.created:
+        print("education journeys already simulated, or no content and forms (run seed-users)")
+        return 0
+    defects = ", ".join(f"{k} {v}" for k, v in sorted(r.defects.items())) or "none"
+    print(
+        f"simulated education for {r.customers} customers: {r.sessions} sessions,"
+        f" {r.attempts} checks, {r.choices} choices; defects: {defects}"
+    )
+    return 0
+
+
 def ingest_run() -> int:
     from app.devtools.ingest import run
 
@@ -123,6 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         return wealth(args[1:])
     if args and args[0] == "research":
         return research(args[1:])
+    if args and args[0] == "education":
+        return education(args[1:])
     if args and args[0] == "derive":
         from finwoven_sim.derive import main as derive_main
 

@@ -132,7 +132,17 @@ class QuestionnaireIn(_In):
 
 
 class WriteOut(BaseModel):
-    kind: Literal["consent", "fact", "goal", "questionnaire", "interest"]
+    kind: Literal[
+        "consent",
+        "fact",
+        "goal",
+        "questionnaire",
+        "interest",
+        "education_session",
+        "knowledge_attempt",
+        "choice",
+        "education_preference",
+    ]
     version_id: int
     replaced: list[int]
     trimmed: int
