@@ -104,6 +104,20 @@ QUERIES: dict[str, str] = {
         FROM financial_profile_fact f WHERE f.party_id = :party_id
         ORDER BY f.fact_type, f.system_from, f.valid_from
     """,
+    # Declared interest (wealth 5C): each reaction is a version from the day it was recorded
+    # until the next reaction to the same sector (system time = when it was recorded). Empty
+    # when wealth is off. Suitability never reads this.
+    "interests": """
+        SELECT f.feedback_id AS version_id, f.sector_key AS key, s.name, f.response, f.aspect,
+               f.recorded_at::date AS valid_from, NULL::date AS valid_to,
+               f.recorded_at AS system_from,
+               lead(f.recorded_at) OVER (PARTITION BY f.sector_key
+                                         ORDER BY f.recorded_at, f.feedback_id) AS system_to
+        FROM interest_feedback f JOIN sector s
+          ON s.institution_id = f.institution_id AND s.sector_key = f.sector_key
+        WHERE f.party_id = :party_id
+        ORDER BY f.sector_key, f.recorded_at, f.feedback_id
+    """,
     # Merge lineage: merges have system time only (a merge is a decision, not a business fact).
     "merged_into": """
         SELECT s.party_id::text AS id, s.party_key AS key, s.display_name AS name,

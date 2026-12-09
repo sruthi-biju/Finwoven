@@ -145,11 +145,53 @@ class ClassificationPayload(_Strict):
     valid_from: date
 
 
+class TermsPayload(_Strict):
+    """Product terms of a catalog instrument (5C). Fees in basis points per year (ongoing) or
+    per transaction (entry, exit); a locked instrument names when the lockup ends."""
+
+    instrument_key: Key
+    valid_from: date
+    reference_code: Key | None = None
+    asset_class: Literal["equity", "debt", "hybrid"]
+    ongoing_fee_bps: Annotated[int, Field(ge=0, le=1000)]
+    entry_fee_bps: Annotated[int, Field(ge=0, le=1000)]
+    exit_fee_bps: Annotated[int, Field(ge=0, le=1000)]
+    settlement_days: Annotated[int, Field(ge=0, le=3650)]
+    liquidity_class: Literal["daily", "weekly", "monthly", "locked"]
+    lockup_until: date | None = None
+    min_investment_minor: Annotated[int, Field(ge=0)]
+    distribution_approved: bool
+
+    @model_validator(mode="after")
+    def _lockup(self) -> TermsPayload:
+        if self.liquidity_class == "locked" and self.lockup_until is None:
+            raise ValueError("a locked instrument needs lockup_until")
+        return self
+
+
+class ExposurePayload(_Strict):
+    """Look-through weights of a catalog instrument (5C): sectors and issuers in basis points,
+    each set summing to exactly 10000."""
+
+    instrument_key: Key
+    valid_from: date
+    sectors: dict[Key, Annotated[int, Field(gt=0, le=10000)]]
+    issuers: dict[Key, Annotated[int, Field(gt=0, le=10000)]]
+
+    @model_validator(mode="after")
+    def _sums(self) -> ExposurePayload:
+        if sum(self.sectors.values()) != 10000:
+            raise ValueError("sector weights must sum to 10000 bps")
+        if self.issuers and sum(self.issuers.values()) != 10000:
+            raise ValueError("issuer weights must sum to 10000 bps")
+        return self
+
+
 class Envelope(_Strict):
     source_key: Key
     source_record_id: Key
     source_version: Annotated[int, Field(ge=1)]
-    record_type: Literal["metric", "event", "sentiment", "classification"]
+    record_type: Literal["metric", "event", "sentiment", "classification", "terms", "exposure"]
     published_at: datetime
     payload: dict[str, object]
     excerpt: Annotated[str, Field(max_length=300)] | None = None
@@ -166,6 +208,8 @@ PAYLOADS: dict[str, type[_Strict]] = {
     "event": EventPayload,
     "sentiment": SentimentPayload,
     "classification": ClassificationPayload,
+    "terms": TermsPayload,
+    "exposure": ExposurePayload,
 }
 
 

@@ -21,6 +21,7 @@ _INTERVAL = """h.version_id = i.version_id,
 # Relationship types a party projection owns (rebuilt on every party.changed).
 _PARTY_LINKS = (
     "HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO|HAS_PROFILE_FACT"
+    "|INTERESTED_IN"
 )
 
 _READ: dict[str, str] = {
@@ -69,7 +70,8 @@ _READ: dict[str, str] = {
         MATCH (p:Party {institution_id: $institution_id})-[r:__PARTY_LINKS__]->(n)
         RETURN p.party_id AS party, type(r) AS rel, r.version_id AS version_id,
                coalesce(n.party_id, n.account_id, n.loan_id, n.card_id, n.policy_key,
-                        n.holding_key, n.complaint_id, n.rm_id, toString(n.version_id)) AS target,
+                        n.holding_key, n.complaint_id, n.rm_id, n.key,
+                        toString(n.version_id)) AS target,
                toString(r.valid_from) AS valid_from, toString(r.valid_to) AS valid_to,
                toString(r.system_from) AS system_from, toString(r.system_to) AS system_to,
                r.role AS role, r.share_bps AS share_bps
@@ -228,6 +230,17 @@ _WRITE: dict[str, str] = {
             f.source_event_id = $event_id
         CREATE (p)-[h:HAS_PROFILE_FACT]->(f)
         SET __INTERVAL__
+    """,
+    # Declared interest in a sector (wealth 5C). Sector nodes are shared research nodes; the
+    # customer's reaction lives on the relationship (role = response), as-of filtered like the
+    # rest. Reading starts from the party, so a sector node never leads to other customers.
+    "party.attach_interests": """
+        MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
+        UNWIND $items AS i
+        MERGE (s:Sector {institution_id: $institution_id, key: i.key})
+        SET s:SYNTHETIC, s.display_name = i.name
+        CREATE (p)-[h:INTERESTED_IN]->(s)
+        SET __INTERVAL__, h.role = i.response, h.aspect = i.aspect
     """,
     "migrations.record": """
         MERGE (m:FinwovenMigration {version: $version})

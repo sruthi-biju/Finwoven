@@ -108,7 +108,7 @@ invariance (gender/education labels changed). Integration: scope and purpose on 
 idempotency, history and replay at a past known_at, consent withdrawal, flag off -> 404 and core
 suite green. e2e + axe for the Wealth tab.
 
-## 5B in detail (owner go 2026-12-09: "start phase 5B")
+## 5B in detail (merged: PR 10, 2026-12-09, merge e9880b7)
 
 ### Goal and exit criterion
 An RM or compliance user opens the Sector Research hub, picks a sector and sees a dossier as of
@@ -205,7 +205,99 @@ sentiment has no customer link (schema test), flag off -> 404. e2e + axe for the
 - Q4 The feed is a file of synthetic fixtures loaded by a dev command; no live feed or LLM
   extraction in 5B (D18 still open).
 
-## 5C-5E outline (planned in detail at the start of each)
+## 5C in detail (owner go 2026-12-09: "start phase 5C")
+
+### Goal and exit criterion
+With a customer's consent and a current readiness result, an RM records the customer's explicit
+reaction to sectors (interested / unsure / not interested, optional aspect and question), sees a
+comparison of catalog instruments (family, fees, liquidity and lockup, look-through sector
+exposure, overlap with what the customer already holds) with suitability gates applied, and runs
+a per-goal allocation scenario: exact weights that sum to the modelled investable amount,
+policy caps, reserve kept separate, fees, downside / base / upside assumptions and a stress loss.
+"No new investment" is always shown as an alternative. Infeasible constraints return no plan
+with reasons. Nothing is sent to the customer and nothing is ordered.
+Exit: §18.12 "Wealth" rows for 5C pass: explicit interest changes update the graph, not
+suitability; capacity below willingness blocks unsuitable scenarios; missing data abstains;
+short-term liquidity need excludes illiquid products; pre-IPO research-only; weights sum exactly,
+limits and fees honoured, infeasible returns no plan. Core suite passes with the flag off.
+
+### Data (migration 0016, institution-scoped, RLS forced)
+- `interest_feedback` - insert-only declared reactions per party and sector (or instrument):
+  response, optional aspect (growth story, policy support, technology, diversification, other),
+  optional question text (redacted like the gap log), recorded_by, recorded_at, consent version.
+  Current view = latest per party and subject. Views and clicks are not stored as interest.
+- `instrument_terms_version` - bitemporal per instrument, loaded by the research loader from a
+  registered source: ongoing fee (bps), entry/exit fee (bps), redemption or settlement days,
+  lockup end, minimum investment (minor units), liquidity class (daily, weekly, monthly,
+  locked), distribution approved flag. Stale or unverified terms block the instrument.
+- `instrument_exposure_version` - bitemporal look-through weights per instrument by sector
+  (basis points, sum to 10000 per instrument version) and top issuer weights for overlap.
+- `allocation_policy` - versioned, four-eyes like rule sets: ranking weights, per-family asset
+  shocks for stress loss, downside/base/upside annual growth assumptions per family (labelled
+  assumptions, not forecasts), caps per instrument / issuer / sector (bps), minimum number of
+  holdings, max lockup per horizon band. Seed v1 "illustrative, uncalibrated".
+- `allocation_scenario` - stored result: party, goal version, readiness result id, policy
+  version, input versions (facts, terms, exposures, dossier inputs), amount + currency, lines
+  (instrument, weight bps, amount minor), fees, projections, stress loss, status (feasible /
+  infeasible / review_required) with reasons, created_by. Insert-only.
+
+### Engine (`app/wealth/matching.py`, `app/wealth/allocation.py`, deterministic, Decimal)
+1. Gates first: the readiness result for each family (5A) decides eligibility; pre-IPO and IPO
+   are research-only in 5C (listed, never allocated); a goal's horizon band excludes instruments
+   whose liquidity or lockup outlasts it; stale/blocked research or terms exclude with reasons.
+2. Rank eligible candidates for discussion only: goal fit, declared interest, diversification fit
+   (lower overlap with current holdings and other lines), evidence quality; each in [0,1],
+   missing values flagged, weights from the policy version, reasons shown. No demographics.
+3. Allocate per goal: start from the goal's share of the modelled investable amount (investable
+   surplus after reserve and obligations, from 5A facts), deposit/cash line for immediate needs,
+   then equal weights across the top-N ranked candidates, capped per instrument / issuer /
+   look-through sector, excess redistributed (water-filling); integer minor units with the
+   largest-remainder rule so amounts sum exactly. If caps or the minimum-holdings rule cannot be
+   met, or no candidate is eligible, the result is infeasible with reasons and no lines.
+4. Report fees (one-year and over the horizon), downside / base / upside values from policy
+   assumptions net of fees, stress loss = sum(weight x family shock), goal funding gap, and the
+   "no new investment" alternative. Every number names its assumption and policy version.
+
+### Graph
+Interest feedback writes an outbox event; the worker projects `(:Customer)-[:INTERESTED_IN
+{response, since}]->(:Sector)` (current response only, unsure and not interested kept as
+properties) via parameterised Cypher in queries.py. Suitability never reads the graph.
+
+### API (flagged; wealth:write for writes; compliance reads with purpose; machine clients 403)
+`POST/GET /api/v1/customers/{id}/wealth/interests`, `GET /api/v1/customers/{id}/wealth/candidates`
+(comparison and ranking), `POST/GET /api/v1/customers/{id}/wealth/scenarios`,
+`GET /api/v1/wealth/allocation-policies` + draft/approve (rules:write / rules:approve).
+
+### Synthetic fixtures
+The research feed adds instrument terms and exposures for the 5B catalog (labelled synthetic),
+including a stale term sheet, an unverified distribution, overlapping funds and a locked
+pre-IPO instrument; the wealth simulator adds a few interest responses.
+
+### UI
+Wealth tab sections: sector interest cards (explicit buttons, no pressure wording), instrument
+comparison table, scenario simulator per goal with lines, caps hit, fees, downside/base/upside,
+stress loss, "no new investment", infeasible reasons; all labelled "illustrative scenario, not
+advice; adviser review needed" (review comes in 5E).
+
+### Tests
+Unit: sum-exact allocation, caps and water-filling, infeasible cases, horizon/lockup exclusion,
+pre-IPO/IPO never allocated, capacity < willingness blocks, fees and stress maths, ranking with
+missing values flagged. Integration: interest changes graph (outbox) not readiness; stale terms
+block; scenario replay uses stored versions; demographic invariance of candidates and
+scenarios; flag off 404. e2e + axe.
+
+### 5C plan choices (owner may flag)
+- R1 Interest is recorded by the RM as the customer's own stated reaction in a conversation
+  (declared evidence); there is no customer-facing portal in 5C.
+- R2 Allocation policy v1 is illustrative and uncalibrated, like 5A: ranking weights 30/25/25/20
+  (handbook example), caps 20% per instrument, 10% per issuer, 35% per look-through sector,
+  at least 3 holdings, and per-family shocks and growth assumptions labelled as assumptions.
+  Compliance approves new versions (four eyes).
+- R3 IPO and pre-IPO are shown in the comparison but never allocated in 5C.
+- R4 No optimizer: equal weights with caps (water-filling) over the top ranked candidates, so the
+  result is explainable and stable; no return maximization.
+
+## 5D-5E outline (planned in detail at the start of each)
 - 5C: explicit interest (interested / unsure / not interested) updates the graph, not
   suitability; instrument comparison table with fees, liquidity, look-through exposure; allocation
   scenarios per goal with NumPy/Decimal, weights sum exactly to the investable amount, caps,

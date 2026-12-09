@@ -46,6 +46,7 @@ CANONICAL_COUNTS = """
     UNION ALL SELECT 'ASSIGNED_TO', count(*) FROM rm_assignment
     UNION ALL SELECT 'HAS_PROFILE_FACT', count(*) FROM financial_profile_fact
     UNION ALL SELECT 'MERGED_INTO', count(*) FROM party_merge
+    UNION ALL SELECT 'INTERESTED_IN', count(*) FROM interest_feedback
     UNION ALL SELECT relation, count(*) FROM ownership_assertion
         WHERE verification_status = 'verified' GROUP BY relation
 """
@@ -56,6 +57,7 @@ KINDS = (
     "ASSIGNED_TO",
     "HAS_PROFILE_FACT",
     "MERGED_INTO",
+    "INTERESTED_IN",
     "OWNS",
     "DIRECTOR_OF",
     "EMPLOYED_BY",

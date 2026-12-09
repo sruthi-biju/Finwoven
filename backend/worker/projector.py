@@ -96,6 +96,8 @@ async def _apply_party(
             write_query("party.attach_profile_facts"),
             {**common, "items": state["profile_facts"]},
         )
+    if state["interests"]:
+        await tx.run(write_query("party.attach_interests"), {**common, "items": state["interests"]})
 
 
 async def apply(

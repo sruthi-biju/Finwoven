@@ -638,6 +638,12 @@ def cmd_seed(args: argparse.Namespace) -> int:
     return devtools("seed-users")
 
 
+def cmd_sim(args: argparse.Namespace) -> int:
+    """Run one simulator step (python -m finwoven_sim ...) with the backend and simulator on
+    the module path, e.g. `dev.py sim wealth --seed 42` or `dev.py sim research`."""
+    return uv_run(["python", "-m", "finwoven_sim", *args.sim_args])
+
+
 def cmd_ingest(args: argparse.Namespace) -> int:
     """Load landed source records into the canonical tables (idempotent)."""
     extra = ["--institution-id", args.institution_id] if args.institution_id else []
@@ -987,6 +993,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("worker", help="run only the outbox worker")
     p.set_defaults(func=cmd_worker)
+
+    p = sub.add_parser(
+        "sim", help="run one simulator step: wealth, research, lifecycle (args passed through)"
+    )
+    p.add_argument("sim_args", nargs=argparse.REMAINDER)
+    p.set_defaults(func=cmd_sim)
 
     p = sub.add_parser("test", help="run pytest (extra args are passed through)")
     p.add_argument("pytest_args", nargs=argparse.REMAINDER)

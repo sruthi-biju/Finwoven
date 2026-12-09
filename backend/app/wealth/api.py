@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
@@ -131,7 +132,7 @@ class QuestionnaireIn(_In):
 
 
 class WriteOut(BaseModel):
-    kind: Literal["consent", "fact", "goal", "questionnaire"]
+    kind: Literal["consent", "fact", "goal", "questionnaire", "interest"]
     version_id: int
     replaced: list[int]
     trimmed: int
@@ -275,6 +276,46 @@ class ReadinessSummary(BaseModel):
 
 
 # ---------------------------------------------------------------- helpers
+
+
+@dataclass(frozen=True)
+class AssessmentRun:
+    assessment: engine.Assessment
+    inputs: dict[str, Any]
+    policy_row: dict[str, Any] | None
+    response: dict[str, Any] | None
+    stress: bool | None
+    facts: list[dict[str, Any]]
+    goals: list[dict[str, Any]]
+
+
+async def assess_at(conn: AsyncConnection, party: str, point: AsOf) -> AssessmentRun:
+    """Load the 5A inputs at a bitemporal point and run the readiness gates (shared by the
+    readiness and the 5C scenario routes)."""
+    consent = await store.load_consent(conn, party, point)
+    facts = await store.load_facts(conn, party, point)
+    goals = await store.load_goals(conn, party, point)
+    response = await store.load_response(conn, party, point)
+    policy_row = await store.load_policy(conn, point.known_at)
+    stress, snapshot_id = await store.load_stress(conn, party, point)
+    assessment = engine.assess(
+        as_of=point.valid_at,
+        policy=store.to_policy(policy_row),
+        consent=store.to_consent(consent),
+        facts=store.to_facts(facts),
+        goals=store.to_goals(goals),
+        questionnaire=store.to_questionnaire(response),
+        financial_stress=stress,
+    )
+    inputs = {
+        "consent_version": consent["version_id"] if consent else None,
+        "fact_versions": {f["fact_type"]: f["version_id"] for f in facts},
+        "goal_versions": [g["version_id"] for g in goals],
+        "questionnaire_response_version": response["version_id"] if response else None,
+        "policy_id": policy_row["policy_id"] if policy_row else None,
+        "stress_snapshot_id": snapshot_id,
+    }
+    return AssessmentRun(assessment, inputs, policy_row, response, stress, facts, goals)
 
 
 def _no_machines(principal: Principal) -> None:
@@ -742,29 +783,9 @@ async def evaluate_readiness(
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         scope = await _scope(conn, principal, caller.purpose)
         party = await require_party(conn, scope, customer_id)
-        consent = await store.load_consent(conn, party, point)
-        facts = await store.load_facts(conn, party, point)
-        goals = await store.load_goals(conn, party, point)
-        response = await store.load_response(conn, party, point)
-        policy_row = await store.load_policy(conn, point.known_at)
-        stress, snapshot_id = await store.load_stress(conn, party, point)
-        assessment = engine.assess(
-            as_of=point.valid_at,
-            policy=store.to_policy(policy_row),
-            consent=store.to_consent(consent),
-            facts=store.to_facts(facts),
-            goals=store.to_goals(goals),
-            questionnaire=store.to_questionnaire(response),
-            financial_stress=stress,
-        )
-        inputs = {
-            "consent_version": consent["version_id"] if consent else None,
-            "fact_versions": {f["fact_type"]: f["version_id"] for f in facts},
-            "goal_versions": [g["version_id"] for g in goals],
-            "questionnaire_response_version": response["version_id"] if response else None,
-            "policy_id": policy_row["policy_id"] if policy_row else None,
-            "stress_snapshot_id": snapshot_id,
-        }
+        run = await assess_at(conn, party, point)
+        assessment, inputs, policy_row = run.assessment, run.inputs, run.policy_row
+        response, stress = run.response, run.stress
         result = _result_json(assessment)
         row = (
             await conn.execute(

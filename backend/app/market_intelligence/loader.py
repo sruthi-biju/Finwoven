@@ -35,8 +35,10 @@ from app.market_intelligence.contracts import (
     ClassificationPayload,
     Envelope,
     EventPayload,
+    ExposurePayload,
     MetricPayload,
     SentimentPayload,
+    TermsPayload,
 )
 
 # Versioned tables and the columns that identify one fact in each.
@@ -44,6 +46,8 @@ KEYS: dict[str, tuple[str, ...]] = {
     "sector_metric_version": ("metric_key",),
     "market_event_version": ("event_key",),
     "issuer_sector": ("issuer_key",),
+    "instrument_terms_version": ("instrument_key",),
+    "instrument_exposure_version": ("instrument_key",),
 }
 _SYSTEM = frozenset({"version_id", "system_from", "system_to"})
 
@@ -124,10 +128,12 @@ def register_catalog(conn: psycopg.Connection, inst: uuid.UUID, catalog: Catalog
 
 def _insert(conn: psycopg.Connection, table: str, values: dict[str, Any], ts: datetime) -> None:
     cols = list(values)
+    # JSON columns come back from SELECT * as dicts; send them back as jsonb.
+    params = [Jsonb(v) if isinstance(v, dict) else v for v in values.values()]
     conn.execute(
         f"INSERT INTO {table} ({', '.join(cols)}, system_from)"  # noqa: S608 - fixed names
         f" VALUES ({', '.join(['%s'] * len(cols))}, %s)",
-        [*values.values(), ts],
+        [*params, ts],
     )
 
 
@@ -176,6 +182,9 @@ class Loader:
         }
         self.sectors = {r[0] for r in conn.execute("SELECT sector_key FROM sector").fetchall()}
         self.issuers = {r[0] for r in conn.execute("SELECT issuer_key FROM issuer").fetchall()}
+        self.instruments = {
+            r[0] for r in conn.execute("SELECT instrument_key FROM instrument").fetchall()
+        }
 
     def _record(self, env: Envelope, digest: str, outcome: str, reason: str | None) -> int:
         src = self.sources.get(env.source_key)
@@ -328,6 +337,37 @@ class Loader:
                 },
             )
             result.sectors.add(payload.sector_key)
+        elif isinstance(payload, TermsPayload):
+            self._instrument(payload.instrument_key)
+            record = self._record(env, digest, "accepted", None)
+            supersede(
+                self.conn,
+                "instrument_terms_version",
+                {"institution_id": self.inst, "record_id": record, **payload.model_dump()},
+            )
+        elif isinstance(payload, ExposurePayload):
+            self._instrument(payload.instrument_key)
+            for key in payload.sectors:
+                self._map(key)
+            for key in payload.issuers:
+                self._map(next(iter(payload.sectors)), key)
+            record = self._record(env, digest, "accepted", None)
+            values = payload.model_dump()
+            supersede(
+                self.conn,
+                "instrument_exposure_version",
+                {
+                    "institution_id": self.inst,
+                    "record_id": record,
+                    **values,
+                    "sectors": Jsonb(values["sectors"]),
+                    "issuers": Jsonb(values["issuers"]),
+                },
+            )
+
+    def _instrument(self, key: str) -> None:
+        if key not in self.instruments:
+            raise Rejected(f"unknown instrument {key}")
 
 
 def load(

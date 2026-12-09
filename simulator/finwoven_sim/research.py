@@ -201,6 +201,176 @@ def _metric(sector: str, year: int, value: int, released: date) -> dict[str, Any
     }
 
 
+# Secondary look-through sectors of each sector's fund and ETF (none in the stale sector, so
+# the stale flag gates only that sector's own instruments).
+SECONDARY: dict[str, tuple[str, str]] = {
+    "ai-semis": ("cyber", "infra"),
+    "renewables": ("storage", "infra"),
+    "storage": ("renewables", "infra"),
+    "health-bio": ("ai-semis", "infra"),
+    "cyber": ("ai-semis", "health-bio"),
+    "robotics": ("ai-semis", "infra"),
+    "infra": ("renewables", "storage"),
+}
+FUND_CLASS = {"infra": "debt", "health-bio": "hybrid"}
+STALE_TERMS = "robotics-etf"  # term sheet older than the policy allows, on purpose
+NOT_DISTRIBUTED = "cyber-fund"  # distribution not approved, on purpose
+
+
+def _terms(key: str, valid_from: date, **kw: Any) -> dict[str, Any]:
+    return {
+        "instrument_key": key,
+        "valid_from": valid_from.isoformat(),
+        "asset_class": "equity",
+        "ongoing_fee_bps": 0,
+        "entry_fee_bps": 0,
+        "exit_fee_bps": 0,
+        "settlement_days": 2,
+        "liquidity_class": "daily",
+        "min_investment_minor": 500_00,
+        "distribution_approved": True,
+        **kw,
+    }
+
+
+def _product_terms(f: _Feed, as_of: date) -> list[dict[str, Any]]:
+    """Synthetic term sheets and look-through exposures for the catalog (5C). Reference codes
+    match some of the simulator's core holdings, so part of a customer's holdings has a known
+    look-through and the rest stays unknown, as in a real bank."""
+    out: list[dict[str, Any]] = []
+    start = as_of - timedelta(days=90)
+
+    def add(rtype: str, payload: dict[str, Any], rid: str) -> None:
+        out.append(f.env(SRC_FILINGS, rtype, payload, _at(start), rid=rid))
+
+    for n, (k, _name, _p) in enumerate(TOP, start=1):
+        a, b = SECONDARY[k]
+        for i in (1, 2):
+            key = f"{k}-co{i}-eq"
+            add(
+                "terms",
+                _terms(
+                    key,
+                    start,
+                    entry_fee_bps=10,
+                    exit_fee_bps=10,
+                    reference_code=f"SYN-EQ-{2 * n + i - 2:04d}",
+                ),
+                f"{key}-terms",
+            )
+            add(
+                "exposure",
+                {
+                    "instrument_key": key,
+                    "valid_from": start.isoformat(),
+                    "sectors": {k: 10000},
+                    "issuers": {f"{k}-co{i}": 10000},
+                },
+                f"{key}-exposure",
+            )
+        fund = f"{k}-fund"
+        add(
+            "terms",
+            _terms(
+                fund,
+                start,
+                asset_class=FUND_CLASS.get(k, "equity"),
+                ongoing_fee_bps=int(f.rng.integers(60, 160)),
+                exit_fee_bps=50,
+                settlement_days=3,
+                reference_code=f"SYN-MF-{n:04d}",
+                distribution_approved=fund != NOT_DISTRIBUTED,
+            ),
+            f"{fund}-terms",
+        )
+        add(
+            "exposure",
+            {
+                "instrument_key": fund,
+                "valid_from": start.isoformat(),
+                "sectors": {k: 7000, a: 1500, b: 1500},
+                "issuers": {
+                    f"{k}-co1": 2500,
+                    f"{k}-co2": 2500,
+                    f"{k}-co3": 2000,
+                    f"{a}-co1": 1500,
+                    f"{b}-co1": 1500,
+                },
+            },
+            f"{fund}-exposure",
+        )
+        etf = f"{k}-etf"
+        etf_from = as_of - timedelta(days=500) if etf == STALE_TERMS else start
+        add(
+            "terms",
+            _terms(etf, etf_from, ongoing_fee_bps=20, reference_code=f"SYN-ETF-{n:04d}"),
+            f"{etf}-terms",
+        )
+        add(
+            "exposure",
+            {
+                "instrument_key": etf,
+                "valid_from": start.isoformat(),
+                "sectors": {k: 5000, a: 2500, b: 2500},
+                "issuers": {
+                    f"{k}-co1": 2000,
+                    f"{k}-co2": 2000,
+                    f"{k}-co3": 1000,
+                    f"{a}-co1": 1250,
+                    f"{a}-co2": 1250,
+                    f"{b}-co1": 1250,
+                    f"{b}-co2": 1250,
+                },
+            },
+            f"{etf}-exposure",
+        )
+    add("terms", _terms("storage-co3-ipo", start, distribution_approved=False), "ipo-terms")
+    add(
+        "exposure",
+        {
+            "instrument_key": "storage-co3-ipo",
+            "valid_from": start.isoformat(),
+            "sectors": {"storage": 10000},
+            "issuers": {"storage-co3": 10000},
+        },
+        "ipo-exposure",
+    )
+    add(
+        "terms",
+        _terms(
+            "ai-semis-co3-pre",
+            start,
+            liquidity_class="locked",
+            lockup_until=(as_of + timedelta(days=3 * 365)).isoformat(),
+            min_investment_minor=10_00_000_00,
+            distribution_approved=False,
+        ),
+        "pre-terms",
+    )
+    add(
+        "exposure",
+        {
+            "instrument_key": "ai-semis-co3-pre",
+            "valid_from": start.isoformat(),
+            "sectors": {"ai-semis": 10000},
+            "issuers": {"ai-semis-co3": 10000},
+        },
+        "pre-exposure",
+    )
+    # Rejected: look-through weights that do not add up.
+    add(
+        "exposure",
+        {
+            "instrument_key": "infra-etf",
+            "valid_from": as_of.isoformat(),
+            "sectors": {"infra": 9000},
+            "issuers": {},
+        },
+        "infra-etf-exposure-bad",
+    )
+    return out
+
+
 def feed(as_of: date, seed: int = 42) -> tuple[Catalog, list[list[dict[str, Any]]]]:
     f = _Feed(as_of, seed)
     first: list[dict[str, Any]] = []
@@ -414,6 +584,8 @@ def feed(as_of: date, seed: int = 42) -> tuple[Catalog, list[list[dict[str, Any]
     ]
     first.extend(bad)
 
+    first.extend(_product_terms(f, as_of))
+
     # Later knowledge: a correction of last year's AI output (same release date) and a forecast
     # revision for renewables.
     ai_last = next(
@@ -452,3 +624,55 @@ def feed(as_of: date, seed: int = 42) -> tuple[Catalog, list[list[dict[str, Any]
         )
     )
     return catalog(), [first, later]
+
+
+def simulate_interests(conn: Any, inst: Any, seed: int = 42) -> int:
+    """Declared interest for fact-find customers (5C), drawn independently of any personal
+    attribute; skipped when simulator interest already exists. Each customer gets a reaction
+    to two or three sectors and a party.changed event so the graph shows it. Runs as the
+    migrator in its own transaction; returns how many reactions it recorded."""
+    import json
+    import uuid
+
+    rng = np.random.default_rng([seed, 81])
+    with conn.transaction():
+        if conn.execute(
+            "SELECT 1 FROM interest_feedback WHERE institution_id = %s AND source = 'simulator'"
+            " LIMIT 1",
+            (inst,),
+        ).fetchone():
+            return 0
+        parties = [
+            r[0]
+            for r in conn.execute(
+                "SELECT DISTINCT party_id FROM wealth_consent WHERE institution_id = %s"
+                " AND status = 'granted' AND system_to IS NULL AND valid_to IS NULL"
+                " ORDER BY party_id",
+                (inst,),
+            ).fetchall()
+        ]
+        keys = [k for k, _n, _p in TOP]
+        responses = ("interested", "unsure", "not_interested")
+        aspects = ("growth_story", "policy_support", "technology", "diversification", None)
+        n = 0
+        for party in parties:
+            picked = rng.choice(len(keys), size=int(rng.integers(2, 4)), replace=False)
+            for i in sorted(int(x) for x in picked):
+                conn.execute(
+                    "INSERT INTO interest_feedback (institution_id, party_id, sector_key,"
+                    " response, aspect, source) VALUES (%s, %s, %s, %s, %s, 'simulator')",
+                    (
+                        inst,
+                        party,
+                        keys[i],
+                        responses[int(rng.integers(0, 3))],
+                        aspects[int(rng.integers(0, len(aspects)))],
+                    ),
+                )
+                n += 1
+            conn.execute(
+                "INSERT INTO outbox_event (event_id, institution_id, aggregate_type, aggregate_id,"
+                " event_type, payload) VALUES (%s, %s, 'party', %s, 'party.changed', %s)",
+                (uuid.uuid4(), inst, str(party), json.dumps({"party_id": str(party)})),
+            )
+    return n

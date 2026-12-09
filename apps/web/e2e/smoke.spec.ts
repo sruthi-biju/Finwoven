@@ -218,6 +218,7 @@ test("manager team, compliance identity and rule review, operator pipeline", asy
 test("wealth tab: fact-find, goal and readiness gates (when wealth is on)", async ({ page }) => {
   await signIn(page)
   await page.getByRole("link", { name: "Customers" }).first().click()
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
   const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
   await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
   test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
@@ -239,7 +240,7 @@ test("wealth tab: fact-find, goal and readiness gates (when wealth is on)", asyn
   await dialog.getByLabel("Target date").fill(`${String(new Date().getUTCFullYear() + 5)}-06-30`)
   await dialog.getByRole("button", { name: "Add goal" }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByText(label)).toBeVisible()
+  await expect(page.getByText(label, { exact: true }).first()).toBeVisible()
 
   await page.getByRole("button", { name: "Run readiness check" }).click()
   await expect(page.getByRole("list", { name: "Product families" })).toBeVisible()
@@ -254,6 +255,40 @@ test("wealth tab: fact-find, goal and readiness gates (when wealth is on)", asyn
   await expectNoAxeViolations(page)
   await q.getByRole("button", { name: "Cancel" }).click()
   await expect(q).toBeHidden()
+})
+
+test("wealth tab: sector interest, product comparison and scenario (when wealth is on)", async ({ page }) => {
+  await signIn(page)
+  await page.getByRole("link", { name: "Customers" }).first().click()
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
+  const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
+  await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
+  test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
+  await customers.first().click()
+  await expect(page.getByRole("heading", { name: "Totals by currency" })).toBeVisible()
+  const wealth = page.getByRole("link", { name: "Wealth", exact: true })
+  test.skip((await wealth.count()) === 0, "FINWOVEN_FEATURE_WEALTH is off")
+  await wealth.click()
+  await expect(page.getByRole("heading", { name: "Sector interests" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Products and scenarios" })).toBeVisible()
+
+  await page.getByRole("button", { name: "Record interest" }).click()
+  const dialog = page.getByRole("dialog", { name: "Record sector interest" })
+  await expect(dialog.getByText(/never makes a product eligible/)).toBeVisible()
+  await expectNoAxeViolations(page)
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+
+  const amount = page.getByLabel(/Amount to explore/)
+  test.skip((await amount.count()) === 0, "customer has no active goal")
+  await expect(page.getByRole("region", { name: "Product comparison" })).toBeVisible()
+  await expectNoAxeViolations(page)
+  await amount.fill("1000")
+  await page.getByRole("button", { name: "Run scenario" }).click()
+  // Whatever the profile, the result is labelled and keeps the no-new-investment alternative.
+  await expect(page.getByText(/Illustrative scenario from policy assumptions/)).toBeVisible()
+  await expect(page.getByText("No new investment", { exact: true })).toBeVisible()
+  await expectNoAxeViolations(page)
 })
 
 test("sector research hub and compliance research review (when wealth is on)", async ({ page }) => {
