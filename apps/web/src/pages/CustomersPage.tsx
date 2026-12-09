@@ -70,7 +70,7 @@ function CustomerGraphSection({ customerId }: { customerId: string }) {
     queryFn: async () => {
       const result = await getCustomerGraph({ path: { customer_id: customerId } })
       if (!result.data) throw new Error(problemMessage(result.error, "Could not load the graph."))
-      return result.data.items
+      return result.data
     },
   })
   const elements = useMemo(() => (graph.data ? graphElements(graph.data) : []), [graph.data])
