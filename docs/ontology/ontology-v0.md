@@ -3,7 +3,8 @@
 Source: SOLUTION_HANDBOOK.md §4 (ontology v0, data ownership), §5 (bitemporal rules).
 Retail first; corporate relationships (OWNS, DIRECTOR_OF, EMPLOYED_BY) supported.
 PostgreSQL is canonical; Neo4j is a rebuildable projection (ADR-002). All keys are namespaced by
-`institution_id` (PostgreSQL) / `institutionId` (Neo4j).
+`institution_id` (same property name in PostgreSQL and Neo4j; Neo4j constraints in
+`migrations/neo4j/V0002__ontology_v0.cypher`).
 
 ## Time model
 - **Bitemporal** (valid + system time, half-open, UTC system timestamps): financial profile
@@ -18,20 +19,20 @@ PostgreSQL is canonical; Neo4j is a rebuildable projection (ADR-002). All keys a
 ## Nodes (Neo4j labels) and their canonical tables
 | Label | Key | PostgreSQL table | Projected from phase |
 |---|---|---|---|
-| Party:Person / Party:Organization | partyId | party | 1 (current state) |
-| RelationshipManager | rmId | relationship_manager | 2 |
-| Account | accountId | account | 1 (current state) |
-| ProductOffering | productCode | product_offering | 1 |
-| ProductHolding | holdingId | account_holder (+ loan, card, policy, wealth) | 2 |
-| Deposit | accountId | deposit_terms | 2 |
-| Loan | loanId | loan | 2 |
-| Card | cardId | card | 2 |
-| Policy | policyId | insurance_policy | 2 |
-| WealthHolding | holdingId | wealth_holding | 2 |
-| Complaint | complaintId | complaint | 2 |
-| Interaction | interactionId | interaction | 2 |
-| FinancialProfileFact (typed, e.g. IncomeFact) | factId + versionId | financial_profile_fact | 2 |
-| OwnershipAssertion | assertionId + versionId | ownership_assertion | 2 |
+| Party:Person / Party:Organization | party_id | party | 1 (current state) |
+| RelationshipManager | rm_id | relationship_manager | 2 |
+| Account | account_id | account | 1 (current state) |
+| ProductOffering | product_code | product_offering | 1 |
+| ProductHolding | version_id | account_holder (+ loan, card, policy, wealth) | 2 |
+| Deposit | account_id | deposit_terms | 2 |
+| Loan | loan_id | loan | 2 |
+| Card | card_id | card | 2 |
+| Policy | policy_key | insurance_policy | 2 |
+| WealthHolding | holding_key | wealth_holding | 2 |
+| Complaint | complaint_id | complaint | 2 |
+| Interaction | interaction_key | interaction | 2 |
+| FinancialProfileFact (typed, e.g. IncomeFact) | version_id | financial_profile_fact | 2 |
+| OwnershipAssertion | version_id | ownership_assertion | 2 |
 | Signal, Insight, EvidenceReference | — | (Phase 3) | 3 |
 
 Transactions stay in PostgreSQL; the graph gets references and aggregates only (handbook §4).

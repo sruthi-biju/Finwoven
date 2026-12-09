@@ -52,6 +52,9 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         MERGE (m:FinwovenMigration {version: $version})
         ON CREATE SET m.name = $name, m.applied_at = datetime(), m.checksum = $checksum
     """,
+    "migrations.forget": """
+        MATCH (m:FinwovenMigration {version: $version}) DELETE m
+    """,
     "test.cleanup_institution": """
         MATCH (n {institution_id: $institution_id}) DETACH DELETE n
     """,
