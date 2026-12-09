@@ -844,6 +844,20 @@ export type DecideIdentityCaseErrors = {
      *
      * RFC 9457 problem details (application/problem+json).
      */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
     401: {
         detail?: string;
         instance?: string;

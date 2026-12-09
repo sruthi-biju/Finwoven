@@ -145,7 +145,7 @@ async def list_cases(
     "/cases/{case_id}/decision",
     response_model=IdentityCase,
     operation_id="decideIdentityCase",
-    responses=problem_responses(401, 403, 404, 409, 422),
+    responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def decide_case(
     case_id: Annotated[int, Path(gt=0)],
