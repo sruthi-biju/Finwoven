@@ -48,7 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.pg_engine = create_engine_for(settings, "app")
         app.state.neo4j_driver = create_driver(settings)
         app.state.graph_reader = GraphReader(app.state.neo4j_driver, settings.neo4j_database)
-        app.state.llm_adapter = create_adapter(settings)
+        app.state.llm_adapter = create_adapter(settings, app.state.pg_engine)
         app.state.login_limiter = SlidingWindowLimiter(
             settings.login_max_attempts, settings.login_window_seconds
         )

@@ -6,7 +6,7 @@ import argparse
 import sys
 
 
-def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915 - one return per subcommand
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0912, PLR0915 - one return per subcommand
     parser = argparse.ArgumentParser(prog="app.devtools")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init-db")
@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915 - one 
     p.add_argument("--database")
     p = sub.add_parser("neo4j-running")
     sub.add_parser("reset-dev")
+    p = sub.add_parser("llm-check")
+    p.add_argument("--models", action="store_true")
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -95,6 +97,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915 - one 
         from app.devtools import reset
 
         return reset.run()
+    if args.command == "llm-check":
+        from app.devtools import llm_check
+
+        return llm_check.run(models=args.models)
     if args.command == "openapi":
         from app.devtools import openapi
 

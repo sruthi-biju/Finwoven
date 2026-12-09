@@ -124,7 +124,7 @@ Exit: §18.12 "Market" rows pass: stale/unverified flagged; corrections reproduc
 dossier; proposed policy not treated as enacted; fabricated source or return rejected; public
 sentiment never linked to a named customer. Core suite passes with the flag off.
 
-### Data (migration 0014, institution-scoped, RLS forced)
+### Data (migration 0015, institution-scoped, RLS forced)
 - `research_source` - registered sources: kind (regulator, statistics_agency, exchange_filing,
   licensed_data, news, sentiment_aggregate), rights note, whether excerpts may be stored,
   `synthetic` flag, verified by whom. Records from unregistered or unverified sources are

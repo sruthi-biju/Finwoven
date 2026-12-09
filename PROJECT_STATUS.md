@@ -11,19 +11,19 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 ## Phase 5B slices (plan: docs/plans/phase5-plan.md, "5B in detail") - behind FINWOVEN_FEATURE_WEALTH
 | Slice | What | State |
 |---|---|---|
-| S1 | Migration 0014: research sources (rights, verification), delivery log, sectors and subsectors, issuers, instruments (catalog only), bitemporal metric versions (historical / forecast / assumption), market event versions with stages, insert-only compliance reviews, aggregate sentiment windows (no customer columns), dossier cache | implemented, applied to dev and test DBs |
+| S1 | Migration 0015: research sources (rights, verification), delivery log, sectors and subsectors, issuers, instruments (catalog only), bitemporal metric versions (historical / forecast / assumption), market event versions with stages, insert-only compliance reviews, aggregate sentiment windows (no customer columns), dossier cache | implemented, applied to dev and test DBs |
 | S2 | Worker-side loader (`app/market_intelligence/loader.py`): rejects unregistered or unverified sources, excerpts the rights forbid, conflicting redeliveries, forecasts without assumptions, unmapped sectors; duplicates are idempotent; corrections supersede | implemented, tested |
 | S3 | Dossier (`dossier.py`): output CAGR in basis points (Decimal, labelled not an investor return), forecasts with realized error, proposed policy never in force, review state per material event, sentiment index suppressed under the minimum sample, stale and blocked flags; replay at any (valid_at, known_at) | implemented, 9 unit tests |
 | S4 | API (`/api/v1/sectors`, `/sectors/{key}/dossier`, `/research/review`, `/research/events/{id}/review`, `/research/sources`), `research:review` for compliance, daily dossier refresh in the worker, synthetic feed `python -m finwoven_sim research` (run by dev.py seed when the flag is on) | implemented, 3 integration tests; contract fuzz runs with wealth on |
 | S5 | Web: Sector research hub (sector list with flags, dossier with as-of replay, historical / forecasts / assumptions, events with stages and review state, sentiment card) and Research review page for compliance; nav links only when the flag is on | implemented; e2e + axe pass locally with the flag on; screenshots light and dark |
-| S6 | Full suite with the flag off (376 passed, 20 skipped for no local Neo4j), local fuzz (only health/ready fails, no local Neo4j), docs, ADR-052..055 proposed | done locally; CI next |
+| S6 | Full suite with the flag off after merging main with PR 8 (407 passed, 20 skipped for no local Neo4j), local fuzz (only health/ready fails, no local Neo4j), docs, ADR-053..056 proposed | done locally; CI next |
 
 Fixed while building 5B: the review queue lists only the latest stage of each event (an earlier
 stage answers 409), and the wealth profile and readiness routes now refuse machine clients
 before validating dates (the fuzzer found a 422 where 403 was due).
-Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0014), then with
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0015), then with
 `FINWOVEN_FEATURE_WEALTH=true` in .env `uv run --project backend python -m finwoven_sim research`
-(runbook section 12).
+(runbook section 13).
 
 ## Phase 5A slices (plan: docs/plans/phase5-plan.md) - MERGED (PR 9)
 | Slice | What | State |
@@ -40,6 +40,18 @@ Device upgrade: `python scripts/dev.py migrate` (0013), `python scripts/dev.py s
 set `FINWOVEN_FEATURE_WEALTH=true` in .env to try it, then `python -m finwoven_sim wealth`
 (runbook section 11). With the flag off nothing changes for core.
 
+## Optional AI model gateway (owner request 2026-12-09, PR 8, branch claude/project-thread-is7izh)
+| Item | State |
+|---|---|
+| OpenAI-compatible adapter, off by default, rewords verified statements only (ADR-052 proposed) | implemented, tested locally (fake gateway) |
+| Spend ledger, migration 0014, hard cap with stop | implemented, tested locally |
+| `dev.py llm-check [--models]`, `GET /api/v1/assistant/status`, Ask tab badge | implemented, tested locally |
+| Runbook section 12 (PowerShell setup, key only in .env) | written |
+| Owner's gateway: base URL, prices, live `llm-check` on the work laptop | pending owner |
+
+D18: model chosen (azure/genailab-maas-gpt-4.1-mini), credit USD 25; prices pending (base URL given by owner; stays in their .env only).
+Device upgrade: `dev.py migrate` (0015).
+
 ## Phase 4 slices (plan: docs/plans/phase4-plan.md) - MERGED (PR 7)
 | Slice | What | State |
 |---|---|---|
@@ -54,10 +66,10 @@ set `FINWOVEN_FEATURE_WEALTH=true` in .env to try it, then `python -m finwoven_s
 | S11 | Scope matrix security test over every customer surface; audited CSV export (plan choice C4) | implemented, tested locally |
 | S12 | Runbook section 10, ADR-042..047 proposed, PR 7, CI | done; CI green, merged 2026-12-09 |
 
-Phase 4 follow-ups: the owner decides ADR-042..047 (proposed); D18 (LLM provider) open.
+Phase 4 follow-ups: the owner decides ADR-042..047 (proposed); D18 (LLM gateway) see the section above.
 "Tested locally" rows above were also verified by CI on PR 7 (with Neo4j, including the API
-contract fuzz tests, which found and fixed undocumented 400/422 responses before the merge). D18 (LLM provider, model, budget)
-stays open: nothing is enabled. Device upgrade for this phase: `python scripts/dev.py migrate`
+contract fuzz tests, which found and fixed undocumented 400/422 responses before the merge).
+The LLM gateway stays off by default. Device upgrade for this phase: `python scripts/dev.py migrate`
 (0010-0012) then restart.
 
 Finding to report with the PR: the simulator posts mandatory debits even when they overdraw
@@ -244,13 +256,13 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Phase 5B: review and merge the 5B PR; decide ADR-052..055 (proposed). 5C starts only after.
+- Phase 5B: review and merge the 5B PR; decide ADR-053..056 (proposed). 5C starts only after.
 - ADR-048..051 (Phase 5A) still proposed.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
 - Phase 4 go-ahead given by the owner 2026-12-09, to start once the Phase 3 checks pass.
-- Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
+- Still open from planning: code licence, LLM gateway prices (D18; model and credit chosen, ADR-052 proposed),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
   FX rate source, optional dataset derivation (runbook section 7).
 

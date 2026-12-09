@@ -25,7 +25,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from app.assistant.llm import LLMAdapter
+from app.assistant.llm import LLMAdapter, Statement
 from app.assistant.tools import ToolContext, ToolResult, run_tool
 from app.core.problems import Problem
 
@@ -192,6 +192,7 @@ class Answer(BaseModel):
     customer_id: str
     question_intents: list[str]
     mode: Literal["deterministic", "llm"]
+    model: str | None = Field(None, description="Model that reworded the text, when mode is llm")
     abstained: bool
     summary: str
     facts: list[Claim]
@@ -559,14 +560,16 @@ async def answer(
         )
     )
     mode: Literal["deterministic", "llm"] = "deterministic"
-    if adapter.enabled:  # pragma: no cover - no provider is approved (D18)
-        mode = "llm"
+    model_note = "Answered from records and fixed rules, without an AI model."
+    if adapter.enabled:
+        summary, mode, model_note = await _reword(adapter, intents, summary, draft)
     cited = sorted({e for c in [*draft.facts, *draft.inferences] for e in c.evidence_ids})
     return (
         Answer(
             customer_id=customer_id,
             question_intents=list(intents),
             mode=mode,
+            model=adapter.model if mode == "llm" else None,
             abstained=False,
             summary=summary,
             facts=draft.facts,
@@ -578,7 +581,7 @@ async def answer(
                 dict.fromkeys(
                     [
                         *draft.limitations,
-                        "Answered from records and fixed rules, without an AI model.",
+                        model_note,
                     ]
                 )
             ),
@@ -588,6 +591,34 @@ async def answer(
         ),
         tools,
     )
+
+
+async def _reword(
+    adapter: LLMAdapter, intents: list[Intent], summary: str, draft: Draft
+) -> tuple[str, Literal["deterministic", "llm"], str]:
+    """Let the model reword verified statements (never notes). Returns summary, mode, note."""
+    claims: list[Claim] = [*draft.facts, *draft.inferences]
+    statements = [
+        Statement(n, "inference" if isinstance(c, Inference) else "fact", c.text)
+        for n, c in enumerate(claims)
+        if not c.untrusted
+    ]
+    wording = await adapter.reword(list(intents), summary, statements)
+    if wording.summary is None and not wording.texts:
+        note = wording.note or "AI wording was not usable for this answer."
+        return summary, "deterministic", f"{note} Answered from records and fixed rules."
+    for n, t in wording.texts.items():
+        claims[n].text = t
+    note = (
+        f"Worded by an AI model ({adapter.model}) from the verified statements; every number,"
+        " record id and citation was checked against the records."
+    )
+    if wording.rejected:
+        note += (
+            f" {wording.rejected} reworded part(s) changed a fact and were replaced by the"
+            " original."
+        )
+    return wording.summary or summary, "llm", note
 
 
 def _abstain(
