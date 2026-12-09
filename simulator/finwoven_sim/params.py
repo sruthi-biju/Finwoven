@@ -113,8 +113,17 @@ class SimParams:
             "unverified_xref": 0.03,
             "xref_conflict": 0.005,
             "backdated_correction": 0.05,  # income facts
+            # Identity (Phase 2): product-system customers with no cross-reference at all, but
+            # full identity attributes (the match rules should link them) or no national ID
+            # (a person should review them); a person onboarded twice under two CIFs.
+            "missing_xref": 0.03,
+            "partial_identity": 0.02,
+            "duplicate_onboarding": 0.01,
         }
     )
+    # A person sharing the previous person's name and date of birth (different ID and mobile):
+    # a trap for name-based matching, which must never link them. Not a defect.
+    p_lookalike: float = 0.02
 
     provenance: dict[str, str] = field(default_factory=dict)
 

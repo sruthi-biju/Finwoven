@@ -7,7 +7,11 @@
 - identity_review_case: one open question per source key (unverified or conflicting
   cross-reference, candidate match, possible duplicate party), with payload-free evidence.
 - identity_case_record: which held source records wait on which case.
-- party_merge: merge lineage. A merge never deletes the merged party; a split closes the merge.
+- party_merge: merge lineage. A merge never deletes the merged party; a split closes the merge
+  (system_to, split_by) and restores the merged party.
+- match_key: keyed hashes (HMAC-SHA256) of synthetic national ID, date of birth and mobile per
+  party or product-system customer, with system-time history. Raw values are never stored
+  (owner decision D1); only the worker can read them.
 
 Revision ID: 0005
 Revises: 0004
@@ -36,7 +40,7 @@ _SYSTEMS = (
     "registry",
 )
 _SYSTEMS_SQL = ", ".join(f"'{s}'" for s in _SYSTEMS)
-NEW_TABLES = ("identity_review_case", "identity_case_record", "party_merge")
+NEW_TABLES = ("identity_review_case", "identity_case_record", "party_merge", "match_key")
 
 
 def upgrade() -> None:
@@ -118,18 +122,37 @@ def upgrade() -> None:
             case_id           bigint NOT NULL,
             system_from       timestamptz NOT NULL DEFAULT clock_timestamp(),
             system_to         timestamptz,
-            split_case_id     bigint,
+            split_by          uuid REFERENCES app_user (user_id),
             CHECK (survivor_party_id <> merged_party_id),
             CHECK (system_to IS NULL OR system_to >= system_from),
-            CHECK ((system_to IS NULL) = (split_case_id IS NULL)),
+            CHECK ((system_to IS NULL) = (split_by IS NULL)),
             FOREIGN KEY (institution_id, survivor_party_id) REFERENCES party (institution_id, party_id),
             FOREIGN KEY (institution_id, merged_party_id) REFERENCES party (institution_id, party_id),
             FOREIGN KEY (institution_id, case_id)
-                REFERENCES identity_review_case (institution_id, case_id),
-            FOREIGN KEY (institution_id, split_case_id)
                 REFERENCES identity_review_case (institution_id, case_id)
         );
         CREATE UNIQUE INDEX party_merge_one_current ON party_merge (institution_id, merged_party_id)
+            WHERE system_to IS NULL;
+
+        CREATE TABLE match_key (
+            match_key_id     bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            institution_id   uuid NOT NULL REFERENCES institution (institution_id),
+            id_source_system text NOT NULL CHECK (id_source_system IN ({_SYSTEMS_SQL})),
+            subject_key      text NOT NULL CHECK (subject_key ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{{0,63}}$'),
+            party_id         uuid,  -- set when the subject is a customer-master party
+            key_kind         text NOT NULL CHECK (key_kind IN ('national_id', 'date_of_birth', 'mobile')),
+            key_hash         bytea NOT NULL CHECK (length(key_hash) = 32),
+            source_system    text NOT NULL,
+            source_record_id text NOT NULL,
+            source_version   integer NOT NULL,
+            system_from      timestamptz NOT NULL DEFAULT clock_timestamp(),
+            system_to        timestamptz,
+            CHECK (system_to IS NULL OR system_to >= system_from),
+            FOREIGN KEY (institution_id, party_id) REFERENCES party (institution_id, party_id)
+        );
+        CREATE UNIQUE INDEX match_key_one_current ON match_key
+            (institution_id, id_source_system, subject_key, key_kind) WHERE system_to IS NULL;
+        CREATE INDEX match_key_lookup ON match_key (institution_id, key_kind, key_hash)
             WHERE system_to IS NULL;
         """
     )
@@ -155,8 +178,9 @@ def upgrade() -> None:
             TO finwoven_app;
         GRANT INSERT, UPDATE (status, applied_at, candidate_party_id, current_party_id, evidence)
             ON identity_review_case TO finwoven_worker;
-        GRANT INSERT, DELETE ON identity_case_record TO finwoven_worker;
-        GRANT INSERT, UPDATE (system_to, split_case_id) ON party_merge TO finwoven_worker;
+        GRANT INSERT ON identity_case_record TO finwoven_worker;
+        GRANT INSERT, UPDATE (system_to, split_by) ON party_merge TO finwoven_worker;
+        GRANT SELECT, INSERT, UPDATE (system_to) ON match_key TO finwoven_worker;
         """
     )
 
@@ -169,6 +193,7 @@ def downgrade() -> None:
         ALTER TABLE party_identifier DROP CONSTRAINT IF EXISTS party_identifier_case_fk;
         ALTER TABLE party_identifier DROP COLUMN IF EXISTS review_case_id;
         ALTER TABLE party_identifier DROP COLUMN IF EXISTS link_method;
+        DROP TABLE IF EXISTS match_key;
         DROP TABLE IF EXISTS party_merge;
         DROP TABLE IF EXISTS identity_case_record;
         DROP TABLE IF EXISTS identity_review_case;

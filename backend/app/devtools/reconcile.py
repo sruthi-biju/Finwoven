@@ -31,6 +31,9 @@ RULE_KIND = {
     "reference.parent_not_loaded": "parent_not_loaded",
     "temporal.backdated_correction": "backdated_correction",
     "timeliness.late_arrival": "late_arrival",
+    "identity.matched_link": "missing_xref",
+    "identity.candidate_match": "partial_identity",
+    "identity.possible_duplicate": "duplicate_onboarding",
 }
 # Defects that change or drop a posted transaction and so legitimately break balances.
 BALANCE_BREAKING = {"orphan_reference", "unknown_currency", "missing_field"}
@@ -59,6 +62,9 @@ class Detection:
     unexplained_balance_breaks: list[str] = field(default_factory=list)
     unexplained_deposit_breaks: list[str] = field(default_factory=list)
     unmapped_rules: dict[str, int] = field(default_factory=dict)
+    # Current verified identity links whose source customer truly belongs to another person.
+    wrong_links: list[str] = field(default_factory=list)
+    links_checked: int = 0
 
 
 def simulation_window_end(settings: Settings, inst: uuid.UUID) -> date | None:
@@ -131,6 +137,29 @@ def detection(settings: Settings, inst: uuid.UUID, report: Report, window_end: d
         result.unexplained_deposit_breaks = sorted(
             key for key in report.deposit_breaks if owners.get(key) not in affected
         )
+        # False merges: a linked source customer must be the same simulated person as the party.
+        for system, key, method, linked, actual in conn.execute(
+            """
+            SELECT i.id_source_system, i.source_party_key, i.link_method,
+                   tp.true_entity_ref, tc.true_entity_ref
+            FROM party_identifier i
+            JOIN party p ON p.institution_id = i.institution_id AND p.party_id = i.party_id
+            JOIN sim_truth.record_truth tp ON tp.institution_id = p.institution_id
+                 AND tp.source_system = p.source_system AND tp.source_record_id = p.source_record_id
+                 AND tp.source_version = p.source_version
+            JOIN source_record c ON c.institution_id = i.institution_id
+                 AND c.source_system = i.id_source_system AND c.entity_type = 'source_customer'
+                 AND c.entity_key = i.source_party_key
+            JOIN sim_truth.record_truth tc ON tc.institution_id = c.institution_id
+                 AND tc.source_system = c.source_system AND tc.source_record_id = c.source_record_id
+                 AND tc.source_version = c.source_version
+            WHERE i.institution_id = %s AND i.system_to IS NULL AND i.verified
+            """,
+            (inst,),
+        ):
+            result.links_checked += 1
+            if linked != actual:
+                result.wrong_links.append(f"{system}/{key} ({method})")
     return result
 
 
@@ -155,6 +184,8 @@ def run(*, institution_id: str | None = None, as_json: bool = False) -> int:
             failed.append("2 balances (unexplained)")
         if det.unexplained_deposit_breaks:
             failed.append("4 deposits (unexplained)")
+        if det.wrong_links:
+            failed.append("identity (false links)")
     else:
         failed += [c.name for c in report.checks if not c.ok and c.name in explainable]
     if as_json:
@@ -164,6 +195,7 @@ def run(*, institution_id: str | None = None, as_json: bool = False) -> int:
                 k: {"injected": s.injected, "detected": s.detected, "false_alarms": s.false_alarms}
                 for k, s in det.scores.items()
             }
+            out["identity"] = {"links_checked": det.links_checked, "wrong_links": det.wrong_links}
         print(json.dumps(out, indent=2, default=str))
     else:
         for c in report.checks:
@@ -187,6 +219,10 @@ def run(*, institution_id: str | None = None, as_json: bool = False) -> int:
             print(
                 f"  deposit breaks not explained by injected defects: "
                 f"{len(det.unexplained_deposit_breaks)}"
+            )
+            print(
+                f"  identity links checked against ground truth: {det.links_checked}, "
+                f"linked to the wrong person: {len(det.wrong_links)}"
             )
         print("\nRESULT:", "PASS" if not failed else f"FAIL ({', '.join(failed)})")
     return 0 if not failed else 1

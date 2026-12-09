@@ -33,6 +33,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 from pydantic import ValidationError
 
+from app.identity.matching import PartyKeys, decide
 from app.ingestion import contracts as c
 from app.ingestion.landing import set_scope
 
@@ -51,6 +52,9 @@ UNKNOWN_PRODUCT = "reference.unknown_product"
 CURRENCY_MISMATCH = "consistency.currency_mismatch"
 UNVERIFIED_XREF = "identity.unverified_xref"
 XREF_CONFLICT = "identity.xref_conflict"
+MATCHED_LINK = "identity.matched_link"
+CANDIDATE_MATCH = "identity.candidate_match"
+POSSIBLE_DUPLICATE = "identity.possible_duplicate"
 OVERLAP = "temporal.overlap"
 BACKDATED = "temporal.backdated_correction"
 LATE = "timeliness.late_arrival"
@@ -135,6 +139,10 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+def _token_bytes(tokens: c.IdentityTokens) -> dict[str, bytes]:
+    return {k: bytes.fromhex(v) for k, v in tokens.model_dump().items() if v is not None}
+
+
 class Loader:
     def __init__(self, conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
         self.conn = conn
@@ -157,6 +165,7 @@ class Loader:
             "deposit_terms": self.deposit_terms,
             "transaction": self.transaction,
             "cross_reference": self.cross_reference,
+            "source_customer": self.source_customer,
             "loan": self.loan,
             "loan_schedule_item": self.loan_schedule_item,
             "loan_repayment": self.loan_repayment,
@@ -371,6 +380,9 @@ class Loader:
     def party_by_source_key(self, system: str, key: str, field_name: str) -> uuid.UUID:
         link = self.identifiers.get((system, key))
         if link is None:
+            case_id = self.cases.get((system, key, "candidate_match"))
+            if case_id is not None:
+                raise Hold(CANDIDATE_MATCH, {"field": field_name}, case_id=case_id)
             raise Defer(field_name, {"field": field_name, "parent": "cross_reference"})
         party_id, verified = link
         if not verified:
@@ -434,6 +446,24 @@ class Loader:
         )
         self.parties[p.party_key] = party_id
         self.changed_parties.add(party_id)
+        if p.identity_tokens is not None:
+            keys = _token_bytes(p.identity_tokens)
+            self.store_match_keys(rec, rec.source_system, p.party_key, party_id, keys)
+            others = [c for c in self.candidates(keys) if c.party_id != party_id]
+            found = decide(keys, others)
+            if found.outcome != "none":  # never merged automatically: a person decides
+                self.issue(rec, POSSIBLE_DUPLICATE, "warning", {"rule": found.rule})
+                self.open_case(
+                    rec,
+                    (
+                        "possible_duplicate",
+                        rec.source_system,
+                        p.party_key,
+                        found.party_ids[0],
+                        party_id,
+                    ),
+                    {"rule": found.rule, "matched": list(found.matched)},
+                )
 
     def relationship_manager(self, rec: _Record, p: c.RelationshipManagerRecord) -> None:
         rm_id = stable_id(self.inst, "rm", p.rm_key)
@@ -486,6 +516,94 @@ class Loader:
             self.open_case(
                 rec, ("unverified_xref", p.source_system.value, p.source_party_key, party_id, None)
             )
+
+    def source_customer(self, rec: _Record, p: c.SourceCustomer) -> None:
+        """A product system's customer: keep its match keys; if no cross-reference links it,
+        try the approved match rules (auto-link only on R1, otherwise a review case)."""
+        system, key = rec.source_system, p.source_party_key
+        keys = _token_bytes(p.identity_tokens)
+        self.store_match_keys(rec, system, key, None, keys)
+        if (system, key) in self.identifiers or any(
+            (system, key, reason) in self.cases for reason in ("unverified_xref", "candidate_match")
+        ):
+            return  # already linked, or a person is already deciding
+        found = decide(keys, self.candidates(keys))
+        if found.outcome == "auto_link" and found.party_id is not None:
+            self.insert(
+                "party_identifier",
+                {
+                    "party_id": found.party_id,
+                    "id_source_system": system,
+                    "source_party_key": key,
+                    "verified": True,
+                    "link_method": "matched",
+                    **rec.prov,
+                },
+            )
+            self.identifiers[(system, key)] = (found.party_id, True)
+            self.changed_parties.add(found.party_id)
+            self.issue(rec, MATCHED_LINK, "info", {"rule": found.rule})
+        elif found.outcome == "review":
+            self.issue(rec, CANDIDATE_MATCH, "warning", {"rule": found.rule})
+            self.open_case(
+                rec,
+                ("candidate_match", system, key, found.party_ids[0], None),
+                {
+                    "rule": found.rule,
+                    "matched": list(found.matched),
+                    "candidates": [str(x) for x in found.party_ids],
+                },
+            )
+
+    def store_match_keys(
+        self,
+        rec: _Record,
+        system: str,
+        subject_key: str,
+        party_id: uuid.UUID | None,
+        keys: dict[str, bytes],
+    ) -> None:
+        for kind, digest in keys.items():
+            self.close_current(
+                "match_key",
+                {"id_source_system": system, "subject_key": subject_key, "key_kind": kind},
+            )
+            self.conn.execute(
+                "INSERT INTO match_key (institution_id, id_source_system, subject_key, party_id,"
+                " key_kind, key_hash, source_system, source_record_id, source_version)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    self.inst,
+                    system,
+                    subject_key,
+                    party_id,
+                    kind,
+                    digest,
+                    rec.source_system,
+                    rec.source_record_id,
+                    rec.source_version,
+                ),
+            )
+
+    def candidates(self, keys: dict[str, bytes]) -> list[PartyKeys]:
+        """Every unmerged party sharing at least one current match key with `keys`."""
+        if not keys:
+            return []
+        rows = self.conn.execute(
+            "WITH hit AS (SELECT DISTINCT m.party_id FROM match_key m"
+            "  JOIN unnest(%s::text[], %s::bytea[]) AS k(kind, hash)"
+            "  ON m.key_kind = k.kind AND m.key_hash = k.hash"
+            "  WHERE m.system_to IS NULL AND m.party_id IS NOT NULL)"
+            " SELECT m.party_id, m.key_kind, m.key_hash FROM match_key m"
+            " JOIN hit USING (party_id) JOIN party p ON p.party_id = m.party_id"
+            " WHERE m.system_to IS NULL AND p.status <> 'merged'",
+            (list(keys), list(keys.values())),
+            prepare=False,
+        ).fetchall()
+        found: dict[uuid.UUID, PartyKeys] = {}
+        for party_id, kind, digest in rows:
+            found.setdefault(party_id, PartyKeys(party_id)).keys[kind] = bytes(digest)
+        return sorted(found.values(), key=lambda c: str(c.party_id))
 
     def rm_assignment(self, rec: _Record, p: c.RmAssignment) -> None:
         party_id = self.party_by_cif(p.party_key)
@@ -940,6 +1058,7 @@ class Loader:
         self,
         rec: _Record,
         case: tuple[str, str, str, uuid.UUID | None, uuid.UUID | None],
+        evidence: dict[str, Any] | None = None,
     ) -> int:
         """Open (or reuse) the review case for one source key and reason."""
         reason, system, key, candidate, current = case
@@ -960,7 +1079,7 @@ class Loader:
                 reason,
                 candidate,
                 current,
-                json.dumps({"first_source_record_id": rec.source_record_id}),
+                json.dumps({"first_source_record_id": rec.source_record_id, **(evidence or {})}),
             ),
         ).fetchone()
         assert row is not None

@@ -29,6 +29,9 @@ RULE_KIND = {
     "reference.parent_not_loaded": "parent_not_loaded",
     "temporal.backdated_correction": "backdated_correction",
     "timeliness.late_arrival": "late_arrival",
+    "identity.matched_link": "missing_xref",
+    "identity.candidate_match": "partial_identity",
+    "identity.possible_duplicate": "duplicate_onboarding",
 }
 
 
@@ -182,7 +185,7 @@ def test_unlinkable_records_are_held_on_review_cases(
             (loaded,),
         ).fetchall()
     )
-    identity_kinds = {"unverified_xref", "xref_conflict", "parent_not_loaded"}
+    identity_kinds = {"unverified_xref", "xref_conflict", "parent_not_loaded", "partial_identity"}
     assert all(identity_kinds & set(truth[pk]) for pk, _, _ in held)
     reasons = dict(
         migrator.execute(

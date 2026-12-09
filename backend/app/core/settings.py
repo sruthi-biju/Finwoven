@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     machine_token_max_minutes: int = Field(default=15, ge=1, le=60)
     login_max_attempts: int = Field(default=5, ge=1)
     login_window_seconds: int = Field(default=300, ge=1)
+    match_key_secret: SecretStr = SecretStr("")
 
     worker_batch_size: int = Field(default=50, ge=1, le=1000)
     worker_lease_seconds: int = Field(default=30, ge=1)
