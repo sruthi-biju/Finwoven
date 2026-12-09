@@ -293,6 +293,8 @@ async def list_actions(
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> ActionPage:
     principal = caller.principal
+    if principal.kind != "user":
+        raise Problem(403, "The action queue is for signed-in people only.")
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         scope = await resolve(conn, principal, caller.purpose)
         pred, scope_params = scope.predicate("t.party_id")
@@ -441,7 +443,7 @@ async def team_summary(
     response_model=ActionOut,
     status_code=201,
     operation_id="proposeAction",
-    responses=problem_responses(401, 403, 404, 409, 422),
+    responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def propose_action(
     body: ActionIn,
@@ -542,7 +544,7 @@ async def propose_action(
     "/stream",
     operation_id="streamActions",
     response_class=StreamingResponse,
-    responses={200: {"content": {"text/event-stream": {}}}, **problem_responses(401, 403)},
+    responses={200: {"content": {"text/event-stream": {}}}, **problem_responses(401, 403, 422)},
 )
 async def stream_actions(
     request: Request,
@@ -558,7 +560,7 @@ async def stream_actions(
     ends after `max_seconds` and the browser reconnects with its session checked again."""
     principal = caller.principal
     if principal.kind != "user":
-        raise Problem(403, "The live stream is for signed-in users; machine clients poll the list.")
+        raise Problem(403, "The action queue and its live stream are for signed-in people only.")
     stated = caller.purpose or (purpose if purpose in COMPLIANCE_PURPOSES else None)
     engine = request.app.state.pg_engine
     async with tenant_transaction(engine, principal.institution_id) as conn:
@@ -620,6 +622,8 @@ async def stream_actions(
 )
 async def get_action(action_id: ActionId, request: Request, caller: ScopedReader) -> ActionDetail:
     principal = caller.principal
+    if principal.kind != "user":
+        raise Problem(403, "The action queue is for signed-in people only.")
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         row = await _visible(conn, principal, caller.purpose, action_id, lock=False)
         if (await resolve(conn, principal, caller.purpose)).audited:
@@ -653,7 +657,7 @@ async def get_action(action_id: ActionId, request: Request, caller: ScopedReader
     "/{action_id}/review",
     response_model=ActionOut,
     operation_id="reviewAction",
-    responses=problem_responses(401, 403, 404, 409, 422),
+    responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def review_action(
     action_id: ActionId, body: ActionReviewIn, request: Request, principal: Approver
@@ -689,7 +693,7 @@ async def review_action(
     "/{action_id}/close",
     response_model=ActionOut,
     operation_id="closeAction",
-    responses=problem_responses(401, 403, 404, 409, 422),
+    responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def close_action(
     action_id: ActionId, body: CloseIn, request: Request, principal: Proposer
@@ -728,7 +732,7 @@ async def close_action(
     "/{action_id}/feedback",
     response_model=ActionOut,
     operation_id="actionFeedback",
-    responses=problem_responses(401, 403, 404, 422),
+    responses=problem_responses(400, 401, 403, 404, 422),
 )
 async def action_feedback(
     action_id: ActionId, body: FeedbackIn, request: Request, principal: Proposer

@@ -36,7 +36,7 @@ class Question(BaseModel):
     "/query",
     response_model=Answer,
     operation_id="askAssistant",
-    responses=problem_responses(401, 403, 404, 422, 429, 503, 504),
+    responses=problem_responses(400, 401, 403, 404, 422, 429, 503, 504),
 )
 async def ask(body: Question, request: Request, caller: ScopedReader) -> Answer:
     principal = caller.principal

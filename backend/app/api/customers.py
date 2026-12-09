@@ -609,7 +609,7 @@ def _diff_fields(before: BaseModel, after: BaseModel) -> dict[str, list[Any]]:
     "/{customer_id}/graph/compare",
     response_model=GraphDiff,
     operation_id="compareCustomerGraph",
-    responses=problem_responses(401, 403, 404, 422, 503),
+    responses=problem_responses(400, 401, 403, 404, 422, 503),
 )
 async def compare_customer_graph(
     customer_id: CustomerId,

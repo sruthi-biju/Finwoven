@@ -183,8 +183,11 @@ async def test_tools_for_machine_clients(
         "/api/v1/tools/get_transactions_summary", json={"customer_id": key, "months": 25}, headers=h
     )
     assert r.status_code == 422
+    # Only approved tools have routes; anything else does not exist.
     r = await app_client.post("/api/v1/tools/run_sql", json={"q": "SELECT 1"}, headers=h)
-    assert r.status_code == 422
+    assert r.status_code == 404
+    r = await app_client.post("/api/v1/tools/get_customer_360", content=b"{", headers=h)
+    assert r.status_code == 400
 
     # Another institution's client sees nothing of this customer.
     other = _bearer(settings, make_institution("tools-other"))

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActionFeedbackData, ActionFeedbackErrors, ActionFeedbackResponses, ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, AskAssistantData, AskAssistantErrors, AskAssistantResponses, CallToolData, CallToolErrors, CallToolResponses, CloseActionData, CloseActionErrors, CloseActionResponses, CompareCustomerGraphData, CompareCustomerGraphErrors, CompareCustomerGraphResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, ExportCustomersData, ExportCustomersErrors, ExportCustomersResponses, GetActionData, GetActionErrors, GetActionResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetCustomerOverviewData, GetCustomerOverviewErrors, GetCustomerOverviewResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, GetTeamSummaryData, GetTeamSummaryErrors, GetTeamSummaryResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListActionsData, ListActionsErrors, ListActionsResponses, ListAssistantGapsData, ListAssistantGapsErrors, ListAssistantGapsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, ListToolsData, ListToolsErrors, ListToolsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ProposeActionData, ProposeActionErrors, ProposeActionResponses, ReviewActionData, ReviewActionErrors, ReviewActionResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses, StreamActionsData, StreamActionsErrors, StreamActionsResponses } from './types.gen';
+import type { ActionFeedbackData, ActionFeedbackErrors, ActionFeedbackResponses, ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, AskAssistantData, AskAssistantErrors, AskAssistantResponses, CloseActionData, CloseActionErrors, CloseActionResponses, CompareCustomerGraphData, CompareCustomerGraphErrors, CompareCustomerGraphResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, ExportCustomersData, ExportCustomersErrors, ExportCustomersResponses, GetActionData, GetActionErrors, GetActionResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetCustomerOverviewData, GetCustomerOverviewErrors, GetCustomerOverviewResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, GetTeamSummaryData, GetTeamSummaryErrors, GetTeamSummaryResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListActionsData, ListActionsErrors, ListActionsResponses, ListAssistantGapsData, ListAssistantGapsErrors, ListAssistantGapsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, ListToolsData, ListToolsErrors, ListToolsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ProposeActionData, ProposeActionErrors, ProposeActionResponses, ReviewActionData, ReviewActionErrors, ReviewActionResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses, StreamActionsData, StreamActionsErrors, StreamActionsResponses, ToolCompareSnapshotsData, ToolCompareSnapshotsErrors, ToolCompareSnapshotsResponses, ToolGetCustomer360Data, ToolGetCustomer360Errors, ToolGetCustomer360Responses, ToolGetEvidenceData, ToolGetEvidenceErrors, ToolGetEvidenceResponses, ToolGetGraphSnapshotData, ToolGetGraphSnapshotErrors, ToolGetGraphSnapshotResponses, ToolGetNeedsData, ToolGetNeedsErrors, ToolGetNeedsResponses, ToolGetNextActionsData, ToolGetNextActionsErrors, ToolGetNextActionsResponses, ToolGetOpportunitiesData, ToolGetOpportunitiesErrors, ToolGetOpportunitiesResponses, ToolGetRiskIndicatorsData, ToolGetRiskIndicatorsErrors, ToolGetRiskIndicatorsResponses, ToolGetTransactionsSummaryData, ToolGetTransactionsSummaryErrors, ToolGetTransactionsSummaryResponses, ToolProposeFollowupData, ToolProposeFollowupErrors, ToolProposeFollowupResponses, ToolSearchAuthorizedNotesData, ToolSearchAuthorizedNotesErrors, ToolSearchAuthorizedNotesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -287,10 +287,130 @@ export const approveRuleSet = <ThrowOnError extends boolean = false>(options: Op
 export const listTools = <ThrowOnError extends boolean = false>(options?: Options<ListToolsData, ThrowOnError>): RequestResult<ListToolsResponses, ListToolsErrors, ThrowOnError> => (options?.client ?? client).get<ListToolsResponses, ListToolsErrors, ThrowOnError>({ url: '/api/v1/tools', ...options });
 
 /**
- * Call Tool
+ * What changed in the graph between two points.
  */
-export const callTool = <ThrowOnError extends boolean = false>(options: Options<CallToolData, ThrowOnError>): RequestResult<CallToolResponses, CallToolErrors, ThrowOnError> => (options.client ?? client).post<CallToolResponses, CallToolErrors, ThrowOnError>({
-    url: '/api/v1/tools/{name}',
+export const toolCompareSnapshots = <ThrowOnError extends boolean = false>(options: Options<ToolCompareSnapshotsData, ThrowOnError>): RequestResult<ToolCompareSnapshotsResponses, ToolCompareSnapshotsErrors, ThrowOnError> => (options.client ?? client).post<ToolCompareSnapshotsResponses, ToolCompareSnapshotsErrors, ThrowOnError>({
+    url: '/api/v1/tools/compare_snapshots',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Profile, holdings and per-currency totals.
+ */
+export const toolGetCustomer360 = <ThrowOnError extends boolean = false>(options: Options<ToolGetCustomer360Data, ThrowOnError>): RequestResult<ToolGetCustomer360Responses, ToolGetCustomer360Errors, ThrowOnError> => (options.client ?? client).post<ToolGetCustomer360Responses, ToolGetCustomer360Errors, ThrowOnError>({
+    url: '/api/v1/tools/get_customer_360',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The records and inputs behind one insight.
+ */
+export const toolGetEvidence = <ThrowOnError extends boolean = false>(options: Options<ToolGetEvidenceData, ThrowOnError>): RequestResult<ToolGetEvidenceResponses, ToolGetEvidenceErrors, ThrowOnError> => (options.client ?? client).post<ToolGetEvidenceResponses, ToolGetEvidenceErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_evidence',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Relationships at a business date and knowledge instant.
+ */
+export const toolGetGraphSnapshot = <ThrowOnError extends boolean = false>(options: Options<ToolGetGraphSnapshotData, ThrowOnError>): RequestResult<ToolGetGraphSnapshotResponses, ToolGetGraphSnapshotErrors, ThrowOnError> => (options.client ?? client).post<ToolGetGraphSnapshotResponses, ToolGetGraphSnapshotErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_graph_snapshot',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Stated, inferred and unknown needs.
+ */
+export const toolGetNeeds = <ThrowOnError extends boolean = false>(options: Options<ToolGetNeedsData, ThrowOnError>): RequestResult<ToolGetNeedsResponses, ToolGetNeedsErrors, ThrowOnError> => (options.client ?? client).post<ToolGetNeedsResponses, ToolGetNeedsErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_needs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ranked next-best-actions, including no action.
+ */
+export const toolGetNextActions = <ThrowOnError extends boolean = false>(options: Options<ToolGetNextActionsData, ThrowOnError>): RequestResult<ToolGetNextActionsResponses, ToolGetNextActionsErrors, ThrowOnError> => (options.client ?? client).post<ToolGetNextActionsResponses, ToolGetNextActionsErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_next_actions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Product candidates with eligibility and blocks.
+ */
+export const toolGetOpportunities = <ThrowOnError extends boolean = false>(options: Options<ToolGetOpportunitiesData, ThrowOnError>): RequestResult<ToolGetOpportunitiesResponses, ToolGetOpportunitiesErrors, ThrowOnError> => (options.client ?? client).post<ToolGetOpportunitiesResponses, ToolGetOpportunitiesErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_opportunities',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The attention flag with signals and alternatives.
+ */
+export const toolGetRiskIndicators = <ThrowOnError extends boolean = false>(options: Options<ToolGetRiskIndicatorsData, ThrowOnError>): RequestResult<ToolGetRiskIndicatorsResponses, ToolGetRiskIndicatorsErrors, ThrowOnError> => (options.client ?? client).post<ToolGetRiskIndicatorsResponses, ToolGetRiskIndicatorsErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_risk_indicators',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Monthly inflow and outflow per account and category.
+ */
+export const toolGetTransactionsSummary = <ThrowOnError extends boolean = false>(options: Options<ToolGetTransactionsSummaryData, ThrowOnError>): RequestResult<ToolGetTransactionsSummaryResponses, ToolGetTransactionsSummaryErrors, ThrowOnError> => (options.client ?? client).post<ToolGetTransactionsSummaryResponses, ToolGetTransactionsSummaryErrors, ThrowOnError>({
+    url: '/api/v1/tools/get_transactions_summary',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Draft a follow-up from a next-best-action (not submitted).
+ */
+export const toolProposeFollowup = <ThrowOnError extends boolean = false>(options: Options<ToolProposeFollowupData, ThrowOnError>): RequestResult<ToolProposeFollowupResponses, ToolProposeFollowupErrors, ThrowOnError> => (options.client ?? client).post<ToolProposeFollowupResponses, ToolProposeFollowupErrors, ThrowOnError>({
+    url: '/api/v1/tools/propose_followup',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Search notes on this customer's follow-ups.
+ */
+export const toolSearchAuthorizedNotes = <ThrowOnError extends boolean = false>(options: Options<ToolSearchAuthorizedNotesData, ThrowOnError>): RequestResult<ToolSearchAuthorizedNotesResponses, ToolSearchAuthorizedNotesErrors, ThrowOnError> => (options.client ?? client).post<ToolSearchAuthorizedNotesResponses, ToolSearchAuthorizedNotesErrors, ThrowOnError>({
+    url: '/api/v1/tools/search_authorized_notes',
     ...options,
     headers: {
         'Content-Type': 'application/json',

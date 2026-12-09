@@ -91,6 +91,12 @@ def _surfaces(
     ]
 
 
+def _not_projected(path: str, r: Any) -> bool:
+    """The test institution is loaded into PostgreSQL only: with Neo4j up, an in-scope graph
+    read answers "not in the graph yet", which is only reached after the scope check passed."""
+    return "/graph" in path and r.status_code == 404 and "not found in the graph" in r.text
+
+
 async def _call(
     client: AsyncClient, method: str, path: str, body: Any, headers: dict[str, str]
 ) -> Any:
@@ -133,7 +139,9 @@ async def test_scope_matrix_for_every_customer_surface(
             code = r.status_code
             where = f"{name} {method} {path}"
             if name in ("rm", "manager"):
-                assert code in in_scope_ok, f"{where}: {code} {r.text[:200]}"
+                assert code in in_scope_ok or _not_projected(path, r), (
+                    f"{where}: {code} {r.text[:200]}"
+                )
                 if path.startswith("/api/v1/actions"):
                     assert r.json()["total"] >= 0
             elif name in ("other_rm", "other_manager", "unlinked_rm"):
@@ -141,10 +149,13 @@ async def test_scope_matrix_for_every_customer_surface(
                     assert code == 200 and r.json()["total"] == 0, where
                 else:
                     assert code == 404, f"{where}: {code} {r.text[:200]}"
+                    assert not _not_projected(path, r), f"{where}: scope must refuse first"
             elif name == "compliance":
                 assert code == 403, f"{where}: without a purpose, {code}"
                 r = await _call(app_client, method, path, body, {**h, **PURPOSE})
-                assert r.status_code in in_scope_ok, f"{where} with purpose: {r.status_code}"
+                assert r.status_code in in_scope_ok or _not_projected(path, r), (
+                    f"{where} with purpose: {r.status_code}"
+                )
             else:  # admin holds no customer:read
                 assert code == 403, f"{where}: {code}"
 
