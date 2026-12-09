@@ -15,6 +15,7 @@ import { GapsPage } from "./pages/GapsPage"
 import { HealthPage } from "./pages/HealthPage"
 import { IdentityPage } from "./pages/IdentityPage"
 import { LoginPage } from "./pages/LoginPage"
+import { PlanReviewPage } from "./pages/PlanReviewPage"
 import { PortfolioPage } from "./pages/PortfolioPage"
 import { ResearchPage } from "./pages/ResearchPage"
 import { ResearchReviewPage } from "./pages/ResearchReviewPage"
@@ -31,7 +32,8 @@ function RequireAuth() {
 
 function HomeRedirect() {
   const { user } = useAuth()
-  return <Navigate to={user?.role === "admin" ? "/health" : "/portfolio"} replace />
+  const home = user?.role === "admin" ? "/health" : user?.role === "adviser" ? "/plan-review" : "/portfolio"
+  return <Navigate to={home} replace />
 }
 
 function Root() {
@@ -75,6 +77,7 @@ const router = createBrowserRouter([
               { path: "/research/:sectorKey", element: <ResearchPage /> },
               { path: "/research-review", element: <ResearchReviewPage /> },
               { path: "/awareness", element: <AwarenessPage /> },
+              { path: "/plan-review", element: <PlanReviewPage /> },
               { path: "/team", element: <TeamPage /> },
               { path: "/identity", element: <IdentityPage /> },
               { path: "/rules", element: <RulesPage /> },

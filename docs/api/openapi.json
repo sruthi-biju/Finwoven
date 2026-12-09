@@ -5758,6 +5758,40 @@
         "title": "PlanOutcomesOut",
         "type": "object"
       },
+      "PlanReviewIn": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/ChecksIn"
+          },
+          "decision": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision",
+          "checks"
+        ],
+        "title": "PlanReviewIn",
+        "type": "object"
+      },
       "PolicyDraftIn": {
         "additionalProperties": false,
         "properties": {
@@ -8530,40 +8564,6 @@
           "approval_basis"
         ],
         "title": "PolicyRef",
-        "type": "object"
-      },
-      "app__wealth__plans_api__ReviewIn": {
-        "additionalProperties": false,
-        "properties": {
-          "checks": {
-            "$ref": "#/components/schemas/ChecksIn"
-          },
-          "decision": {
-            "enum": [
-              "approved",
-              "rejected"
-            ],
-            "title": "Decision",
-            "type": "string"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          }
-        },
-        "required": [
-          "decision",
-          "checks"
-        ],
-        "title": "ReviewIn",
         "type": "object"
       },
       "app__wealth__plans_api__ReviewOut": {
@@ -31893,7 +31893,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__wealth__plans_api__ReviewIn"
+                "$ref": "#/components/schemas/PlanReviewIn"
               }
             }
           },

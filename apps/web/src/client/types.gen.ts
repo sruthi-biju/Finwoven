@@ -3194,6 +3194,21 @@ export type PlanOutcomesOut = {
 };
 
 /**
+ * PlanReviewIn
+ */
+export type PlanReviewIn = {
+    checks: ChecksIn;
+    /**
+     * Decision
+     */
+    decision: 'approved' | 'rejected';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * PolicyDraftIn
  */
 export type PolicyDraftIn = {
@@ -4790,21 +4805,6 @@ export type AppWealthMatchingApiPolicyRef = {
      * Version
      */
     version: number;
-};
-
-/**
- * ReviewIn
- */
-export type AppWealthPlansApiReviewIn = {
-    checks: ChecksIn;
-    /**
-     * Decision
-     */
-    decision: 'approved' | 'rejected';
-    /**
-     * Note
-     */
-    note?: string | null;
 };
 
 /**
@@ -14412,7 +14412,7 @@ export type ListPlanReviewQueueResponses = {
 export type ListPlanReviewQueueResponse = ListPlanReviewQueueResponses[keyof ListPlanReviewQueueResponses];
 
 export type ReviewWealthPlanData = {
-    body: AppWealthPlansApiReviewIn;
+    body: PlanReviewIn;
     path: {
         /**
          * Plan Id

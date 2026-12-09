@@ -75,6 +75,21 @@ export function AwarenessPage() {
           </Table>
         </Section>
       </div>
+      <Section
+        title="Meeting plans and customer outcomes"
+        description="Adviser decisions on RM plans and each plan's latest outcome. Uptake of an approved plan is not proof that it was suitable or that it caused anything."
+      >
+        <Table aria-label="Meeting plans and customer outcomes">
+          <TableBody>
+            <TableRow><TableHead scope="row">Plans</TableHead><TableCell className="tabular">{cell(r.plans.plans, min)}</TableCell></TableRow>
+            <TableRow><TableHead scope="row">Approved / rejected by an adviser</TableHead><TableCell className="tabular">{cell(r.plans.approved, min)} / {cell(r.plans.rejected, min)}</TableCell></TableRow>
+            <TableRow><TableHead scope="row">Approval rate among decided plans</TableHead><TableCell className="tabular">{r.plans.approval_rate_bps == null ? "Hidden" : `${scoreText(r.plans.approval_rate_bps)}%`}</TableCell></TableRow>
+            <TableRow><TableHead scope="row">Approved plans the customer accepted</TableHead><TableCell className="tabular">{r.plans.approved_uptake_bps == null ? "Hidden" : `${scoreText(r.plans.approved_uptake_bps)}%`}</TableCell></TableRow>
+            <TableRow><TableHead scope="row">Declined / no action / cancelled</TableHead><TableCell className="tabular">{cell(r.plans.declined, min)} / {cell(r.plans.no_action, min)} / {cell(r.plans.cancelled, min)}</TableCell></TableRow>
+            <TableRow><TableHead scope="row">Complaints (rate among plans with an outcome)</TableHead><TableCell className="tabular">{cell(r.plans.complaint, min)} ({r.plans.complaint_rate_bps == null ? "hidden" : `${scoreText(r.plans.complaint_rate_bps)}%`})</TableCell></TableRow>
+          </TableBody>
+        </Table>
+      </Section>
       <Section title="Sector interest: first answer to latest" description="Counts of how customers' stated interest moved. Stated interest is not suitability or intent to buy.">
         {Object.keys(r.interest_transitions).length ? (
           <Table aria-label="Sector interest transitions">

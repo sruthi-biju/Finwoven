@@ -68,7 +68,7 @@ class ChecksIn(BaseModel):
     consent: bool
 
 
-class ReviewIn(BaseModel):
+class PlanReviewIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     decision: Literal["approved", "rejected"]
     checks: ChecksIn
@@ -518,7 +518,7 @@ async def review_queue(request: Request, principal: Reviewer) -> list[PlanOut]:
     responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def review_plan(
-    plan_id: PlanId, body: ReviewIn, request: Request, principal: Reviewer
+    plan_id: PlanId, body: PlanReviewIn, request: Request, principal: Reviewer
 ) -> PlanOut:
     me = uuid.UUID(principal.subject)
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
