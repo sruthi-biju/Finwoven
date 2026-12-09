@@ -714,6 +714,41 @@ def cmd_graph_rebuild(args: argparse.Namespace) -> int:
     return uv_run(["python", "-m", "worker.rebuild", *extra])
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    """PostgreSQL dump (+ optional offline Neo4j dump) into var/backups/<UTC time>/."""
+    extra = ["--with-neo4j"] if args.with_neo4j else []
+    if args.out:
+        extra += ["--out", args.out]
+    return devtools("backup", *extra)
+
+
+def cmd_restore(args: argparse.Namespace) -> int:
+    """Replace the dev database with a backup, migrate it, then load or rebuild the graph."""
+    if not args.yes:
+        print(
+            "restore REPLACES everything in the dev database (and the graph) with the backup.\n"
+            "Stop `dev.py run`/`demo`/`worker` first, then re-run with --yes.",
+            file=sys.stderr,
+        )
+        return 2
+    extra = ["--with-neo4j"] if args.with_neo4j else []
+    if args.source:
+        extra += ["--from", args.source]
+    code = devtools("restore", *extra)
+    if code != 0:
+        return code
+    if args.with_neo4j:
+        print("graph loaded from the dump: start Neo4j, then run `dev.py migrate`")
+        return 0
+    code = devtools("migrate", "--skip-neo4j")
+    if code != 0:
+        return code
+    if devtools("neo4j-running") != 0:
+        print("Neo4j is not running: start it, then run `dev.py graph-rebuild --all`")
+        return 0
+    return uv_run(["python", "-m", "worker.rebuild", "--all"])
+
+
 def cmd_worker(args: argparse.Namespace) -> int:
     return uv_run(["python", "-m", "worker"])
 
@@ -885,6 +920,15 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--all", action="store_true", help="every institution")
     p.add_argument("--check-only", action="store_true", help="compare counts without rebuilding")
     p.set_defaults(func=cmd_graph_rebuild)
+    p = sub.add_parser("backup", help="back up PostgreSQL (and, offline, Neo4j) to var/backups")
+    p.add_argument("--with-neo4j", action="store_true", help="also dump Neo4j (must be stopped)")
+    p.add_argument("--out", help="folder (default var/backups/<UTC time>)")
+    p.set_defaults(func=cmd_backup)
+    p = sub.add_parser("restore", help="replace the dev database with a backup (destructive)")
+    p.add_argument("--from", dest="source", help="backup folder (default: the latest)")
+    p.add_argument("--with-neo4j", action="store_true", help="load the Neo4j dump (stopped)")
+    p.add_argument("--yes", action="store_true", help="confirm replacing the dev database")
+    p.set_defaults(func=cmd_restore)
     p = sub.add_parser("contracts", help="write the source data contracts as JSON Schema")
     p.add_argument("--check", action="store_true", help="fail if the committed schemas differ")
     p.set_defaults(func=cmd_contracts)

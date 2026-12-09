@@ -50,12 +50,15 @@ class Settings(BaseSettings):
     pg_app_password: SecretStr = SecretStr("")
     pg_worker_password: SecretStr = SecretStr("")
     pg_pool_size: int = Field(default=5, ge=1, le=20)
+    pg_bin: str = ""  # folder with pg_dump/pg_restore of the server's major version (install)
 
     neo4j_uri: str = "bolt://127.0.0.1:7687"
     neo4j_user: str = "neo4j"
     neo4j_password: SecretStr = SecretStr("")
     neo4j_database: str = "neo4j"
     neo4j_retry_seconds: float = Field(default=5.0, ge=0, le=60)
+    neo4j_home: str = ""  # Neo4j install folder (bin/neo4j-admin), set by the install scripts
+    java_home: str = ""  # the Java 21 Neo4j runs on
 
     session_secret: SecretStr = SecretStr("")
     session_idle_minutes: int = Field(default=30, ge=1, le=240)
