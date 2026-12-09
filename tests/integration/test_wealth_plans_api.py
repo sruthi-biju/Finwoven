@@ -221,3 +221,109 @@ async def test_adviser_cannot_review_own_plan_and_flag_off(
     await _login(app_client, world["adviser"])
     assert (await app_client.get("/api/v1/wealth/plans/review-queue")).status_code == 404
     assert (await app_client.get(f"{base}/plans")).status_code == 404
+
+
+async def test_wealth_tools_read_only_users_only_and_audited(
+    wealth_client: AsyncClient,
+    app_client: AsyncClient,
+    settings: Settings,
+    world: dict[str, Any],
+    migrator: psycopg.Connection,
+) -> None:
+    from app.auth import machine_tokens
+
+    h = await _login(wealth_client, world["rm"])
+    base = f"/api/v1/customers/{world['key']}/wealth"
+    await _complete_profile(wealth_client, h, base)
+    goal = await _goal_key(wealth_client, base)
+    tools = (await wealth_client.get("/api/v1/tools/wealth")).json()
+    assert {t["name"] for t in tools} == {
+        "get_investor_profile",
+        "check_suitability",
+        "get_goal_constraints",
+        "get_sector_dossier",
+        "compare_instruments",
+        "simulate_allocation",
+        "get_education_progress",
+        "propose_wealth_discussion",
+    }
+    assert all(t["args_schema"].get("additionalProperties") is False for t in tools)
+    scenarios_before = migrator.execute(
+        "SELECT count(*) FROM allocation_scenario WHERE institution_id = %s", (world["inst"],)
+    ).fetchone()
+    calls: dict[str, dict[str, Any]] = {
+        "get_investor_profile": {"customer_id": world["key"]},
+        "check_suitability": {"customer_id": world["key"]},
+        "get_goal_constraints": {"customer_id": world["key"], "goal_key": goal},
+        "compare_instruments": {"customer_id": world["key"], "goal_key": goal},
+        "simulate_allocation": {
+            "customer_id": world["key"],
+            "goal_key": goal,
+            "amount_minor": 400_000_01,
+        },
+        "get_education_progress": {"customer_id": world["key"]},
+        "propose_wealth_discussion": {"customer_id": world["key"], "goal_key": goal},
+    }
+    out = {}
+    for name, args in calls.items():
+        r = await wealth_client.post(f"/api/v1/tools/wealth/{name}", json=args, headers=h)
+        assert r.status_code == 200, (name, r.text)
+        out[name] = r.json()
+        assert out[name]["evidence_ids"] and out[name]["limitations"], name
+    sim = out["simulate_allocation"]["data"]
+    assert sim["status"] == "feasible"
+    assert sum(ln["amount_minor"] for ln in sim["lines"]) == 400_000_01
+    assert out["propose_wealth_discussion"]["data"]["draft"]["status"] == "draft_not_saved"
+    assert out["check_suitability"]["data"]["families"]["pre_ipo"]["status"] == "NOT_READY"
+    sector = out["get_goal_constraints"]["data"]
+    assert sector["horizon"] == "medium" and sector["policy_missing"] is False
+    # Nothing written by any tool.
+    scenarios_after = migrator.execute(
+        "SELECT count(*) FROM allocation_scenario WHERE institution_id = %s", (world["inst"],)
+    ).fetchone()
+    assert scenarios_before == scenarios_after
+    # Free-form arguments are refused (and audited); unknown sector is 404.
+    r = await wealth_client.post(
+        "/api/v1/tools/wealth/get_investor_profile",
+        json={"customer_id": world["key"], "sql": "select 1"},
+        headers=h,
+    )
+    assert r.status_code == 422
+    r = await wealth_client.post(
+        "/api/v1/tools/wealth/get_sector_dossier", json={"sector_key": "nope"}, headers=h
+    )
+    assert r.status_code == 404
+    audited = migrator.execute(
+        "SELECT count(*) FROM audit_event WHERE institution_id = %s AND action = 'tool.call'"
+        " AND details ->> 'tool' = 'simulate_allocation'",
+        (world["inst"],),
+    ).fetchone()
+    assert audited is not None and audited[0] == 1
+    # Out of scope customer: 404, same as missing.
+    r = await wealth_client.post(
+        "/api/v1/tools/wealth/get_investor_profile",
+        json={"customer_id": "CIF-NOT-THERE"},
+        headers=h,
+    )
+    assert r.status_code == 404
+
+    # Machine clients get no wealth data; the routes vanish with the flag off.
+    wealth_client.cookies.clear()
+    token = machine_tokens.issue(
+        settings,
+        institution_id=world["inst"],
+        subject="tool-client",
+        scopes={"customer:read"},
+        minutes=5,
+    )
+    bearer = {"authorization": f"Bearer {token}"}
+    wealth_client.headers.pop("origin", None)
+    r = await wealth_client.post(
+        "/api/v1/tools/wealth/get_investor_profile",
+        json={"customer_id": world["key"]},
+        headers=bearer,
+    )
+    assert r.status_code == 403
+    assert (await wealth_client.get("/api/v1/tools/wealth", headers=bearer)).status_code == 403
+    await _login(app_client, world["rm"])
+    assert (await app_client.get("/api/v1/tools/wealth")).status_code == 404

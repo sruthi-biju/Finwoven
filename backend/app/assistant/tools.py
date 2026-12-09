@@ -507,9 +507,12 @@ class RateLimiter:
 LIMITER = RateLimiter()
 
 
-async def run_tool(ctx: ToolContext, name: str, raw_args: dict[str, Any]) -> ToolResult:
-    """Validate arguments against the tool's model and run it within the time limit."""
-    tool = TOOLS.get(name)
+async def run_tool(
+    ctx: ToolContext, name: str, raw_args: dict[str, Any], tools: dict[str, Tool] | None = None
+) -> ToolResult:
+    """Validate arguments against the tool's model and run it within the time limit. `tools`
+    is the registry (the core tools by default; optional modules pass their own)."""
+    tool = (TOOLS if tools is None else tools).get(name)
     if tool is None:
         raise Problem(404, "Unknown tool.")
     args = tool.args.model_validate(raw_args)
