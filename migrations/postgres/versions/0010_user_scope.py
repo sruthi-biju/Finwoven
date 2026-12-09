@@ -48,7 +48,7 @@ def upgrade() -> None:
             AS $$ SELECT institution_id FROM public.institution ORDER BY institution_id $$;
         REVOKE ALL ON FUNCTION worker_institution_ids() FROM PUBLIC;
         GRANT EXECUTE ON FUNCTION worker_institution_ids() TO finwoven_worker;
-        """
+        """  # noqa: S608 - constant key pattern only
     )
 
 
