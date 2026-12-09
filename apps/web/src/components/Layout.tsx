@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   Activity,
   BookOpenCheck,
+  GraduationCap,
   ChartNoAxesCombined,
   LayoutDashboard,
   ListChecks,
@@ -42,6 +43,7 @@ const NAV: NavItem[] = [
   { to: "/actions", label: "Action queue", icon: ListChecks, roles: ["rm", "manager", "compliance"] },
   { to: "/research", label: "Sector research", icon: ChartNoAxesCombined, roles: ["rm", "manager", "compliance"], feature: "wealth" },
   { to: "/research-review", label: "Research review", icon: BookOpenCheck, roles: ["compliance"], feature: "wealth" },
+  { to: "/awareness", label: "Awareness", icon: GraduationCap, roles: ["rm", "manager", "compliance"], feature: "wealth" },
   { to: "/team", label: "Team", icon: UsersRound, roles: ["manager"] },
   { to: "/identity", label: "Identity review", icon: ShieldCheck, roles: ["compliance"] },
   { to: "/rules", label: "Rule sets", icon: Scale, roles: ["compliance", "admin"] },

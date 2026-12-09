@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ActionFeedbackData, ActionFeedbackErrors, ActionFeedbackResponses, ApproveAllocationPolicyData, ApproveAllocationPolicyErrors, ApproveAllocationPolicyResponses, ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, ApproveSuitabilityPolicyData, ApproveSuitabilityPolicyErrors, ApproveSuitabilityPolicyResponses, AskAssistantData, AskAssistantErrors, AskAssistantResponses, AssistantStatusData, AssistantStatusErrors, AssistantStatusResponses, CloseActionData, CloseActionErrors, CloseActionResponses, CompareCustomerGraphData, CompareCustomerGraphErrors, CompareCustomerGraphResponses, CompareInstrumentsData, CompareInstrumentsErrors, CompareInstrumentsResponses, CreateAllocationPolicyDraftData, CreateAllocationPolicyDraftErrors, CreateAllocationPolicyDraftResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, CreateSuitabilityPolicyDraftData, CreateSuitabilityPolicyDraftErrors, CreateSuitabilityPolicyDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, EvaluateWealthReadinessData, EvaluateWealthReadinessErrors, EvaluateWealthReadinessResponses, ExportCustomersData, ExportCustomersErrors, ExportCustomersResponses, GetActionData, GetActionErrors, GetActionResponses, GetCurrentQuestionnaireData, GetCurrentQuestionnaireErrors, GetCurrentQuestionnaireResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetCustomerOverviewData, GetCustomerOverviewErrors, GetCustomerOverviewResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, GetSectorDossierData, GetSectorDossierErrors, GetSectorDossierResponses, GetTeamSummaryData, GetTeamSummaryErrors, GetTeamSummaryResponses, GetWealthProfileData, GetWealthProfileErrors, GetWealthProfileResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListActionsData, ListActionsErrors, ListActionsResponses, ListAllocationPoliciesData, ListAllocationPoliciesErrors, ListAllocationPoliciesResponses, ListAllocationScenariosData, ListAllocationScenariosErrors, ListAllocationScenariosResponses, ListAssistantGapsData, ListAssistantGapsErrors, ListAssistantGapsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListInterestsData, ListInterestsErrors, ListInterestsResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListResearchReviewData, ListResearchReviewErrors, ListResearchReviewResponses, ListResearchSourcesData, ListResearchSourcesErrors, ListResearchSourcesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, ListSectorsData, ListSectorsErrors, ListSectorsResponses, ListSuitabilityPoliciesData, ListSuitabilityPoliciesErrors, ListSuitabilityPoliciesResponses, ListToolsData, ListToolsErrors, ListToolsResponses, ListWealthReadinessData, ListWealthReadinessErrors, ListWealthReadinessResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ProposeActionData, ProposeActionErrors, ProposeActionResponses, RecordInterestData, RecordInterestErrors, RecordInterestResponses, RecordInvestorFactData, RecordInvestorFactErrors, RecordInvestorFactResponses, RecordInvestorGoalData, RecordInvestorGoalErrors, RecordInvestorGoalResponses, RecordQuestionnaireResponseData, RecordQuestionnaireResponseErrors, RecordQuestionnaireResponseResponses, RecordWealthConsentData, RecordWealthConsentErrors, RecordWealthConsentResponses, ReviewActionData, ReviewActionErrors, ReviewActionResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, ReviewMarketEventData, ReviewMarketEventErrors, ReviewMarketEventResponses, RunAllocationScenarioData, RunAllocationScenarioErrors, RunAllocationScenarioResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses, StreamActionsData, StreamActionsErrors, StreamActionsResponses, ToolCompareSnapshotsData, ToolCompareSnapshotsErrors, ToolCompareSnapshotsResponses, ToolGetCustomer360Data, ToolGetCustomer360Errors, ToolGetCustomer360Responses, ToolGetEvidenceData, ToolGetEvidenceErrors, ToolGetEvidenceResponses, ToolGetGraphSnapshotData, ToolGetGraphSnapshotErrors, ToolGetGraphSnapshotResponses, ToolGetNeedsData, ToolGetNeedsErrors, ToolGetNeedsResponses, ToolGetNextActionsData, ToolGetNextActionsErrors, ToolGetNextActionsResponses, ToolGetOpportunitiesData, ToolGetOpportunitiesErrors, ToolGetOpportunitiesResponses, ToolGetRiskIndicatorsData, ToolGetRiskIndicatorsErrors, ToolGetRiskIndicatorsResponses, ToolGetTransactionsSummaryData, ToolGetTransactionsSummaryErrors, ToolGetTransactionsSummaryResponses, ToolProposeFollowupData, ToolProposeFollowupErrors, ToolProposeFollowupResponses, ToolSearchAuthorizedNotesData, ToolSearchAuthorizedNotesErrors, ToolSearchAuthorizedNotesResponses } from './types.gen';
+import type { ActionFeedbackData, ActionFeedbackErrors, ActionFeedbackResponses, ApproveAllocationPolicyData, ApproveAllocationPolicyErrors, ApproveAllocationPolicyResponses, ApproveEducationContentData, ApproveEducationContentErrors, ApproveEducationContentResponses, ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, ApproveSuitabilityPolicyData, ApproveSuitabilityPolicyErrors, ApproveSuitabilityPolicyResponses, AskAssistantData, AskAssistantErrors, AskAssistantResponses, AssistantStatusData, AssistantStatusErrors, AssistantStatusResponses, CloseActionData, CloseActionErrors, CloseActionResponses, CompareCustomerGraphData, CompareCustomerGraphErrors, CompareCustomerGraphResponses, CompareInstrumentsData, CompareInstrumentsErrors, CompareInstrumentsResponses, CreateAllocationPolicyDraftData, CreateAllocationPolicyDraftErrors, CreateAllocationPolicyDraftResponses, CreateEducationContentDraftData, CreateEducationContentDraftErrors, CreateEducationContentDraftResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, CreateSuitabilityPolicyDraftData, CreateSuitabilityPolicyDraftErrors, CreateSuitabilityPolicyDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, EvaluateWealthReadinessData, EvaluateWealthReadinessErrors, EvaluateWealthReadinessResponses, ExportCustomersData, ExportCustomersErrors, ExportCustomersResponses, GetActionData, GetActionErrors, GetActionResponses, GetAwarenessData, GetAwarenessErrors, GetAwarenessResponses, GetCurrentQuestionnaireData, GetCurrentQuestionnaireErrors, GetCurrentQuestionnaireResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetCustomerOverviewData, GetCustomerOverviewErrors, GetCustomerOverviewResponses, GetEducationData, GetEducationErrors, GetEducationResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, GetPortfolioData, GetPortfolioErrors, GetPortfolioResponses, GetSectorDossierData, GetSectorDossierErrors, GetSectorDossierResponses, GetTeamSummaryData, GetTeamSummaryErrors, GetTeamSummaryResponses, GetWealthProfileData, GetWealthProfileErrors, GetWealthProfileResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListActionsData, ListActionsErrors, ListActionsResponses, ListAllocationPoliciesData, ListAllocationPoliciesErrors, ListAllocationPoliciesResponses, ListAllocationScenariosData, ListAllocationScenariosErrors, ListAllocationScenariosResponses, ListAssistantGapsData, ListAssistantGapsErrors, ListAssistantGapsResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListEducationContentData, ListEducationContentErrors, ListEducationContentResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListInterestsData, ListInterestsErrors, ListInterestsResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListResearchReviewData, ListResearchReviewErrors, ListResearchReviewResponses, ListResearchSourcesData, ListResearchSourcesErrors, ListResearchSourcesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, ListSectorsData, ListSectorsErrors, ListSectorsResponses, ListSuitabilityPoliciesData, ListSuitabilityPoliciesErrors, ListSuitabilityPoliciesResponses, ListToolsData, ListToolsErrors, ListToolsResponses, ListWealthReadinessData, ListWealthReadinessErrors, ListWealthReadinessResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ProposeActionData, ProposeActionErrors, ProposeActionResponses, RecordEducationPreferenceData, RecordEducationPreferenceErrors, RecordEducationPreferenceResponses, RecordEducationSessionData, RecordEducationSessionErrors, RecordEducationSessionResponses, RecordInterestData, RecordInterestErrors, RecordInterestResponses, RecordInvestorFactData, RecordInvestorFactErrors, RecordInvestorFactResponses, RecordInvestorGoalData, RecordInvestorGoalErrors, RecordInvestorGoalResponses, RecordKnowledgeAttemptData, RecordKnowledgeAttemptErrors, RecordKnowledgeAttemptResponses, RecordQuestionnaireResponseData, RecordQuestionnaireResponseErrors, RecordQuestionnaireResponseResponses, RecordWealthChoiceData, RecordWealthChoiceErrors, RecordWealthChoiceResponses, RecordWealthConsentData, RecordWealthConsentErrors, RecordWealthConsentResponses, ReviewActionData, ReviewActionErrors, ReviewActionResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, ReviewMarketEventData, ReviewMarketEventErrors, ReviewMarketEventResponses, RunAllocationScenarioData, RunAllocationScenarioErrors, RunAllocationScenarioResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses, StreamActionsData, StreamActionsErrors, StreamActionsResponses, ToolCompareSnapshotsData, ToolCompareSnapshotsErrors, ToolCompareSnapshotsResponses, ToolGetCustomer360Data, ToolGetCustomer360Errors, ToolGetCustomer360Responses, ToolGetEvidenceData, ToolGetEvidenceErrors, ToolGetEvidenceResponses, ToolGetGraphSnapshotData, ToolGetGraphSnapshotErrors, ToolGetGraphSnapshotResponses, ToolGetNeedsData, ToolGetNeedsErrors, ToolGetNeedsResponses, ToolGetNextActionsData, ToolGetNextActionsErrors, ToolGetNextActionsResponses, ToolGetOpportunitiesData, ToolGetOpportunitiesErrors, ToolGetOpportunitiesResponses, ToolGetRiskIndicatorsData, ToolGetRiskIndicatorsErrors, ToolGetRiskIndicatorsResponses, ToolGetTransactionsSummaryData, ToolGetTransactionsSummaryErrors, ToolGetTransactionsSummaryResponses, ToolProposeFollowupData, ToolProposeFollowupErrors, ToolProposeFollowupResponses, ToolSearchAuthorizedNotesData, ToolSearchAuthorizedNotesErrors, ToolSearchAuthorizedNotesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -206,10 +206,63 @@ export const getCustomerOverview = <ThrowOnError extends boolean = false>(option
 export const compareInstruments = <ThrowOnError extends boolean = false>(options: Options<CompareInstrumentsData, ThrowOnError>): RequestResult<CompareInstrumentsResponses, CompareInstrumentsErrors, ThrowOnError> => (options.client ?? client).get<CompareInstrumentsResponses, CompareInstrumentsErrors, ThrowOnError>({ url: '/api/v1/customers/{customer_id}/wealth/candidates', ...options });
 
 /**
+ * Record Choice
+ */
+export const recordWealthChoice = <ThrowOnError extends boolean = false>(options: Options<RecordWealthChoiceData, ThrowOnError>): RequestResult<RecordWealthChoiceResponses, RecordWealthChoiceErrors, ThrowOnError> => (options.client ?? client).post<RecordWealthChoiceResponses, RecordWealthChoiceErrors, ThrowOnError>({
+    url: '/api/v1/customers/{customer_id}/wealth/choices',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Record Consent
  */
 export const recordWealthConsent = <ThrowOnError extends boolean = false>(options: Options<RecordWealthConsentData, ThrowOnError>): RequestResult<RecordWealthConsentResponses, RecordWealthConsentErrors, ThrowOnError> => (options.client ?? client).post<RecordWealthConsentResponses, RecordWealthConsentErrors, ThrowOnError>({
     url: '/api/v1/customers/{customer_id}/wealth/consent',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Education
+ */
+export const getEducation = <ThrowOnError extends boolean = false>(options: Options<GetEducationData, ThrowOnError>): RequestResult<GetEducationResponses, GetEducationErrors, ThrowOnError> => (options.client ?? client).get<GetEducationResponses, GetEducationErrors, ThrowOnError>({ url: '/api/v1/customers/{customer_id}/wealth/education', ...options });
+
+/**
+ * Record Attempt
+ */
+export const recordKnowledgeAttempt = <ThrowOnError extends boolean = false>(options: Options<RecordKnowledgeAttemptData, ThrowOnError>): RequestResult<RecordKnowledgeAttemptResponses, RecordKnowledgeAttemptErrors, ThrowOnError> => (options.client ?? client).post<RecordKnowledgeAttemptResponses, RecordKnowledgeAttemptErrors, ThrowOnError>({
+    url: '/api/v1/customers/{customer_id}/wealth/education/attempts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Record Preference
+ */
+export const recordEducationPreference = <ThrowOnError extends boolean = false>(options: Options<RecordEducationPreferenceData, ThrowOnError>): RequestResult<RecordEducationPreferenceResponses, RecordEducationPreferenceErrors, ThrowOnError> => (options.client ?? client).post<RecordEducationPreferenceResponses, RecordEducationPreferenceErrors, ThrowOnError>({
+    url: '/api/v1/customers/{customer_id}/wealth/education/preference',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Record Session
+ */
+export const recordEducationSession = <ThrowOnError extends boolean = false>(options: Options<RecordEducationSessionData, ThrowOnError>): RequestResult<RecordEducationSessionResponses, RecordEducationSessionErrors, ThrowOnError> => (options.client ?? client).post<RecordEducationSessionResponses, RecordEducationSessionErrors, ThrowOnError>({
+    url: '/api/v1/customers/{customer_id}/wealth/education/sessions',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -586,6 +639,42 @@ export const createAllocationPolicyDraft = <ThrowOnError extends boolean = false
  */
 export const approveAllocationPolicy = <ThrowOnError extends boolean = false>(options: Options<ApproveAllocationPolicyData, ThrowOnError>): RequestResult<ApproveAllocationPolicyResponses, ApproveAllocationPolicyErrors, ThrowOnError> => (options.client ?? client).post<ApproveAllocationPolicyResponses, ApproveAllocationPolicyErrors, ThrowOnError>({
     url: '/api/v1/wealth/allocation-policies/{policy_id}/approve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Awareness
+ *
+ * Aggregates over the caller's own customers only; no customer ids are returned.
+ */
+export const getAwareness = <ThrowOnError extends boolean = false>(options?: Options<GetAwarenessData, ThrowOnError>): RequestResult<GetAwarenessResponses, GetAwarenessErrors, ThrowOnError> => (options?.client ?? client).get<GetAwarenessResponses, GetAwarenessErrors, ThrowOnError>({ url: '/api/v1/wealth/awareness', ...options });
+
+/**
+ * List Content
+ */
+export const listEducationContent = <ThrowOnError extends boolean = false>(options?: Options<ListEducationContentData, ThrowOnError>): RequestResult<ListEducationContentResponses, ListEducationContentErrors, ThrowOnError> => (options?.client ?? client).get<ListEducationContentResponses, ListEducationContentErrors, ThrowOnError>({ url: '/api/v1/wealth/education/content', ...options });
+
+/**
+ * Create Content Draft
+ */
+export const createEducationContentDraft = <ThrowOnError extends boolean = false>(options: Options<CreateEducationContentDraftData, ThrowOnError>): RequestResult<CreateEducationContentDraftResponses, CreateEducationContentDraftErrors, ThrowOnError> => (options.client ?? client).post<CreateEducationContentDraftResponses, CreateEducationContentDraftErrors, ThrowOnError>({
+    url: '/api/v1/wealth/education/content',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Approve Content
+ */
+export const approveEducationContent = <ThrowOnError extends boolean = false>(options: Options<ApproveEducationContentData, ThrowOnError>): RequestResult<ApproveEducationContentResponses, ApproveEducationContentErrors, ThrowOnError> => (options.client ?? client).post<ApproveEducationContentResponses, ApproveEducationContentErrors, ThrowOnError>({
+    url: '/api/v1/wealth/education/content/{content_id}/approve',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -98,13 +98,18 @@ class ApprovalIn(BaseModel):
     note: Annotated[str, Field(max_length=500)] | None = None
 
 
+class QuestionOut(BaseModel):
+    text: str
+    options: dict[str, str]
+
+
 class FormOut(BaseModel):
     form_id: int
     version: int
     variant: str
     status: str
     label: str
-    questions: dict[str, dict[str, Any]]
+    questions: dict[str, QuestionOut]
 
 
 class SessionIn(BaseModel):
@@ -184,15 +189,35 @@ class EducationOut(BaseModel):
     note: str
 
 
+class KnowledgeOut(BaseModel):
+    """Null means suppressed (fewer customers than min_cell) or not computable, never zero."""
+
+    paired_n: int | None
+    paired_unscored: int | None
+    paired_incomplete: int | None
+    pre_only: int | None
+    post_only: int | None
+    mean_pre_points: str | None
+    mean_post_points: str | None
+    mean_gain_points: str | None
+
+
+class InformedOut(BaseModel):
+    denominator: int | None
+    numerator: int | None
+    rate_bps: int | None
+    choice_mix: dict[str, int | None]
+
+
 class AwarenessOut(BaseModel):
     scope: str
     customers: int
     participants: int
     opted_out: int | None
     min_cell: int
-    knowledge: dict[str, Any]
+    knowledge: KnowledgeOut
     interest_transitions: dict[str, int | None]
-    informed_choice: dict[str, Any]
+    informed_choice: InformedOut
     disclaimer: str
 
 
@@ -233,7 +258,7 @@ async def _forms(conn: AsyncConnection) -> list[FormOut]:
                 variant=r.variant,
                 status=r.status,
                 label=pub["label"],
-                questions=pub["questions"],
+                questions={k: QuestionOut.model_validate(q) for k, q in pub["questions"].items()},
             )
         )
     return out
@@ -695,9 +720,13 @@ async def get_awareness(request: Request, caller: ScopedReader) -> AwarenessOut:
         participants=len(educated),
         opted_out=opted_out if opted_out == 0 or opted_out >= MIN_CELL else None,
         min_cell=MIN_CELL,
-        knowledge=m.suppress(knowledge, n=knowledge["paired_n"], min_cell=MIN_CELL),
+        knowledge=KnowledgeOut.model_validate(
+            m.suppress(knowledge, n=knowledge["paired_n"], min_cell=MIN_CELL)
+        ),
         interest_transitions={k: (v if v >= MIN_CELL else None) for k, v in transitions.items()},
-        informed_choice=m.suppress(informed, n=informed["denominator"], min_cell=MIN_CELL),
+        informed_choice=InformedOut.model_validate(
+            m.suppress(informed, n=informed["denominator"], min_cell=MIN_CELL)
+        ),
         disclaimer=m.DISCLAIMER,
     )
 

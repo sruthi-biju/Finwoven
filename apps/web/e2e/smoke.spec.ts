@@ -291,6 +291,48 @@ test("wealth tab: sector interest, product comparison and scenario (when wealth 
   await expectNoAxeViolations(page)
 })
 
+test("wealth tab: education, knowledge check, choice and awareness (when wealth is on)", async ({ page }) => {
+  await signIn(page)
+  await page.getByRole("link", { name: "Customers" }).first().click()
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
+  const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
+  await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
+  test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
+  await customers.first().click()
+  await expect(page.getByRole("heading", { name: "Totals by currency" })).toBeVisible()
+  const wealth = page.getByRole("link", { name: "Wealth", exact: true })
+  test.skip((await wealth.count()) === 0, "FINWOVEN_FEATURE_WEALTH is off")
+  await wealth.click()
+  await expect(page.getByRole("heading", { name: "Education and choices" })).toBeVisible()
+  const check = page.getByRole("button", { name: "Record knowledge check" })
+  if ((await check.count()) > 0) {
+    await check.click()
+    const dialog = page.getByRole("dialog", { name: "Record a knowledge check" })
+    await expect(dialog.getByText(/Skipped questions are not counted as wrong/)).toBeVisible()
+    await expectNoAxeViolations(page)
+    await dialog.getByRole("button", { name: "Cancel" }).click()
+    await expect(dialog).toBeHidden()
+  }
+  const choice = page.getByRole("button", { name: "Record choice" })
+  if ((await choice.count()) > 0) {
+    await choice.click()
+    const dialog = page.getByRole("dialog", { name: "Record the customer's choice" })
+    await expect(dialog.getByText("No action for now")).toBeVisible()
+    // Nothing is recorded until the customer confirms it is their own decision.
+    await expect(dialog.getByRole("button", { name: "Record choice" })).toBeDisabled()
+    await dialog.getByLabel(/their own decision/).check()
+    await dialog.getByRole("button", { name: "Record choice" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByText("No action for now").first()).toBeVisible()
+  }
+  await expectNoAxeViolations(page)
+
+  await page.getByRole("link", { name: "Awareness" }).first().click()
+  await expect(page.getByRole("heading", { name: "Awareness and informed choices", level: 1 })).toBeVisible()
+  await expect(page.getByText(/not evidence that education caused any change/)).toBeVisible()
+  await expectNoAxeViolations(page)
+})
+
 test("sector research hub and compliance research review (when wealth is on)", async ({ page }) => {
   await signIn(page)
   const research = page.getByRole("link", { name: "Sector research" }).first()
