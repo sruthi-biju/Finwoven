@@ -62,6 +62,26 @@ class Reject(Exception):
         self.rule, self.details, self.severity = rule, details, severity
 
 
+class Hold(Exception):
+    """The record cannot be linked until a person answers an identity question (handbook §4:
+    ambiguous links go to review). It waits as `held` on a review case instead of being dropped.
+    Either `case` (reason, source system, source key, candidate party, current party) opens or
+    reuses a case, or `case_id` names the case a held parent already waits on."""
+
+    def __init__(
+        self,
+        rule: str,
+        details: dict[str, Any],
+        *,
+        severity: str = "warning",
+        case: tuple[str, str, str, uuid.UUID | None, uuid.UUID | None] | None = None,
+        case_id: int | None = None,
+    ) -> None:
+        super().__init__(rule)
+        self.rule, self.details, self.severity = rule, details, severity
+        self.case, self.case_id = case, case_id
+
+
 class Defer(Exception):
     """A referenced parent has not been loaded yet; retry at the end of the run."""
 
@@ -75,6 +95,7 @@ class LoadResult:
     loaded: int = 0
     rejected: int = 0
     superseded: int = 0
+    held: int = 0
     issues: dict[str, int] = field(default_factory=dict)
     parties_changed: int = 0
 
@@ -182,6 +203,24 @@ class Loader:
             for r in q(
                 "SELECT source_system, source_record_id, max(source_version) FROM source_record"
                 " WHERE ingest_status IN ('loaded', 'superseded') GROUP BY 1, 2"
+            )
+        }
+        # Entities whose records wait on an identity review case, and the open cases by key.
+        self.held_entities: dict[tuple[str, str, str], int] = {
+            (r[0], r[1], r[2]): int(r[3])
+            for r in q(
+                "SELECT s.source_system, s.entity_type, s.entity_key, c.case_id"
+                " FROM source_record s JOIN identity_case_record c"
+                " ON c.institution_id = s.institution_id"
+                " AND c.source_record_pk = s.source_record_pk"
+                " WHERE s.ingest_status = 'held'"
+            )
+        }
+        self.cases: dict[tuple[str, str, str], int] = {
+            (r[0], r[1], r[2]): int(r[3])
+            for r in q(
+                "SELECT id_source_system, source_party_key, reason, case_id"
+                " FROM identity_review_case WHERE status = 'open'"
             )
         }
         self.rejected_entities: set[tuple[str, str, str]] = {
@@ -314,6 +353,11 @@ class Loader:
     ) -> Any:
         if key in cache:
             return cache[key]
+        held = self.held_entities.get((system, entity_type, key))
+        if held is not None:
+            raise Hold(
+                PARENT_NOT_LOADED, {"field": field_name, "parent": entity_type}, case_id=held
+            )
         if (system, entity_type, key) in self.rejected_entities:
             raise Reject(PARENT_NOT_LOADED, {"field": field_name, "parent": entity_type})
         raise Defer(field_name, {"field": field_name, "parent": entity_type})
@@ -330,7 +374,11 @@ class Loader:
             raise Defer(field_name, {"field": field_name, "parent": "cross_reference"})
         party_id, verified = link
         if not verified:
-            raise Reject(UNVERIFIED_XREF, {"field": field_name}, severity="warning")
+            raise Hold(
+                UNVERIFIED_XREF,
+                {"field": field_name},
+                case=("unverified_xref", system, key, party_id, None),
+            )
         return party_id
 
     def account(self, rec: _Record, p: c.AccountRecord) -> None:
@@ -406,9 +454,17 @@ class Loader:
         party_id = self.party_by_cif(p.party_key)
         existing = self.identifiers.get((p.source_system.value, p.source_party_key))
         if existing and existing[0] != party_id and existing[1] and p.verified:
-            raise Reject(
+            raise Hold(
                 XREF_CONFLICT,
                 {"field": "party_key", "reason": "verified link to a different party exists"},
+                severity="error",
+                case=(
+                    "xref_conflict",
+                    p.source_system.value,
+                    p.source_party_key,
+                    party_id,
+                    existing[0],
+                ),
             )
         self.close_current(
             "party_identifier",
@@ -425,8 +481,11 @@ class Loader:
             },
         )
         self.identifiers[(p.source_system.value, p.source_party_key)] = (party_id, p.verified)
-        if not p.verified:  # stored as evidence, but never used to link records
+        if not p.verified:  # stored as evidence, never used to link records until reviewed
             self.issue(rec, UNVERIFIED_XREF, "info", {"field": "verified"})
+            self.open_case(
+                rec, ("unverified_xref", p.source_system.value, p.source_party_key, party_id, None)
+            )
 
     def rm_assignment(self, rec: _Record, p: c.RmAssignment) -> None:
         party_id = self.party_by_cif(p.party_key)
@@ -877,6 +936,55 @@ class Loader:
         )
         self.result.count(rule)
 
+    def open_case(
+        self,
+        rec: _Record,
+        case: tuple[str, str, str, uuid.UUID | None, uuid.UUID | None],
+    ) -> int:
+        """Open (or reuse) the review case for one source key and reason."""
+        reason, system, key, candidate, current = case
+        found = self.cases.get((system, key, reason))
+        if found is not None:
+            return found
+        row = self.conn.execute(
+            "INSERT INTO identity_review_case (institution_id, id_source_system,"
+            " source_party_key, reason, candidate_party_id, current_party_id, evidence)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)"
+            " ON CONFLICT (institution_id, id_source_system, source_party_key, reason)"
+            " WHERE status = 'open' DO UPDATE SET evidence = identity_review_case.evidence"
+            " RETURNING case_id",
+            (
+                self.inst,
+                system,
+                key,
+                reason,
+                candidate,
+                current,
+                json.dumps({"first_source_record_id": rec.source_record_id}),
+            ),
+        ).fetchone()
+        assert row is not None
+        self.cases[(system, key, reason)] = int(row[0])
+        return int(row[0])
+
+    def _held(self, rec: _Record, hold: Hold) -> str:
+        self.issue(rec, hold.rule, hold.severity, hold.details)
+        if hold.case_id is not None:
+            case_id = hold.case_id
+        else:
+            assert hold.case is not None
+            case_id = self.open_case(rec, hold.case)
+        self.conn.execute(
+            "INSERT INTO identity_case_record (institution_id, case_id, source_record_pk)"
+            " VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
+            (self.inst, case_id, rec.pk),
+        )
+        self._unqueue(rec)
+        self.observe(rec)
+        self.held_entities[(rec.source_system, rec.entity_type, rec.entity_key)] = case_id
+        self.result.held += 1
+        return "held"
+
     def observe(self, rec: _Record) -> None:
         """Informational rules that never block loading."""
         if rec.event_type == "event" and rec.emitted_at - rec.effective_at > LATE_AFTER:
@@ -916,6 +1024,8 @@ class Loader:
         except Reject as r:
             self.issue(rec, r.rule, r.severity, r.details)
             return self._rejected(rec)
+        except Hold as h:
+            return self._held(rec, h)
         except Defer as d:
             if not final:
                 queue = self.waiting.setdefault(entity, [])

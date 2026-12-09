@@ -25,6 +25,9 @@ RLS_TABLES = {
     "audit_event",
     "outbox_event",
     "party",
+    "identity_review_case",
+    "identity_case_record",
+    "party_merge",
 }
 
 

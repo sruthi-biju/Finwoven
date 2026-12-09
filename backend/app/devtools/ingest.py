@@ -14,6 +14,7 @@ from app.ingestion.load import LoadResult, load
 def print_result(result: LoadResult) -> None:
     print(
         f"loaded {result.loaded}, rejected {result.rejected}, superseded {result.superseded}, "
+        f"held for identity review {result.held}, "
         f"party updates queued for the graph {result.parties_changed}"
     )
     for rule, count in sorted(result.issues.items()):
