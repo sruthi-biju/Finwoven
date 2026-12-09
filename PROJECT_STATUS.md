@@ -1,15 +1,31 @@
 # Project status
 Last updated: 2026-12-09
 Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged (PR 9), 5B (PR 10), 5C
-(PR 11, merge 897e080), all CI green. 5D (education, pre/post knowledge, choices, awareness)
-IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next; 5E after it. Owner standing
-approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass and continue without waiting.
+(PR 11, merge 897e080), 5D (PR 12, merge 175c060), all CI green. 5E (adviser-reviewed meeting
+plans, typed wealth tools, goals and plans in the graph, plan outcomes, demographic
+counterfactual suite) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next. Owner
+standing approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass.
 Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
 Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 5D slices (plan: docs/plans/phase5-plan.md, "5D in detail") - behind FINWOVEN_FEATURE_WEALTH
+## Phase 5E slices (plan: docs/plans/phase5-plan.md, "5E in detail") - behind FINWOVEN_FEATURE_WEALTH
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0018: adviser role, wealth_plan, plan_review (four eyes and all checks in the database), plan_outcome; permission wealth:review; scope purpose adviser_review (institution-wide, fixed purpose, plan choice F1) | implemented, applied to dev and test DBs |
+| S2 | `app/wealth/plans.py` (pure: fingerprint, staleness incl. 30-day window F2, questions, disclosures, gates) and plans API (build from a feasible current scenario, submit, withdraw, adviser queue and review, outcomes; "accepted" creates nothing, F4) | implemented, 5 unit + 3 integration tests |
+| S3 | Eight typed wealth tools under /api/v1/tools/wealth (read-only, users only F3, audited through the core runner) | implemented, integration test |
+| S4 | Graph: InvestorGoal (HAS_GOAL), WealthPlan (HAS_PLAN, ADDRESSES_GOAL), Sector node kind; goal, plan and interest writes queue party.changed; reconciliation counts; web Wealth lens | implemented; graph test needs Neo4j (CI only, skipped locally) |
+| S5 | Plan outcomes on the awareness report (approval rate, approved uptake, declines, no action, cancellations, complaints; small cells hidden); tests/security/test_wealth_invariance.py (static scan + two-customer counterfactual) | implemented, tests pass locally |
+| S6 | Web: Meeting plans section, Plan review page (adviser), Awareness block; e2e + axe 10 passed locally with the flag on; screenshots /mnt/project-files/phase5e/ | implemented |
+| S7 | Docs, ADR-064..067 proposed, runbook section 16, full suite with the flag off | see PR |
+
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0018), `... dev.py
+seed-users` (creates adviser.demo), `... dev.py graph-rebuild` (goals and plans in the graph);
+runbook 16.
+
+## Phase 5D slices (plan: docs/plans/phase5-plan.md, "5D in detail") - MERGED (PR 12)
 | Slice | What | State |
 |---|---|---|
 | S1 | Migration 0017: education_content (four eyes), knowledge_form A/B, knowledge_attempt, education_session, wealth_choice, education_preference (all insert-only except content governance), sim_truth.education_truth; seed-users adds 7 illustrative cards and forms A/B | implemented, applied to dev and test DBs |
@@ -285,8 +301,9 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Phase 5B: review and merge the 5B PR; decide ADR-053..056 (proposed). 5C starts only after.
-- ADR-048..051 (Phase 5A) still proposed.
+- ADR-048..051 and ADR-053..067 (Phase 5) are proposed; only the owner accepts them.
+- Plan choices F1-F4 (5E): adviser sees all customers for review with a fixed purpose; plans
+  expire after 30 days; wealth tools for signed-in users only; "accepted" records only.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
@@ -296,6 +313,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   FX rate source, optional dataset derivation (runbook section 7).
 
 ## Known gaps and risks
+- Wealth 5E: plan status changes are audited in PostgreSQL but the graph shows each plan's
+  current status (no status history on the node). Checks are the adviser's attestation; the
+  platform does not verify conflicts itself. No real advice until legal and adviser approval
+  gates pass. The graph test for goals and plans runs only where Neo4j is available (CI).
 - Wealth 5B: all research is a synthetic fixture (no live feeds, no real prices, news or
   sentiment). Thresholds (sentiment minimum 50, stale after 400 / 180 / 14 days) are illustrative.
   Sector growth is output growth, never an investor return. Instruments are a catalog only;
@@ -336,10 +357,11 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Merge the 5D PR when CI is green (standing approval), then Phase 5E (RM game plan with adviser review, wealth graph lens, typed tools, outcomes, demographic invariance).
+Merge the 5E PR when CI is green (standing approval). Phase 5 is then complete; next is the
+owner's call (ADR decisions for Phase 5, release gates in REQUIREMENTS_AND_GATES.md).
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5D PR to main).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5E PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)
