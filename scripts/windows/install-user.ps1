@@ -63,6 +63,18 @@ if ([System.Net.WebRequest]::DefaultWebProxy) {
     [System.Net.WebRequest]::DefaultWebProxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials
 }
 
+# Many work networks inspect HTTPS and re-sign it with a company root certificate that only the
+# Windows certificate store knows. uv and Node.js ship their own certificate lists, so tell them
+# to use the Windows store (harmless elsewhere: it also holds the public roots). Saved for your
+# user so later uv and npm commands in new terminals work too.
+foreach ($pair in @(@('UV_SYSTEM_CERTS', 'true'), @('NODE_USE_SYSTEM_CA', '1'))) {
+    Set-Item -Path "Env:$($pair[0])" -Value $pair[1]
+    if ([Environment]::GetEnvironmentVariable($pair[0], 'User') -ne $pair[1]) {
+        [Environment]::SetEnvironmentVariable($pair[0], $pair[1], 'User')
+        Write-Host "    set $($pair[0])=$($pair[1]) for your user (use the Windows certificate store)"
+    }
+}
+
 function Get-File([string]$Url, [string]$OutFile) {
     if (Test-Path $OutFile) { return }
     Write-Host "    downloading $Url"
@@ -156,7 +168,7 @@ if (-not $SkipUv) {
         Add-UserPath $localBin
     }
     Write-Step "Python $PythonVersion (managed by uv)"
-    Invoke-Uv @('python', 'install', $PythonVersion) 'uv python install (proxy? see the message above)'
+    Invoke-Uv @('python', 'install', $PythonVersion) 'uv python install (if it says UnknownIssuer or invalid peer certificate, your network re-signs HTTPS with a certificate that is not in the Windows store; ask IT)'
 }
 Invoke-Uv @('sync', '--locked', '--project', $Backend) 'uv sync (proxy blocking pypi.org? see the message above)'
 

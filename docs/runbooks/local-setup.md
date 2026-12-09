@@ -74,7 +74,11 @@ folder (for example `C:\Users\<you>\Desktop\finwoven\Finwoven`):
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\install-user.ps1
 ```
 
-It installs, in order (re-running is safe; finished steps are skipped):
+It first sets `UV_SYSTEM_CERTS=true` and `NODE_USE_SYSTEM_CA=1` for your user, so uv and npm
+trust the Windows certificate store. Work networks that inspect HTTPS re-sign it with a company
+certificate that only that store has; without this, downloads fail with "invalid peer
+certificate: UnknownIssuer". Then it installs, in order (re-running is safe; finished steps are
+skipped):
 
 1. uv 0.13.13 (per-user installer) and Python 3.14, then the backend packages.
 2. `.env` with random per-device secrets, plus `FINWOVEN_SERVICE_MODE=user`.
