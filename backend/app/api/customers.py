@@ -13,7 +13,7 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from app.auth.deps import require
@@ -140,6 +140,7 @@ class GraphNode(BaseModel):
     status: str | None = None
     amount_minor: int | None = None
     verification_status: str | None = None
+    severity: str | None = None
 
 
 class GraphEdge(BaseModel):
@@ -153,17 +154,68 @@ class GraphEdge(BaseModel):
     via: str | None = None  # customer id of a party merged into this one, if it came from there
 
 
+class GraphFreshness(BaseModel):
+    """How current the graph projection is for this customer (handbook §5: expose lag)."""
+
+    status: Literal["current", "pending", "quarantined"] = Field(
+        description="current: every change to this customer is in the graph; pending: some are "
+        "still queued; quarantined: a change could not be applied and needs an operator"
+    )
+    last_applied_at: datetime | None = Field(
+        description="Last change applied for this customer; null if the graph has it only "
+        "from a full rebuild or load"
+    )
+    pending_events: int
+    oldest_pending_seconds: float | None
+
+
 class CustomerGraph(BaseModel):
     customer_id: str
     synthetic: bool
     valid_at: date
     known_at: datetime
     truncated: bool
+    freshness: GraphFreshness
     nodes: list[GraphNode]
     edges: list[GraphEdge]
 
 
-GRAPH_LIMIT = 300  # neighbours per snapshot; `truncated` says when more exist
+class GraphPoint(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    valid_at: date | None = None
+    known_at: datetime | None = None
+
+
+class GraphCompareIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    before: GraphPoint
+    after: GraphPoint = Field(default_factory=GraphPoint)
+
+
+class GraphChange(BaseModel):
+    id: str
+    changes: dict[str, list[Any]] = Field(description="field -> [before, after]")
+
+
+class GraphPointOut(BaseModel):
+    valid_at: date
+    known_at: datetime
+
+
+class GraphDiff(BaseModel):
+    customer_id: str
+    before: GraphPointOut
+    after: GraphPointOut
+    truncated: bool = Field(description="Either side hit the size cap; the diff may be partial")
+    added_nodes: list[GraphNode]
+    removed_nodes: list[GraphNode]
+    changed_nodes: list[GraphChange]
+    added_edges: list[GraphEdge]
+    removed_edges: list[GraphEdge]
+    changed_edges: list[GraphChange]
+
+
+GRAPH_LIMIT = 300  # neighbours per snapshot (so at most 301 nodes and 300 edges); see `truncated`
 
 
 @router.get(
@@ -284,39 +336,53 @@ def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
         currency=n.get("currency"),
         opened_on=_native(opened),
         status=n.get("status"),
+        severity=n.get("severity"),
     )
 
 
-@router.get(
-    "/{customer_id}/graph",
-    response_model=CustomerGraph,
-    operation_id="getCustomerGraph",
-    responses=problem_responses(401, 403, 404, 422, 503),
-)
-async def customer_graph(
-    customer_id: CustomerId,
+_FRESHNESS_SQL = """
+    WITH ids AS (
+        SELECT CAST(:party_id AS uuid) AS id
+        UNION ALL
+        SELECT m.merged_party_id FROM party_merge m
+        WHERE m.survivor_party_id = CAST(:party_id AS uuid) AND m.system_to IS NULL
+    )
+    SELECT max(e.processed_at) AS last_applied_at,
+           count(*) FILTER (WHERE e.processed_at IS NULL AND e.quarantined_at IS NULL) AS pending,
+           max(e.quarantined_at) AS last_quarantined_at,
+           extract(epoch FROM now() - min(e.created_at)
+               FILTER (WHERE e.processed_at IS NULL AND e.quarantined_at IS NULL)) AS oldest
+    FROM outbox_event e
+    WHERE e.aggregate_type = 'party' AND e.aggregate_id IN (SELECT id::text FROM ids)
+"""
+
+
+async def _freshness(conn: Any, party_id: str) -> GraphFreshness:
+    row = (await conn.execute(text(_FRESHNESS_SQL), {"party_id": party_id})).one()
+    status: Literal["current", "pending", "quarantined"] = "current"
+    # A quarantined change matters until a later change for the customer is applied.
+    if row.last_quarantined_at is not None and (
+        row.last_applied_at is None or row.last_quarantined_at > row.last_applied_at
+    ):
+        status = "quarantined"
+    elif row.pending:
+        status = "pending"
+    return GraphFreshness(
+        status=status,
+        last_applied_at=row.last_applied_at,
+        pending_events=int(row.pending),
+        oldest_pending_seconds=None if row.oldest is None else round(float(row.oldest), 3),
+    )
+
+
+async def _read_graph(
     request: Request,
-    caller: ScopedReader,
-    valid_at: Annotated[
-        date | None, Query(description="Business date (default: today, UTC).")
-    ] = None,
-    known_at: Annotated[
-        datetime | None,
-        Query(description="Knowledge instant with UTC offset, not in the future (default: now)."),
-    ] = None,
+    principal: Principal,
+    customer_id: str,
+    point: AsOf,
+    freshness: GraphFreshness,
 ) -> CustomerGraph:
-    principal = caller.principal
-    async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
-        # Out of scope or unknown first (404), whatever time is asked; then the time checks.
-        scope = await resolve(conn, principal, caller.purpose)
-        await require_party(conn, scope, customer_id)
-        try:
-            point = AsOf.resolve(valid_at, known_at, now=datetime.now(UTC))
-        except ValueError as exc:
-            raise Problem(422, str(exc)) from None
-        await audit_access(
-            conn, scope, customer_id=customer_id, view="graph", historical=known_at is not None
-        )
+    """One snapshot of the customer's neighbourhood from the read-only graph session."""
     rows = await request.app.state.graph_reader.run(
         "party.graph",
         institution_id=str(principal.institution_id),
@@ -361,6 +427,100 @@ async def customer_graph(
         valid_at=point.valid_at,
         known_at=point.known_at,
         truncated=rows[0]["total"] > len(rows[0]["neighbours"]),
+        freshness=freshness,
         nodes=list(nodes.values()),
         edges=edges,
+    )
+
+
+def _resolve_point(valid_at: date | None, known_at: datetime | None) -> AsOf:
+    try:
+        return AsOf.resolve(valid_at, known_at, now=datetime.now(UTC))
+    except ValueError as exc:
+        raise Problem(422, str(exc)) from None
+
+
+@router.get(
+    "/{customer_id}/graph",
+    response_model=CustomerGraph,
+    operation_id="getCustomerGraph",
+    responses=problem_responses(401, 403, 404, 422, 503),
+)
+async def customer_graph(
+    customer_id: CustomerId,
+    request: Request,
+    caller: ScopedReader,
+    valid_at: Annotated[
+        date | None, Query(description="Business date (default: today, UTC).")
+    ] = None,
+    known_at: Annotated[
+        datetime | None,
+        Query(description="Knowledge instant with UTC offset, not in the future (default: now)."),
+    ] = None,
+) -> CustomerGraph:
+    principal = caller.principal
+    async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        # Out of scope or unknown first (404), whatever time is asked; then the time checks.
+        scope = await resolve(conn, principal, caller.purpose)
+        party_id = await require_party(conn, scope, customer_id)
+        point = _resolve_point(valid_at, known_at)
+        await audit_access(
+            conn, scope, customer_id=customer_id, view="graph", historical=known_at is not None
+        )
+        freshness = await _freshness(conn, party_id)
+    return await _read_graph(request, principal, customer_id, point, freshness)
+
+
+def _diff_fields(before: BaseModel, after: BaseModel) -> dict[str, list[Any]]:
+    a, b = before.model_dump(mode="json"), after.model_dump(mode="json")
+    return {k: [a[k], b[k]] for k in a if a[k] != b[k]}
+
+
+@router.post(
+    "/{customer_id}/graph/compare",
+    response_model=GraphDiff,
+    operation_id="compareCustomerGraph",
+    responses=problem_responses(401, 403, 404, 422, 503),
+)
+async def compare_customer_graph(
+    customer_id: CustomerId,
+    body: GraphCompareIn,
+    request: Request,
+    caller: ScopedReader,
+) -> GraphDiff:
+    """What changed in the customer's graph between two (business date, knowledge instant)
+    points: nodes and relationships added, removed or changed. Read-only; audited as a
+    historical read. Node attributes are current values, so a node "changes" only through its
+    relationships and profile facts."""
+    principal = caller.principal
+    async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        scope = await resolve(conn, principal, caller.purpose)
+        party_id = await require_party(conn, scope, customer_id)
+        before_point = _resolve_point(body.before.valid_at, body.before.known_at)
+        after_point = _resolve_point(body.after.valid_at, body.after.known_at)
+        await audit_access(conn, scope, customer_id=customer_id, view="graph", historical=True)
+        freshness = await _freshness(conn, party_id)
+    before = await _read_graph(request, principal, customer_id, before_point, freshness)
+    after = await _read_graph(request, principal, customer_id, after_point, freshness)
+    bn, an = {n.id: n for n in before.nodes}, {n.id: n for n in after.nodes}
+    be, ae = {e.id: e for e in before.edges}, {e.id: e for e in after.edges}
+    return GraphDiff(
+        customer_id=after.customer_id,
+        before=GraphPointOut(valid_at=before.valid_at, known_at=before.known_at),
+        after=GraphPointOut(valid_at=after.valid_at, known_at=after.known_at),
+        truncated=before.truncated or after.truncated,
+        added_nodes=[n for i, n in an.items() if i not in bn],
+        removed_nodes=[n for i, n in bn.items() if i not in an],
+        changed_nodes=[
+            GraphChange(id=i, changes=c)
+            for i, n in an.items()
+            if i in bn and (c := _diff_fields(bn[i], n))
+        ],
+        added_edges=[e for i, e in ae.items() if i not in be],
+        removed_edges=[e for i, e in be.items() if i not in ae],
+        changed_edges=[
+            GraphChange(id=i, changes=c)
+            for i, e in ae.items()
+            if i in be and (c := _diff_fields(be[i], e))
+        ],
     )

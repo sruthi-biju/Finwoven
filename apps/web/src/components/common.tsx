@@ -120,10 +120,10 @@ export function Section({
 }) {
   const id = `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
   return (
-    <section aria-labelledby={id} className="rounded-xl border bg-card">
+    <section aria-labelledby={id} className="min-w-0 rounded-xl border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div>
-          <h2 id={id} className="font-semibold">
+          <h2 id={id} className="scroll-mt-20 font-semibold">
             {title}
           </h2>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}

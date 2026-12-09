@@ -216,6 +216,7 @@ export type CustomerGraph = {
      * Edges
      */
     edges: Array<GraphEdge>;
+    freshness: GraphFreshness;
     /**
      * Known At
      */
@@ -437,6 +438,74 @@ export type Freshness = {
 };
 
 /**
+ * GraphChange
+ */
+export type GraphChange = {
+    /**
+     * Changes
+     *
+     * field -> [before, after]
+     */
+    changes: {
+        [key: string]: Array<unknown>;
+    };
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * GraphCompareIn
+ */
+export type GraphCompareIn = {
+    after?: GraphPoint;
+    before: GraphPoint;
+};
+
+/**
+ * GraphDiff
+ */
+export type GraphDiff = {
+    /**
+     * Added Edges
+     */
+    added_edges: Array<GraphEdge>;
+    /**
+     * Added Nodes
+     */
+    added_nodes: Array<GraphNode>;
+    after: GraphPointOut;
+    before: GraphPointOut;
+    /**
+     * Changed Edges
+     */
+    changed_edges: Array<GraphChange>;
+    /**
+     * Changed Nodes
+     */
+    changed_nodes: Array<GraphChange>;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Removed Edges
+     */
+    removed_edges: Array<GraphEdge>;
+    /**
+     * Removed Nodes
+     */
+    removed_nodes: Array<GraphNode>;
+    /**
+     * Truncated
+     *
+     * Either side hit the size cap; the diff may be partial
+     */
+    truncated: boolean;
+};
+
+/**
  * GraphEdge
  */
 export type GraphEdge = {
@@ -472,6 +541,34 @@ export type GraphEdge = {
      * Via
      */
     via?: string | null;
+};
+
+/**
+ * GraphFreshness
+ *
+ * How current the graph projection is for this customer (handbook §5: expose lag).
+ */
+export type GraphFreshness = {
+    /**
+     * Last Applied At
+     *
+     * Last change applied for this customer; null if the graph has it only from a full rebuild or load
+     */
+    last_applied_at: string | null;
+    /**
+     * Oldest Pending Seconds
+     */
+    oldest_pending_seconds: number | null;
+    /**
+     * Pending Events
+     */
+    pending_events: number;
+    /**
+     * Status
+     *
+     * current: every change to this customer is in the graph; pending: some are still queued; quarantined: a change could not be applied and needs an operator
+     */
+    status: 'current' | 'pending' | 'quarantined';
 };
 
 /**
@@ -511,6 +608,10 @@ export type GraphNode = {
      */
     product_type?: string | null;
     /**
+     * Severity
+     */
+    severity?: string | null;
+    /**
      * Status
      */
     status?: string | null;
@@ -518,6 +619,34 @@ export type GraphNode = {
      * Verification Status
      */
     verification_status?: string | null;
+};
+
+/**
+ * GraphPoint
+ */
+export type GraphPoint = {
+    /**
+     * Known At
+     */
+    known_at?: string | null;
+    /**
+     * Valid At
+     */
+    valid_at?: string | null;
+};
+
+/**
+ * GraphPointOut
+ */
+export type GraphPointOut = {
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Valid At
+     */
+    valid_at: string;
 };
 
 /**
@@ -1695,6 +1824,110 @@ export type GetCustomerGraphResponses = {
 };
 
 export type GetCustomerGraphResponse = GetCustomerGraphResponses[keyof GetCustomerGraphResponses];
+
+export type CompareCustomerGraphData = {
+    body: GraphCompareIn;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/graph/compare';
+};
+
+export type CompareCustomerGraphErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CompareCustomerGraphError = CompareCustomerGraphErrors[keyof CompareCustomerGraphErrors];
+
+export type CompareCustomerGraphResponses = {
+    /**
+     * Successful Response
+     */
+    200: GraphDiff;
+};
+
+export type CompareCustomerGraphResponse = CompareCustomerGraphResponses[keyof CompareCustomerGraphResponses];
 
 export type GetCustomerInsightsData = {
     body?: never;
