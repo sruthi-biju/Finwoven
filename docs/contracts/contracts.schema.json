@@ -1,0 +1,1832 @@
+{
+  "cards.card": {
+    "additionalProperties": false,
+    "description": "No card numbers: only the last four digits of a synthetic number.",
+    "properties": {
+      "card_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Card Key",
+        "type": "string"
+      },
+      "card_type": {
+        "enum": [
+          "credit",
+          "debit"
+        ],
+        "title": "Card Type",
+        "type": "string"
+      },
+      "cardholder_source_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Cardholder Source Key",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "issued_on": {
+        "format": "date",
+        "title": "Issued On",
+        "type": "string"
+      },
+      "last4": {
+        "pattern": "^[0-9]{4}$",
+        "title": "Last4",
+        "type": "string"
+      },
+      "product_code": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Product Code",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "active",
+          "blocked",
+          "closed"
+        ],
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "card_key",
+      "cardholder_source_key",
+      "product_code",
+      "card_type",
+      "last4",
+      "currency",
+      "issued_on",
+      "status"
+    ],
+    "title": "CardRecord",
+    "type": "object"
+  },
+  "cards.card_limit": {
+    "additionalProperties": false,
+    "properties": {
+      "card_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Card Key",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "limit_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Limit Minor",
+        "type": "integer"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      }
+    },
+    "required": [
+      "valid_from",
+      "card_key",
+      "limit_minor",
+      "currency"
+    ],
+    "title": "CardLimit",
+    "type": "object"
+  },
+  "cards.card_statement": {
+    "additionalProperties": false,
+    "properties": {
+      "card_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Card Key",
+        "type": "string"
+      },
+      "closing_balance_minor": {
+        "description": "Integer minor units",
+        "maximum": 9223372036854775807,
+        "minimum": -9223372036854775808,
+        "title": "Closing Balance Minor",
+        "type": "integer"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "minimum_due_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Minimum Due Minor",
+        "type": "integer"
+      },
+      "paid_in_full": {
+        "title": "Paid In Full",
+        "type": "boolean"
+      },
+      "payments_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Payments Minor",
+        "type": "integer"
+      },
+      "period_end": {
+        "format": "date",
+        "title": "Period End",
+        "type": "string"
+      },
+      "spend_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Spend Minor",
+        "type": "integer"
+      },
+      "statement_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Statement Key",
+        "type": "string"
+      }
+    },
+    "required": [
+      "statement_key",
+      "card_key",
+      "period_end",
+      "spend_minor",
+      "payments_minor",
+      "closing_balance_minor",
+      "minimum_due_minor",
+      "paid_in_full",
+      "currency"
+    ],
+    "title": "CardStatementRecord",
+    "type": "object"
+  },
+  "complaints.complaint": {
+    "additionalProperties": false,
+    "properties": {
+      "category": {
+        "enum": [
+          "fees",
+          "service",
+          "fraud",
+          "card",
+          "loan",
+          "digital",
+          "other"
+        ],
+        "title": "Category",
+        "type": "string"
+      },
+      "channel": {
+        "enum": [
+          "branch",
+          "phone",
+          "email",
+          "app",
+          "regulator"
+        ],
+        "title": "Channel",
+        "type": "string"
+      },
+      "complainant_source_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Complainant Source Key",
+        "type": "string"
+      },
+      "complaint_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Complaint Key",
+        "type": "string"
+      },
+      "opened_at": {
+        "format": "date-time",
+        "title": "Opened At",
+        "type": "string"
+      },
+      "product_code": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Product Code"
+      },
+      "severity": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Severity",
+        "type": "string"
+      }
+    },
+    "required": [
+      "complaint_key",
+      "complainant_source_key",
+      "opened_at",
+      "category",
+      "severity",
+      "channel"
+    ],
+    "title": "ComplaintRecord",
+    "type": "object"
+  },
+  "complaints.complaint_status": {
+    "additionalProperties": false,
+    "properties": {
+      "at": {
+        "format": "date-time",
+        "title": "At",
+        "type": "string"
+      },
+      "complaint_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Complaint Key",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "open",
+          "in_progress",
+          "resolved",
+          "rejected",
+          "escalated",
+          "reopened"
+        ],
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "complaint_key",
+      "status",
+      "at"
+    ],
+    "title": "ComplaintStatusEvent",
+    "type": "object"
+  },
+  "core_banking.account": {
+    "$defs": {
+      "AccountType": {
+        "enum": [
+          "current_account",
+          "savings_account",
+          "term_deposit"
+        ],
+        "title": "AccountType",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "account_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Account Key",
+        "type": "string"
+      },
+      "account_type": {
+        "$ref": "#/$defs/AccountType"
+      },
+      "closed_on": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Closed On"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "opened_on": {
+        "format": "date",
+        "title": "Opened On",
+        "type": "string"
+      },
+      "opening_balance_minor": {
+        "default": 0,
+        "description": "Integer minor units",
+        "maximum": 9223372036854775807,
+        "minimum": -9223372036854775808,
+        "title": "Opening Balance Minor",
+        "type": "integer"
+      },
+      "product_code": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Product Code",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "active",
+          "dormant",
+          "closed"
+        ],
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "account_key",
+      "product_code",
+      "account_type",
+      "currency",
+      "opened_on",
+      "status"
+    ],
+    "title": "AccountRecord",
+    "type": "object"
+  },
+  "core_banking.account_holder": {
+    "additionalProperties": false,
+    "description": "Joint holdings are one account with several holders (no double counting).",
+    "properties": {
+      "account_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Account Key",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "role": {
+        "enum": [
+          "primary",
+          "joint",
+          "authorized_signatory"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      }
+    },
+    "required": [
+      "valid_from",
+      "account_key",
+      "party_key",
+      "role"
+    ],
+    "title": "AccountHolder",
+    "type": "object"
+  },
+  "core_banking.deposit_terms": {
+    "additionalProperties": false,
+    "properties": {
+      "account_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Account Key",
+        "type": "string"
+      },
+      "compounding": {
+        "enum": [
+          "simple",
+          "quarterly"
+        ],
+        "title": "Compounding",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "maturity_date": {
+        "format": "date",
+        "title": "Maturity Date",
+        "type": "string"
+      },
+      "principal_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Principal Minor",
+        "type": "integer"
+      },
+      "rate_bps": {
+        "description": "1 bp = 0.01%",
+        "maximum": 100000,
+        "minimum": 0,
+        "title": "Rate Bps",
+        "type": "integer"
+      },
+      "start_date": {
+        "format": "date",
+        "title": "Start Date",
+        "type": "string"
+      }
+    },
+    "required": [
+      "account_key",
+      "principal_minor",
+      "currency",
+      "rate_bps",
+      "start_date",
+      "maturity_date",
+      "compounding"
+    ],
+    "title": "DepositTerms",
+    "type": "object"
+  },
+  "core_banking.party": {
+    "$defs": {
+      "PartyKind": {
+        "enum": [
+          "person",
+          "organization"
+        ],
+        "title": "PartyKind",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Customer master (core banking CIF) or registry organization.",
+    "properties": {
+      "customer_since": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Customer Since"
+      },
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "party_kind": {
+        "$ref": "#/$defs/PartyKind"
+      },
+      "registration_number": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Registration Number"
+      },
+      "segment": {
+        "anyOf": [
+          {
+            "enum": [
+              "mass",
+              "affluent",
+              "private",
+              "sme",
+              "corporate"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Segment"
+      },
+      "status": {
+        "enum": [
+          "active",
+          "dormant",
+          "closed"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "party_key",
+      "party_kind",
+      "display_name",
+      "synthetic",
+      "status"
+    ],
+    "title": "PartyRecord",
+    "type": "object"
+  },
+  "core_banking.profile_fact": {
+    "$defs": {
+      "VerificationStatus": {
+        "enum": [
+          "declared",
+          "verified",
+          "disputed"
+        ],
+        "title": "VerificationStatus",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A versioned fact about a party, e.g. declared or verified annual income (bitemporal).",
+    "properties": {
+      "amount_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Amount Minor",
+        "type": "integer"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "fact_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Fact Key",
+        "type": "string"
+      },
+      "fact_type": {
+        "enum": [
+          "annual_income",
+          "monthly_salary_credit"
+        ],
+        "title": "Fact Type",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      },
+      "verification_status": {
+        "$ref": "#/$defs/VerificationStatus"
+      }
+    },
+    "required": [
+      "valid_from",
+      "fact_key",
+      "party_key",
+      "fact_type",
+      "amount_minor",
+      "currency",
+      "verification_status"
+    ],
+    "title": "FinancialProfileFact",
+    "type": "object"
+  },
+  "core_banking.relationship_manager": {
+    "additionalProperties": false,
+    "properties": {
+      "branch_code": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Branch Code",
+        "type": "string"
+      },
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "rm_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Rm Key",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "rm_key",
+      "display_name",
+      "branch_code",
+      "synthetic"
+    ],
+    "title": "RelationshipManagerRecord",
+    "type": "object"
+  },
+  "core_banking.rm_assignment": {
+    "additionalProperties": false,
+    "properties": {
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "rm_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Rm Key",
+        "type": "string"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      }
+    },
+    "required": [
+      "valid_from",
+      "rm_key",
+      "party_key"
+    ],
+    "title": "RmAssignment",
+    "type": "object"
+  },
+  "core_banking.transaction": {
+    "additionalProperties": false,
+    "description": "Posted transaction (event history). Corrections reference the original, never edit it.",
+    "properties": {
+      "account_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Account Key",
+        "type": "string"
+      },
+      "amount_minor": {
+        "description": "Integer minor units",
+        "maximum": 9223372036854775807,
+        "minimum": -9223372036854775808,
+        "title": "Amount Minor",
+        "type": "integer"
+      },
+      "category": {
+        "enum": [
+          "salary",
+          "transfer",
+          "bill_payment",
+          "card_spend",
+          "cash",
+          "interest",
+          "fee",
+          "loan_repayment",
+          "deposit_open",
+          "deposit_maturity",
+          "investment",
+          "insurance_premium",
+          "refund",
+          "other"
+        ],
+        "title": "Category",
+        "type": "string"
+      },
+      "channel": {
+        "enum": [
+          "branch",
+          "atm",
+          "upi",
+          "neft",
+          "imps",
+          "card",
+          "standing_order",
+          "internal"
+        ],
+        "title": "Channel",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "posted_at": {
+        "format": "date-time",
+        "title": "Posted At",
+        "type": "string"
+      },
+      "reverses_txn_key": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Reverses Txn Key"
+      },
+      "txn_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Txn Key",
+        "type": "string"
+      },
+      "value_date": {
+        "format": "date",
+        "title": "Value Date",
+        "type": "string"
+      }
+    },
+    "required": [
+      "txn_key",
+      "account_key",
+      "posted_at",
+      "value_date",
+      "amount_minor",
+      "currency",
+      "channel",
+      "category"
+    ],
+    "title": "TransactionRecord",
+    "type": "object"
+  },
+  "crm.crm_opportunity": {
+    "additionalProperties": false,
+    "properties": {
+      "closed_at": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Closed At"
+      },
+      "opened_at": {
+        "format": "date-time",
+        "title": "Opened At",
+        "type": "string"
+      },
+      "opportunity_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Opportunity Key",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "product_code": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Product Code",
+        "type": "string"
+      },
+      "rm_key": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Rm Key"
+      },
+      "stage": {
+        "enum": [
+          "identified",
+          "contacted",
+          "proposed",
+          "won",
+          "lost"
+        ],
+        "title": "Stage",
+        "type": "string"
+      }
+    },
+    "required": [
+      "opportunity_key",
+      "party_key",
+      "product_code",
+      "stage",
+      "opened_at"
+    ],
+    "title": "CrmOpportunity",
+    "type": "object"
+  },
+  "crm.interaction": {
+    "additionalProperties": false,
+    "description": "Structured interaction log. No free-text notes in Phase 1.",
+    "properties": {
+      "channel": {
+        "enum": [
+          "branch",
+          "phone",
+          "email",
+          "app",
+          "video"
+        ],
+        "title": "Channel",
+        "type": "string"
+      },
+      "interaction_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Interaction Key",
+        "type": "string"
+      },
+      "occurred_at": {
+        "format": "date-time",
+        "title": "Occurred At",
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "resolved",
+          "follow_up",
+          "no_contact",
+          "declined",
+          "interested"
+        ],
+        "title": "Outcome",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "rm_key": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Rm Key"
+      },
+      "topic": {
+        "enum": [
+          "service",
+          "product_enquiry",
+          "review_meeting",
+          "complaint_follow_up",
+          "kyc"
+        ],
+        "title": "Topic",
+        "type": "string"
+      }
+    },
+    "required": [
+      "interaction_key",
+      "party_key",
+      "occurred_at",
+      "channel",
+      "topic",
+      "outcome"
+    ],
+    "title": "InteractionRecord",
+    "type": "object"
+  },
+  "envelope": {
+    "$defs": {
+      "EventType": {
+        "enum": [
+          "snapshot",
+          "event",
+          "correction"
+        ],
+        "title": "EventType",
+        "type": "string"
+      },
+      "SourceSystem": {
+        "enum": [
+          "core_banking",
+          "cards",
+          "loans",
+          "wealth",
+          "insurance",
+          "crm",
+          "complaints",
+          "xref",
+          "registry"
+        ],
+        "title": "SourceSystem",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Handbook \u00a76 event envelope. `payload` is validated separately against its contract.",
+    "properties": {
+      "correlation_id": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Correlation Id"
+      },
+      "effective_at": {
+        "format": "date-time",
+        "title": "Effective At",
+        "type": "string"
+      },
+      "entity_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Entity Key",
+        "type": "string"
+      },
+      "entity_type": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Entity Type",
+        "type": "string"
+      },
+      "event_type": {
+        "$ref": "#/$defs/EventType"
+      },
+      "payload": {
+        "additionalProperties": true,
+        "title": "Payload",
+        "type": "object"
+      },
+      "schema_version": {
+        "const": 1,
+        "default": 1,
+        "title": "Schema Version",
+        "type": "integer"
+      },
+      "source_emitted_at": {
+        "format": "date-time",
+        "title": "Source Emitted At",
+        "type": "string"
+      },
+      "source_record_id": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Record Id",
+        "type": "string"
+      },
+      "source_sequence": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Source Sequence"
+      },
+      "source_system": {
+        "$ref": "#/$defs/SourceSystem"
+      },
+      "source_version": {
+        "minimum": 1,
+        "title": "Source Version",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "source_system",
+      "source_record_id",
+      "source_version",
+      "entity_type",
+      "entity_key",
+      "event_type",
+      "effective_at",
+      "source_emitted_at",
+      "payload"
+    ],
+    "title": "SourceEnvelope",
+    "type": "object"
+  },
+  "insurance.insurance_policy": {
+    "additionalProperties": false,
+    "properties": {
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "end_date": {
+        "format": "date",
+        "title": "End Date",
+        "type": "string"
+      },
+      "policy_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Policy Key",
+        "type": "string"
+      },
+      "policy_type": {
+        "enum": [
+          "life",
+          "health",
+          "motor",
+          "home"
+        ],
+        "title": "Policy Type",
+        "type": "string"
+      },
+      "policyholder_source_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Policyholder Source Key",
+        "type": "string"
+      },
+      "premium_frequency": {
+        "enum": [
+          "monthly",
+          "quarterly",
+          "annual"
+        ],
+        "title": "Premium Frequency",
+        "type": "string"
+      },
+      "premium_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Premium Minor",
+        "type": "integer"
+      },
+      "start_date": {
+        "format": "date",
+        "title": "Start Date",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "in_force",
+          "lapsed",
+          "matured",
+          "cancelled"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "sum_assured_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Sum Assured Minor",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "policy_key",
+      "policyholder_source_key",
+      "policy_type",
+      "sum_assured_minor",
+      "premium_minor",
+      "premium_frequency",
+      "currency",
+      "start_date",
+      "end_date",
+      "status"
+    ],
+    "title": "InsurancePolicy",
+    "type": "object"
+  },
+  "loans.loan": {
+    "additionalProperties": false,
+    "properties": {
+      "borrower_source_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Borrower Source Key",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "disbursed_on": {
+        "format": "date",
+        "title": "Disbursed On",
+        "type": "string"
+      },
+      "installment_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Installment Minor",
+        "type": "integer"
+      },
+      "loan_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Loan Key",
+        "type": "string"
+      },
+      "loan_type": {
+        "enum": [
+          "home",
+          "personal",
+          "auto",
+          "education",
+          "business"
+        ],
+        "title": "Loan Type",
+        "type": "string"
+      },
+      "principal_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Principal Minor",
+        "type": "integer"
+      },
+      "product_code": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Product Code",
+        "type": "string"
+      },
+      "rate_bps": {
+        "description": "1 bp = 0.01%",
+        "maximum": 100000,
+        "minimum": 0,
+        "title": "Rate Bps",
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "active",
+          "closed",
+          "written_off"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "tenor_months": {
+        "maximum": 480,
+        "minimum": 1,
+        "title": "Tenor Months",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "loan_key",
+      "borrower_source_key",
+      "product_code",
+      "loan_type",
+      "principal_minor",
+      "currency",
+      "rate_bps",
+      "tenor_months",
+      "disbursed_on",
+      "installment_minor",
+      "status"
+    ],
+    "title": "LoanRecord",
+    "type": "object"
+  },
+  "loans.loan_repayment": {
+    "additionalProperties": false,
+    "properties": {
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "installment_no": {
+        "maximum": 480,
+        "minimum": 1,
+        "title": "Installment No",
+        "type": "integer"
+      },
+      "interest_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Interest Minor",
+        "type": "integer"
+      },
+      "late_fee_minor": {
+        "default": 0,
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Late Fee Minor",
+        "type": "integer"
+      },
+      "loan_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Loan Key",
+        "type": "string"
+      },
+      "paid_on": {
+        "format": "date",
+        "title": "Paid On",
+        "type": "string"
+      },
+      "principal_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Principal Minor",
+        "type": "integer"
+      },
+      "repayment_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Repayment Key",
+        "type": "string"
+      }
+    },
+    "required": [
+      "repayment_key",
+      "loan_key",
+      "installment_no",
+      "paid_on",
+      "principal_minor",
+      "interest_minor",
+      "currency"
+    ],
+    "title": "LoanRepayment",
+    "type": "object"
+  },
+  "loans.loan_schedule_item": {
+    "additionalProperties": false,
+    "properties": {
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "due_date": {
+        "format": "date",
+        "title": "Due Date",
+        "type": "string"
+      },
+      "installment_no": {
+        "maximum": 480,
+        "minimum": 1,
+        "title": "Installment No",
+        "type": "integer"
+      },
+      "interest_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Interest Minor",
+        "type": "integer"
+      },
+      "loan_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Loan Key",
+        "type": "string"
+      },
+      "principal_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Principal Minor",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "loan_key",
+      "installment_no",
+      "due_date",
+      "principal_minor",
+      "interest_minor",
+      "currency"
+    ],
+    "title": "LoanScheduleItem",
+    "type": "object"
+  },
+  "registry.ownership_assertion": {
+    "$defs": {
+      "VerificationStatus": {
+        "enum": [
+          "declared",
+          "verified",
+          "disputed"
+        ],
+        "title": "VerificationStatus",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Corporate relationships (handbook \u00a74): reified so provenance and versions have identity.",
+    "properties": {
+      "assertion_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Assertion Key",
+        "type": "string"
+      },
+      "object_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Object Party Key",
+        "type": "string"
+      },
+      "relation": {
+        "enum": [
+          "OWNS",
+          "DIRECTOR_OF",
+          "EMPLOYED_BY"
+        ],
+        "title": "Relation",
+        "type": "string"
+      },
+      "share_bps": {
+        "anyOf": [
+          {
+            "description": "1 bp = 0.01%",
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Share Bps"
+      },
+      "subject_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Subject Party Key",
+        "type": "string"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      },
+      "verification_status": {
+        "$ref": "#/$defs/VerificationStatus"
+      }
+    },
+    "required": [
+      "valid_from",
+      "assertion_key",
+      "subject_party_key",
+      "object_party_key",
+      "relation",
+      "verification_status"
+    ],
+    "title": "OwnershipAssertion",
+    "type": "object"
+  },
+  "registry.party": {
+    "$defs": {
+      "PartyKind": {
+        "enum": [
+          "person",
+          "organization"
+        ],
+        "title": "PartyKind",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "description": "Customer master (core banking CIF) or registry organization.",
+    "properties": {
+      "customer_since": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Customer Since"
+      },
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "party_kind": {
+        "$ref": "#/$defs/PartyKind"
+      },
+      "registration_number": {
+        "anyOf": [
+          {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Registration Number"
+      },
+      "segment": {
+        "anyOf": [
+          {
+            "enum": [
+              "mass",
+              "affluent",
+              "private",
+              "sme",
+              "corporate"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Segment"
+      },
+      "status": {
+        "enum": [
+          "active",
+          "dormant",
+          "closed"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "party_key",
+      "party_kind",
+      "display_name",
+      "synthetic",
+      "status"
+    ],
+    "title": "PartyRecord",
+    "type": "object"
+  },
+  "wealth.wealth_holding": {
+    "additionalProperties": false,
+    "description": "Units and cost basis only. No market prices or values (no fabricated prices).",
+    "properties": {
+      "cost_basis_minor": {
+        "description": "Integer minor units, >= 0",
+        "maximum": 9223372036854775807,
+        "minimum": 0,
+        "title": "Cost Basis Minor",
+        "type": "integer"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "holding_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Holding Key",
+        "type": "string"
+      },
+      "instrument_ref": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Instrument Ref",
+        "type": "string"
+      },
+      "instrument_type": {
+        "enum": [
+          "mutual_fund",
+          "equity",
+          "bond",
+          "etf"
+        ],
+        "title": "Instrument Type",
+        "type": "string"
+      },
+      "investor_source_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Investor Source Key",
+        "type": "string"
+      },
+      "units": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "decimal_places": 8,
+        "description": "Exact decimal string",
+        "ge": 0,
+        "max_digits": 24,
+        "title": "Units"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      }
+    },
+    "required": [
+      "valid_from",
+      "holding_key",
+      "investor_source_key",
+      "instrument_type",
+      "instrument_ref",
+      "units",
+      "cost_basis_minor",
+      "currency"
+    ],
+    "title": "WealthHolding",
+    "type": "object"
+  },
+  "xref.cross_reference": {
+    "$defs": {
+      "SourceSystem": {
+        "enum": [
+          "core_banking",
+          "cards",
+          "loans",
+          "wealth",
+          "insurance",
+          "crm",
+          "complaints",
+          "xref",
+          "registry"
+        ],
+        "title": "SourceSystem",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A source system's own customer key mapped to the enterprise customer ID (CIF).",
+    "properties": {
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "source_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Party Key",
+        "type": "string"
+      },
+      "source_system": {
+        "$ref": "#/$defs/SourceSystem"
+      },
+      "verified": {
+        "title": "Verified",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "source_system",
+      "source_party_key",
+      "party_key",
+      "verified"
+    ],
+    "title": "CrossReference",
+    "type": "object"
+  }
+}

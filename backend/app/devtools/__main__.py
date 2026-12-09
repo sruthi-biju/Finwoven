@@ -6,7 +6,7 @@ import argparse
 import sys
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return per subcommand
     parser = argparse.ArgumentParser(prog="app.devtools")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init-db")
@@ -23,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--scope", action="append", default=[], dest="scopes")
     p.add_argument("--minutes", type=int, default=5)
     sub.add_parser("openapi")
+    p = sub.add_parser("contracts")
+    p.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -46,6 +48,10 @@ def main(argv: list[str] | None = None) -> int:
             scopes=args.scopes,
             minutes=args.minutes,
         )
+    if args.command == "contracts":
+        from app.devtools import contracts
+
+        return contracts.run(check=args.check)
     if args.command == "openapi":
         from app.devtools import openapi
 

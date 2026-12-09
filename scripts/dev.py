@@ -627,6 +627,11 @@ def cmd_seed(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_contracts(args: argparse.Namespace) -> int:
+    """Source data contracts -> docs/contracts/contracts.schema.json (JSON Schema)."""
+    return devtools("contracts", *(["--check"] if args.check else []))
+
+
 def cmd_gen_client(args: argparse.Namespace) -> int:
     """OpenAPI spec from FastAPI -> typed client in apps/web/src/client (never hand-edited)."""
     code = devtools("openapi")
@@ -744,6 +749,12 @@ def verify_steps(ci: bool) -> list[tuple[str, list[str], Path, dict[str, str] | 
             ("tsc", [npm_exe, "run", "typecheck"], WEB, None),
             ("vitest", [npm_exe, "run", "test"], WEB, None),
             (
+                "data contracts are current",
+                [*run, "python", str(ROOT / "scripts" / "dev.py"), "contracts", "--check"],
+                ROOT,
+                None,
+            ),
+            (
                 "generated client is current",
                 [*run, "python", str(ROOT / "scripts" / "dev.py"), "gen-client", "--check"],
                 ROOT,
@@ -830,6 +841,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=1)
     p.add_argument("--currency", default="INR", help="ISO 4217 code for synthetic products")
     p.set_defaults(func=cmd_seed)
+
+    p = sub.add_parser("contracts", help="write the source data contracts as JSON Schema")
+    p.add_argument("--check", action="store_true", help="fail if the committed schemas differ")
+    p.set_defaults(func=cmd_contracts)
 
     p = sub.add_parser("gen-client", help="regenerate the OpenAPI spec and the web client")
     p.add_argument("--check", action="store_true", help="fail if the committed client differs")
