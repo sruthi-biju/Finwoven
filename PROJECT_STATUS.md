@@ -1,12 +1,29 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 4 (Customer 360, graph explorer, actions, tools, assistant) IN PROGRESS on branch
-claude/project-thread-lm6ot4 (no PR yet). Phase 3 merged 2026-12-09 (PR 6), Phase 2 merged
-(PR 4), Phase 1 merged (PR 3), Phase 0 merged (PR 1). Not production-ready.
+Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A (investor profile and readiness
+gates) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next; owner gave the go
+2026-12-09. 5B-5E not started (one PR and owner approval per sub-phase). Phase 4 merged 2026-12-09 (PR 7,
+merge b684546; CI green on ubuntu, windows-2025 and windows-user). Phase 3 merged (PR 6),
+Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1). Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 4 slices (plan: docs/plans/phase4-plan.md) - resume point
+## Phase 5A slices (plan: docs/plans/phase5-plan.md) - behind FINWOVEN_FEATURE_WEALTH
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0013: wealth consent, investor facts, goals, questionnaire versions and responses (bitemporal), suitability policy (four eyes) and results, idempotency keys, simulator ground truth | implemented, tested locally |
+| S2 | `app/suitability`: deterministic gates per product family (consent, legal eligibility, verified and fresh finances, reserve, debt service, stress, willingness vs capacity, knowledge, liquidity, horizons from goal dates); abstains when inputs are missing | implemented, 31 unit tests |
+| S3 | Wealth API: profile (as-of), consent, facts, goals, questionnaire writes (idempotent, audited, new versions only), readiness evaluate + history, questionnaire, policies; 404 when the flag is off; machine clients 403 | implemented, 10 integration tests; contract fuzz runs with wealth on (locally without Neo4j) |
+| S4 | Simulator fact-finds from each customer's own core data, injected defects, ground truth | implemented, tested (every defect makes readiness abstain with its reason) |
+| S5 | Wealth tab in Customer 360 (only when the flag is on) | implemented; e2e + axe pass locally with the flag on |
+| S6 | Full suite with the flag off (364 passed, 20 skipped for no local Neo4j), demographic invariance test, docs, ADR-048..051 proposed | done locally; CI next |
+
+Owner decision 2026-12-09: questionnaire and thresholds are illustrative and labelled (P1/P2).
+Device upgrade: `python scripts/dev.py migrate` (0013), `python scripts/dev.py seed-users`,
+set `FINWOVEN_FEATURE_WEALTH=true` in .env to try it, then `python -m finwoven_sim wealth`
+(runbook section 11). With the flag off nothing changes for core.
+
+## Phase 4 slices (plan: docs/plans/phase4-plan.md) - MERGED (PR 7)
 | Slice | What | State |
 |---|---|---|
 | S1 | Customer scope (migration 0010): RM = assigned customers, manager = branch, compliance = all with stated purpose (audited), admin none | implemented, tested locally |
@@ -18,10 +35,11 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 | S9b | Assistant gap log (owner request 2026-12-09, migration 0012): redacted unanswerable questions, `GET /api/v1/assistant/gaps` grouped for admin/compliance, worker retention purge (180 days default) | implemented, tested locally (Assistant gaps page for admin and compliance) |
 | S10 | Team summary `GET /api/v1/actions/team`; Team, Identity review, Rule sets pages; pipeline health card | implemented, tested locally |
 | S11 | Scope matrix security test over every customer surface; audited CSV export (plan choice C4) | implemented, tested locally |
-| S12 | Runbook section 10, ADR-042..047 proposed, PR, CI | docs done; PR and CI next |
+| S12 | Runbook section 10, ADR-042..047 proposed, PR 7, CI | done; CI green, merged 2026-12-09 |
 
-Next steps when resuming: (1) open the Phase 4 PR if not open yet and get CI green (ubuntu,
-windows-2025, windows-user); (2) ask the owner before merging; (3) owner decides ADR-042..047. D18 (LLM provider, model, budget)
+Phase 4 follow-ups: the owner decides ADR-042..047 (proposed); D18 (LLM provider) open.
+"Tested locally" rows above were also verified by CI on PR 7 (with Neo4j, including the API
+contract fuzz tests, which found and fixed undocumented 400/422 responses before the merge). D18 (LLM provider, model, budget)
 stays open: nothing is enabled. Device upgrade for this phase: `python scripts/dev.py migrate`
 (0010-0012) then restart.
 
@@ -209,6 +227,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
+- Phase 5A: review and merge the 5A PR; decide ADR-048..051 (proposed). 5B starts only after.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
@@ -218,6 +237,11 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   FX rate source, optional dataset derivation (runbook section 7).
 
 ## Known gaps and risks
+- Wealth 5A: questionnaire and thresholds are illustrative (owner decision); readiness is a
+  discussion gate, not advice. Simulated fact-finds mark expenses and surplus as declared, so
+  simulated customers stay "review required" until an RM verifies them. Holdings outside the
+  bank are unknown unless declared. Wealth e2e runs only when the flag is on (CI runs core with
+  it off).
 - Insights are API-only; no screens until Phase 4. Owner feedback 2026-12-09: the current UI
   looks poor (one long unpaged customer list, overlapping graph labels). Phase 4 must add
   search, filters, paging, a proper graph layout and a polished design.
@@ -249,11 +273,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Phase 4: Customer 360, graph explorer, insights and evidence screens, action workflow, with the
-owner's UI feedback (paging, search, filters, readable graph). Only after the owner's go-ahead.
+Phase 5B (sectors, research, aggregate sentiment) after the owner approves and merges the 5A PR.
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 3 PR to main).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5A PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)

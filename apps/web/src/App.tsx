@@ -10,6 +10,7 @@ import { CustomerInsightsTab } from "./pages/CustomerInsightsTab"
 import { CustomerOverviewTab } from "./pages/CustomerOverviewTab"
 import { CustomerPage } from "./pages/CustomerPage"
 import { CustomersListPage } from "./pages/CustomersListPage"
+import { CustomerWealthTab } from "./pages/CustomerWealthTab"
 import { GapsPage } from "./pages/GapsPage"
 import { HealthPage } from "./pages/HealthPage"
 import { IdentityPage } from "./pages/IdentityPage"
@@ -64,6 +65,7 @@ const router = createBrowserRouter([
                   { path: "insights", element: <CustomerInsightsTab /> },
                   { path: "graph", element: <CustomerGraphTab /> },
                   { path: "ask", element: <CustomerAskTab /> },
+                  { path: "wealth", element: <CustomerWealthTab /> },
                 ],
               },
               { path: "/team", element: <TeamPage /> },

@@ -626,6 +626,11 @@ def cmd_seed(args: argparse.Namespace) -> int:
     )
     if code != 0:
         return code
+    if (env_value("FINWOVEN_FEATURE_WEALTH", "false") or "").lower() in {"1", "true", "yes"}:
+        # Synthetic wealth fact-finds (Phase 5A), only when the wealth feature is on.
+        code = uv_run(["python", "-m", "finwoven_sim", "wealth", "--seed", str(args.seed)])
+        if code != 0:
+            return code
     # Link the demo RM and manager to the loaded RMs (customer scope); passwords unchanged.
     return devtools("seed-users")
 

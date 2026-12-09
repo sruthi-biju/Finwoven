@@ -17,6 +17,8 @@ from psycopg.types.json import Jsonb
 from app.auth.passwords import hash_password
 from app.core.settings import REPO_ROOT, get_settings
 from app.intelligence import rules
+from app.suitability import policy as suitability_policy
+from app.suitability.questionnaire import definition_v1
 
 DEMO_INSTITUTION_CODE = "demo-bank"
 DEMO_INSTITUTION_NAME = "Demo Bank (synthetic)"
@@ -84,6 +86,30 @@ def ensure_default_rule_sets(conn: psycopg.Connection, institution_id: uuid.UUID
         )
 
 
+def ensure_default_wealth(conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
+    """Wealth 5A seed: questionnaire v1 (status illustrative: not validated) and suitability
+    policy v1 (approval_basis seed_illustrative: uncalibrated, nobody approved it). Each is
+    skipped when any version exists, so later versions are never touched."""
+    conn.execute(
+        "INSERT INTO questionnaire_version (institution_id, version, status, definition)"
+        " SELECT %s, 1, 'illustrative', %s"
+        " WHERE NOT EXISTS (SELECT 1 FROM questionnaire_version WHERE institution_id = %s)",
+        (institution_id, Jsonb(definition_v1()), institution_id),
+    )
+    conn.execute(
+        "INSERT INTO suitability_policy (institution_id, version, thresholds, label, status,"
+        " approval_basis, approved_at)"
+        " SELECT %s, 1, %s, %s, 'approved', 'seed_illustrative', now()"
+        " WHERE NOT EXISTS (SELECT 1 FROM suitability_policy WHERE institution_id = %s)",
+        (
+            institution_id,
+            Jsonb(suitability_policy.seed_thresholds()),
+            suitability_policy.SEED_LABEL,
+            institution_id,
+        ),
+    )
+
+
 def run(
     *,
     database: str | None = None,
@@ -95,6 +121,7 @@ def run(
     with psycopg.connect(settings.pg_conninfo("migrator", database=database)) as conn:
         institution_id = ensure_demo_institution(conn)
         ensure_default_rule_sets(conn, institution_id)
+        ensure_default_wealth(conn, institution_id)
         for role in ROLES:
             username = f"{role}.demo"
             existing = conn.execute(

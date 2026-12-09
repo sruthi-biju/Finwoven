@@ -2,6 +2,7 @@
 
 python -m finwoven_sim lifecycle --seed 42 --scale standard
 python -m finwoven_sim lifecycle --seed 42 --scale tiny      (quick check: 24 customers)
+python -m finwoven_sim wealth --seed 42      (synthetic wealth fact-finds, after lifecycle)
 python -m finwoven_sim derive --uci FILE --ibm-aml FILE
 """
 
@@ -44,6 +45,26 @@ def lifecycle(argv: list[str]) -> int:
     return ingest_run()
 
 
+def wealth(argv: list[str]) -> int:
+    from finwoven_sim.store import DataModeGuardError
+    from finwoven_sim.wealth import fact_finds
+
+    parser = argparse.ArgumentParser(prog="finwoven_sim wealth")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args(argv)
+    try:
+        result = fact_finds(get_settings(), DEMO_INSTITUTION_ID, seed=args.seed)
+    except DataModeGuardError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    if not result.created:
+        print("wealth fact-finds already simulated (nothing new)")
+        return 0
+    defects = ", ".join(f"{k} {v}" for k, v in sorted(result.defects.items())) or "none"
+    print(f"simulated {result.profiles} wealth fact-finds; injected defects: {defects}")
+    return 0
+
+
 def ingest_run() -> int:
     from app.devtools.ingest import run
 
@@ -55,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] == "lifecycle":
         return lifecycle(args[1:])
+    if args and args[0] == "wealth":
+        return wealth(args[1:])
     if args and args[0] == "derive":
         from finwoven_sim.derive import main as derive_main
 

@@ -32,6 +32,9 @@ class UserView(BaseModel):
     display_name: str
     role: Literal["rm", "manager", "compliance", "admin"]
     permissions: list[str]
+    features: list[Literal["wealth"]] = Field(
+        default_factory=list, description="Optional modules switched on for this deployment"
+    )
 
 
 class SessionView(BaseModel):
@@ -51,13 +54,14 @@ def limiter(request: Request) -> SlidingWindowLimiter:
     return lim
 
 
-def _user_view(p: Principal) -> UserView:
+def _user_view(p: Principal, settings: Settings) -> UserView:
     return UserView(
         user_id=p.subject,
         username=p.username or "",
         display_name=p.display_name or "",
         role=p.role,
         permissions=sorted(p.permissions),
+        features=["wealth"] if settings.feature_wealth else [],
     )
 
 
@@ -139,7 +143,7 @@ async def login(  # noqa: PLR0917 - FastAPI injects these by name
         samesite="strict",
     )
     return SessionView(
-        user=_user_view(session.principal), csrf_token=csrf_token(settings, session.token)
+        user=_user_view(session.principal, settings), csrf_token=csrf_token(settings, session.token)
     )
 
 
@@ -178,5 +182,6 @@ async def me(request: Request, principal: CurrentPrincipal, settings: SettingsDe
     if principal.kind != "user":
         raise Problem(403, "Only browser sessions have a user profile.")
     return SessionView(
-        user=_user_view(principal), csrf_token=csrf_token(settings, request.state.session_token)
+        user=_user_view(principal, settings),
+        csrf_token=csrf_token(settings, request.state.session_token),
     )
