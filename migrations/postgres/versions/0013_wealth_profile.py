@@ -13,6 +13,8 @@
 - suitability_policy: versioned thresholds with four-eyes approval by compliance (as rule_set);
   seed v1 is "seed_illustrative" (uncalibrated, approved by nobody).
 - suitability_result: insert-only snapshots of each evaluation with its cutoff and input versions.
+- sim_truth.wealth_truth: the simulator's ground truth for each synthetic fact-find (what it
+  observed in core data and which defects it injected); readable by finwoven_migrator only.
 - wealth_request: idempotency keys of wealth writes (per user), so a retried request returns the
   first answer instead of writing a second version.
 
@@ -211,6 +213,16 @@ def upgrade() -> None:
             created_at      timestamptz NOT NULL DEFAULT now(),
             PRIMARY KEY (institution_id, user_id, idempotency_key)
         );
+
+        CREATE TABLE sim_truth.wealth_truth (
+            institution_id uuid NOT NULL REFERENCES public.institution (institution_id),
+            party_id       uuid NOT NULL,
+            seed           bigint NOT NULL,
+            as_of          date NOT NULL,
+            defects        text[] NOT NULL DEFAULT '{{}}',
+            observed       jsonb NOT NULL,
+            PRIMARY KEY (institution_id, party_id)
+        );
         """
     )
     for table in TABLES:
@@ -240,4 +252,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("DROP TABLE IF EXISTS sim_truth.wealth_truth")
     op.execute("DROP TABLE IF EXISTS " + ", ".join(reversed(TABLES)))

@@ -6,35 +6,20 @@ from __future__ import annotations
 
 import json
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import psycopg
 import pytest
-from httpx import ASGITransport, AsyncClient
+from httpx import AsyncClient
 
-from app.core.settings import Settings
 from app.devtools.seed_users import ensure_default_wealth
 from app.suitability.engine import SEED_POLICY
 
 pytestmark = pytest.mark.integration
 PURPOSE = {"X-Finwoven-Purpose": "audit_review"}
 TODAY = datetime.now(UTC).date()
-
-
-@pytest.fixture
-async def wealth_client(settings: Settings, migrated_db: str) -> AsyncIterator[AsyncClient]:
-    from app.main import create_app
-
-    app = create_app(settings.model_copy(update={"feature_wealth": True}))
-    async with app.router.lifespan_context(app):
-        async with AsyncClient(
-            transport=ASGITransport(app=app),
-            base_url="https://testserver",
-            headers={"origin": "https://testserver"},
-        ) as client:
-            yield client
 
 
 @pytest.fixture
