@@ -28,6 +28,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.middleware import RequestContextMiddleware
 from app.core.problems import install_problem_handlers
 from app.core.settings import Settings, assert_synthetic, get_settings
+from app.education import api as education_api
 from app.graph.driver import GraphReader, create_driver
 from app.market_intelligence import api as research_api
 from app.wealth import api as wealth_api
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(wealth_governance.router)
     app.include_router(research_api.router)
     app.include_router(wealth_matching.router)
+    app.include_router(education_api.router)
     if settings.serve_web:
         mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
     return app
