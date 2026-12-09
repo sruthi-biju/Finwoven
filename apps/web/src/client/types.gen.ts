@@ -1655,6 +1655,60 @@ export type SnapshotInfo = {
 };
 
 /**
+ * ToolInfo
+ */
+export type ToolInfo = {
+    /**
+     * Args Schema
+     */
+    args_schema: {
+        [key: string]: unknown;
+    };
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * ToolResult
+ */
+export type ToolResult = {
+    /**
+     * Customer Id
+     */
+    customer_id: string | null;
+    /**
+     * Cutoff
+     *
+     * Knowledge cutoff the data reflects
+     */
+    cutoff: string | null;
+    /**
+     * Data
+     */
+    data: {
+        [key: string]: unknown;
+    };
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
+    /**
+     * Tool
+     */
+    tool: string;
+};
+
+/**
  * UserView
  */
 export type UserView = {
@@ -3994,3 +4048,219 @@ export type ApproveRuleSetResponses = {
 };
 
 export type ApproveRuleSetResponse = ApproveRuleSetResponses[keyof ApproveRuleSetResponses];
+
+export type ListToolsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools';
+};
+
+export type ListToolsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListToolsError = ListToolsErrors[keyof ListToolsErrors];
+
+export type ListToolsResponses = {
+    /**
+     * Response Listtools
+     *
+     * Successful Response
+     */
+    200: Array<ToolInfo>;
+};
+
+export type ListToolsResponse = ListToolsResponses[keyof ListToolsResponses];
+
+export type CallToolData = {
+    /**
+     * Args
+     *
+     * Arguments for the tool, as listTools shows
+     */
+    body: {
+        [key: string]: unknown;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Name
+         */
+        name: 'get_customer_360' | 'get_graph_snapshot' | 'compare_snapshots' | 'get_transactions_summary' | 'get_risk_indicators' | 'get_opportunities' | 'get_needs' | 'get_next_actions' | 'get_evidence' | 'search_authorized_notes' | 'propose_followup';
+    };
+    query?: never;
+    url: '/api/v1/tools/{name}';
+};
+
+export type CallToolErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CallToolError = CallToolErrors[keyof CallToolErrors];
+
+export type CallToolResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type CallToolResponse = CallToolResponses[keyof CallToolResponses];

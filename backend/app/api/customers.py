@@ -357,7 +357,7 @@ _FRESHNESS_SQL = """
 """
 
 
-async def _freshness(conn: Any, party_id: str) -> GraphFreshness:
+async def graph_freshness(conn: Any, party_id: str) -> GraphFreshness:
     row = (await conn.execute(text(_FRESHNESS_SQL), {"party_id": party_id})).one()
     status: Literal["current", "pending", "quarantined"] = "current"
     # A quarantined change matters until a later change for the customer is applied.
@@ -375,15 +375,15 @@ async def _freshness(conn: Any, party_id: str) -> GraphFreshness:
     )
 
 
-async def _read_graph(
-    request: Request,
+async def read_graph(
+    graph_reader: Any,
     principal: Principal,
     customer_id: str,
     point: AsOf,
     freshness: GraphFreshness,
 ) -> CustomerGraph:
     """One snapshot of the customer's neighbourhood from the read-only graph session."""
-    rows = await request.app.state.graph_reader.run(
+    rows = await graph_reader.run(
         "party.graph",
         institution_id=str(principal.institution_id),
         party_key=customer_id,
@@ -433,7 +433,7 @@ async def _read_graph(
     )
 
 
-def _resolve_point(valid_at: date | None, known_at: datetime | None) -> AsOf:
+def resolve_point(valid_at: date | None, known_at: datetime | None) -> AsOf:
     try:
         return AsOf.resolve(valid_at, known_at, now=datetime.now(UTC))
     except ValueError as exc:
@@ -463,12 +463,14 @@ async def customer_graph(
         # Out of scope or unknown first (404), whatever time is asked; then the time checks.
         scope = await resolve(conn, principal, caller.purpose)
         party_id = await require_party(conn, scope, customer_id)
-        point = _resolve_point(valid_at, known_at)
+        point = resolve_point(valid_at, known_at)
         await audit_access(
             conn, scope, customer_id=customer_id, view="graph", historical=known_at is not None
         )
-        freshness = await _freshness(conn, party_id)
-    return await _read_graph(request, principal, customer_id, point, freshness)
+        freshness = await graph_freshness(conn, party_id)
+    return await read_graph(
+        request.app.state.graph_reader, principal, customer_id, point, freshness
+    )
 
 
 def _diff_fields(before: BaseModel, after: BaseModel) -> dict[str, list[Any]]:
@@ -496,12 +498,18 @@ async def compare_customer_graph(
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         scope = await resolve(conn, principal, caller.purpose)
         party_id = await require_party(conn, scope, customer_id)
-        before_point = _resolve_point(body.before.valid_at, body.before.known_at)
-        after_point = _resolve_point(body.after.valid_at, body.after.known_at)
+        before_point = resolve_point(body.before.valid_at, body.before.known_at)
+        after_point = resolve_point(body.after.valid_at, body.after.known_at)
         await audit_access(conn, scope, customer_id=customer_id, view="graph", historical=True)
-        freshness = await _freshness(conn, party_id)
-    before = await _read_graph(request, principal, customer_id, before_point, freshness)
-    after = await _read_graph(request, principal, customer_id, after_point, freshness)
+        freshness = await graph_freshness(conn, party_id)
+    reader = request.app.state.graph_reader
+    before = await read_graph(reader, principal, customer_id, before_point, freshness)
+    after = await read_graph(reader, principal, customer_id, after_point, freshness)
+    return diff_graphs(before, after)
+
+
+def diff_graphs(before: CustomerGraph, after: CustomerGraph) -> GraphDiff:
+    """Nodes and relationships added, removed or changed between two snapshots (by id)."""
     bn, an = {n.id: n for n in before.nodes}, {n.id: n for n in after.nodes}
     be, ae = {e.id: e for e in before.edges}, {e.id: e for e in after.edges}
     return GraphDiff(

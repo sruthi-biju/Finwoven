@@ -455,6 +455,8 @@ async def stream_actions(
     Scope is resolved again on every poll, so a reassignment takes effect at once; the stream
     ends after `max_seconds` and the browser reconnects with its session checked again."""
     principal = caller.principal
+    if principal.kind != "user":
+        raise Problem(403, "The live stream is for signed-in users; machine clients poll the list.")
     stated = caller.purpose or (purpose if purpose in COMPLIANCE_PURPOSES else None)
     engine = request.app.state.pg_engine
     async with tenant_transaction(engine, principal.institution_id) as conn:

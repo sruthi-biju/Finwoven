@@ -155,6 +155,22 @@ async def test_graph_freshness_and_compare(
         assert diff["before"]["known_at"].startswith("2026-06-20")
         assert all(name == "party.graph" for name, _ in fake.calls)
 
+        # The same reads as typed tools: evidence ids name the source records.
+        r = await app_client.post(
+            "/api/v1/tools/get_graph_snapshot",
+            json={"customer_id": key, "known_at": "2026-07-20T00:00:00Z"},
+            headers={"x-csrf-token": csrf},
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["evidence_ids"] == sorted(["account:SB1", "loan:LN1", f"party:{key}"])
+        r = await app_client.post(
+            "/api/v1/tools/compare_snapshots",
+            json={"customer_id": key, "before": {"known_at": "2026-06-20T00:00:00Z"}},
+            headers={"x-csrf-token": csrf},
+        )
+        assert r.status_code == 200, r.text
+        assert [n["id"] for n in r.json()["data"]["added_nodes"]] == ["loan:LN1"]
+
         # Without CSRF the unsafe method is refused.
         r = await app_client.post(f"{url}/compare", json={"before": {}})
         assert r.status_code == 403

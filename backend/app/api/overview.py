@@ -26,7 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.api.customers import CustomerId
-from app.auth.scope import ScopedReader, audit_access, require_party, resolve
+from app.auth.scope import CustomerScope, ScopedReader, audit_access, require_party, resolve
 from app.core.db import current_version, tenant_transaction
 from app.core.problems import problem_responses
 
@@ -273,18 +273,26 @@ async def customer_overview(
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         scope = await resolve(conn, principal, caller.purpose)
-        party = await require_party(conn, scope, customer_id)
-        await audit_access(conn, scope, customer_id=customer_id, view="overview")
-        today, known = (await conn.execute(text("SELECT current_date, clock_timestamp()"))).one()
-        prof = (await conn.execute(text(_PROFILE), {"party": party})).one()
-        ids = (await conn.execute(text(_IDS), {"party": party})).scalar_one()
-        accounts = await _rows(conn, _ACCOUNTS, ids=ids)
-        loans = await _rows(conn, _LOANS, ids=ids)
-        cards = await _rows(conn, _CARDS, ids=ids)
-        wealth = await _rows(conn, _WEALTH, ids=ids)
-        insurance = await _rows(conn, _INSURANCE, ids=ids)
-        last_interaction = (await conn.execute(text(_LAST_INTERACTION), {"ids": ids})).scalar()
-        last_complaint = (await conn.execute(text(_LAST_COMPLAINT), {"ids": ids})).scalar()
+        return await load_overview(conn, scope, customer_id)
+
+
+async def load_overview(
+    conn: AsyncConnection, scope: CustomerScope, customer_id: str, *, view: str = "overview"
+) -> Overview:
+    """The Customer 360 for one customer in scope (404 otherwise), audited as `view`. Shared by
+    the page and the typed tools, so both apply the same scope and the same calculations."""
+    party = await require_party(conn, scope, customer_id)
+    await audit_access(conn, scope, customer_id=customer_id, view=view)
+    today, known = (await conn.execute(text("SELECT current_date, clock_timestamp()"))).one()
+    prof = (await conn.execute(text(_PROFILE), {"party": party})).one()
+    ids = (await conn.execute(text(_IDS), {"party": party})).scalar_one()
+    accounts = await _rows(conn, _ACCOUNTS, ids=ids)
+    loans = await _rows(conn, _LOANS, ids=ids)
+    cards = await _rows(conn, _CARDS, ids=ids)
+    wealth = await _rows(conn, _WEALTH, ids=ids)
+    insurance = await _rows(conn, _INSURANCE, ids=ids)
+    last_interaction = (await conn.execute(text(_LAST_INTERACTION), {"ids": ids})).scalar()
+    last_complaint = (await conn.execute(text(_LAST_COMPLAINT), {"ids": ids})).scalar()
     return _build(
         prof,
         today,

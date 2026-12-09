@@ -18,6 +18,7 @@ from app.api import (
     overview,
     portfolio,
     rules,
+    tools,
 )
 from app.auth.rate_limit import SlidingWindowLimiter
 from app.core.db import create_engine_for
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(portfolio.router)
     app.include_router(overview.router)
     app.include_router(actions.router)
+    app.include_router(tools.router)
     if settings.serve_web:
         mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
     return app
