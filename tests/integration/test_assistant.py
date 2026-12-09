@@ -209,3 +209,91 @@ async def test_assistant_answers_from_scoped_evidence(
     ).fetchall()
     assert len(logged) >= 7
     assert not any("ignore" in str(d).lower() or "weather" in str(d).lower() for (d,) in logged)
+
+
+async def test_gap_log_records_redacted_unanswerable_questions(
+    app_client: AsyncClient,
+    computed: uuid.UUID,
+    migrator: psycopg.Connection,
+    make_user: Callable[..., dict[str, object]],
+    rm_of: Callable[[uuid.UUID, str], tuple[str, str]],
+    worker_engine: AsyncEngine,
+    seed_institution: Callable[..., uuid.UUID],
+) -> None:
+    from worker import retention
+
+    inst = computed
+    key, name = migrator.execute(
+        "SELECT p.party_key, p.display_name FROM party p"
+        " JOIN rm_assignment a ON a.party_id = p.party_id AND a.system_to IS NULL"
+        "   AND a.valid_to IS NULL"
+        " WHERE p.institution_id = %s AND p.party_kind = 'person' ORDER BY p.party_key LIMIT 1",
+        (inst,),
+    ).fetchone()  # type: ignore[misc]
+    rm_key, _ = rm_of(inst, key)
+    rm = make_user(inst, "rm", rm_key=rm_key)
+    csrf = await _login(app_client, rm)
+    h = {"x-csrf-token": csrf}
+
+    async def ask(question: str) -> dict[str, Any]:
+        r = await app_client.post(
+            "/api/v1/assistant/query", json={"customer_id": key, "question": question}, headers=h
+        )
+        assert r.status_code == 200, r.text
+        return dict(r.json())
+
+    asked = f"what is the mortgage rate history of {name.lower()} {key} on 12/03/2026?"
+    out = await ask(asked)
+    assert out["abstained"] is True
+    await ask("What is the mortgage rate history of CIF9999999 on 1 May?")
+    # Answerable questions and policy declines are not gaps.
+    await ask("Summarise this customer")
+    await ask("Will this customer leave?")
+
+    rows = migrator.execute(
+        "SELECT question, question_key, role, user_id, redactions FROM assistant_gap"
+        " WHERE institution_id = %s ORDER BY gap_id",
+        (inst,),
+    ).fetchall()
+    assert len(rows) == 2
+    stored = " ".join(r[0] for r in rows).lower()
+    assert key.lower() not in stored and "9999999" not in stored and "2026" not in stored
+    for part in name.lower().split():
+        assert part not in stored.split(), (part, stored)
+    assert rows[0][2] == "rm" and str(rows[0][3]) == str(rm["user_id"]) and rows[0][4] >= 3
+    audit = migrator.execute(
+        "SELECT details FROM audit_event WHERE institution_id = %s AND action = 'assistant.query'"
+        " ORDER BY audit_id",
+        (inst,),
+    ).fetchall()
+    assert [a[0]["gap_logged"] for a in audit[-4:]] == [True, True, False, False]
+
+    # Relationship managers cannot read the log; compliance and admin can, without customer data.
+    assert (await app_client.get("/api/v1/assistant/gaps")).status_code == 403
+    for role in ("compliance", "admin"):
+        await _login(app_client, make_user(inst, role))
+        r = await app_client.get("/api/v1/assistant/gaps")
+        assert r.status_code == 200, r.text
+        report = r.json()
+        assert report["total"] == 2
+        assert [g["asked"] for g in report["groups"]] == [1, 1] or report["groups"][0]["asked"] == 2
+        assert all(g["roles"] == ["rm"] and g["people"] == 1 for g in report["groups"])
+        assert key not in r.text
+    # Another tenant sees none of it.
+    other = seed_institution("assistant-other", seed=8)
+    await _login(app_client, make_user(other, "admin"))
+    assert (await app_client.get("/api/v1/assistant/gaps")).json()["total"] == 0
+
+    # Retention: the worker removes records past the retention period.
+    migrator.execute(
+        "UPDATE assistant_gap SET occurred_at = now() - interval '200 days'"
+        " WHERE institution_id = %s AND gap_id = (SELECT min(gap_id) FROM assistant_gap"
+        " WHERE institution_id = %s)",
+        (inst, inst),
+    )
+    removed = await retention.purge_assistant_gaps(worker_engine, 180)
+    assert removed >= 1
+    left = migrator.execute(
+        "SELECT count(*) FROM assistant_gap WHERE institution_id = %s", (inst,)
+    ).fetchone()
+    assert left is not None and left[0] == 1

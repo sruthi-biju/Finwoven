@@ -863,6 +863,68 @@ export type Freshness = {
 };
 
 /**
+ * GapGroup
+ */
+export type GapGroup = {
+    /**
+     * Asked
+     */
+    asked: number;
+    /**
+     * First Asked
+     */
+    first_asked: string;
+    /**
+     * Last Asked
+     */
+    last_asked: string;
+    /**
+     * Nearest Tools
+     *
+     * Approved tools sharing the most words
+     */
+    nearest_tools: Array<string>;
+    /**
+     * People
+     *
+     * Distinct people who asked it
+     */
+    people: number;
+    /**
+     * Question
+     *
+     * Most recent wording, with personal details removed
+     */
+    question: string;
+    /**
+     * Roles
+     */
+    roles: Array<string>;
+};
+
+/**
+ * GapReport
+ */
+export type GapReport = {
+    /**
+     * Groups
+     */
+    groups: Array<GapGroup>;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
  * GraphChange
  */
 export type GraphChange = {
@@ -2744,6 +2806,78 @@ export type GetPipelineHealthResponses = {
 };
 
 export type GetPipelineHealthResponse = GetPipelineHealthResponses[keyof GetPipelineHealthResponses];
+
+export type ListAssistantGapsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window Days
+         */
+        window_days?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/assistant/gaps';
+};
+
+export type ListAssistantGapsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListAssistantGapsError = ListAssistantGapsErrors[keyof ListAssistantGapsErrors];
+
+export type ListAssistantGapsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GapReport;
+};
+
+export type ListAssistantGapsResponse = ListAssistantGapsResponses[keyof ListAssistantGapsResponses];
 
 export type AskAssistantData = {
     body: Question;

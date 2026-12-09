@@ -113,6 +113,15 @@ SUPPORTED = (
     "and their eligibility, needs, next best actions, monthly cash flow, or search the notes "
     "(for example: notes about fees)."
 )
+UNSUPPORTED = "I can only answer questions about this customer's records. " + SUPPORTED
+
+
+def is_unsupported(question: str) -> bool:
+    """No approved tool fits the question (not a policy decline): a gap worth logging."""
+    _intents, tools, declined = route(question)
+    return not tools and declined == UNSUPPORTED
+
+
 STOPWORDS = frozenset(
     {
         "a",
@@ -230,7 +239,7 @@ def route(question: str) -> tuple[list[Intent], list[str], str | None]:
                 if t not in tools:
                     tools.append(t)
     if not tools:
-        return [], [], "I can only answer questions about this customer's records. " + SUPPORTED
+        return [], [], UNSUPPORTED
     return intents, tools[:MAX_TOOL_CALLS], None
 
 

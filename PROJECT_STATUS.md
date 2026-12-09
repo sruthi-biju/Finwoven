@@ -1,10 +1,33 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 3 (core intelligence) implemented on branch claude/project-thread-lm6ot4; Phase 3 PR to
-main open, waiting for the owner's review. Phase 2 merged 2026-12-09 (PR 4), Phase 1 merged
-2026-12-09 (PR 3), Phase 0 merged 2026-12-09 (PR 1). Not production-ready.
+Phase: 4 (Customer 360, graph explorer, actions, tools, assistant) IN PROGRESS on branch
+claude/project-thread-lm6ot4 (no PR yet). Phase 3 merged 2026-12-09 (PR 6), Phase 2 merged
+(PR 4), Phase 1 merged (PR 3), Phase 0 merged (PR 1). Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
+
+## Phase 4 slices (plan: docs/plans/phase4-plan.md) - resume point
+| Slice | What | State |
+|---|---|---|
+| S1 | Customer scope (migration 0010): RM = assigned customers, manager = branch, compliance = all with stated purpose (audited), admin none | implemented, tested locally |
+| S2-S5 | Customer list (search, filters, paging), portfolio, Customer 360 with per-currency totals, web redesign, insights tab | implemented, tested locally |
+| S6 | Graph explorer: point in time, compare, lenses, legend, inspector, table equivalent, freshness | implemented, tested locally (graph e2e needs Neo4j: CI only) |
+| S7 | Action queue (migration 0011): idempotent proposals, four-eyes sales approval, outcomes, feedback, SSE + polling | implemented, tested locally |
+| S8 | Typed tools `/api/v1/tools` with bounds, rate limit, audit | implemented, tested locally |
+| S9 | Assistant `POST /api/v1/assistant/query`: deterministic routing, citations, abstention; LLM adapter disabled (D18 open) | implemented, tested locally |
+| S9b | Assistant gap log (owner request 2026-12-09, migration 0012): redacted unanswerable questions, `GET /api/v1/assistant/gaps` grouped for admin/compliance, worker retention purge (180 days default) | backend implemented and tested locally; web page NOT built yet |
+| S10 | Team summary `GET /api/v1/actions/team`; Team, Identity review, Rule sets pages; pipeline health card | implemented, tested locally |
+| S11 | Scope matrix security test over every customer surface; audited CSV export (plan choice C4) | implemented, tested locally |
+| S12 | Runbook section 10, DECISIONS ADRs (proposed), PR, CI | not started |
+
+Next steps when resuming: (1) web page for the gap log (nav "Assistant gaps", admin and
+compliance) plus e2e/axe; (2) full pytest + web checks; (3) S12 docs, ADRs as proposed, open the
+Phase 4 PR and get CI green; (4) ask the owner before merging. D18 (LLM provider, model, budget)
+stays open: nothing is enabled. Device upgrade for this phase: `python scripts/dev.py migrate`
+(0010-0012) then restart.
+
+Finding to report with the PR: the simulator posts mandatory debits even when they overdraw
+(lifecycle.py post_ledgers), so a few dev savings accounts end negative; not changed yet.
 
 ## Phase 3 slices (plan: docs/plans/phase3-plan.md)
 | Slice | What | State |
