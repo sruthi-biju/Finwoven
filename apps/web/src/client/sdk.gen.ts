@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
+import type { DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Pipeline Health
+ */
+export const getPipelineHealth = <ThrowOnError extends boolean = false>(options?: Options<GetPipelineHealthData, ThrowOnError>): RequestResult<GetPipelineHealthResponses, GetPipelineHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetPipelineHealthResponses, GetPipelineHealthErrors, ThrowOnError>({ url: '/api/v1/admin/pipeline-health', ...options });
 
 /**
  * Login

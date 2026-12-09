@@ -315,6 +315,71 @@ export type PartyRef = {
 };
 
 /**
+ * PipelineHealth
+ */
+export type PipelineHealth = {
+    /**
+     * Identity Cases Waiting
+     *
+     * Open, or approved and not yet applied
+     */
+    identity_cases_waiting: number;
+    /**
+     * Last Applied At
+     */
+    last_applied_at: string | null;
+    /**
+     * Oldest Pending Seconds
+     */
+    oldest_pending_seconds: number | null;
+    /**
+     * Pending Events
+     */
+    pending_events: number;
+    projection_lag: ProjectionLag;
+    /**
+     * Quarantined Events
+     */
+    quarantined_events: number;
+    /**
+     * Status
+     */
+    status: 'ok' | 'lagging' | 'stalled';
+    /**
+     * Worker Alive
+     */
+    worker_alive: boolean;
+    /**
+     * Worker Heartbeat At
+     */
+    worker_heartbeat_at: string | null;
+};
+
+/**
+ * ProjectionLag
+ */
+export type ProjectionLag = {
+    /**
+     * Max Seconds
+     */
+    max_seconds: number | null;
+    /**
+     * P50 Seconds
+     */
+    p50_seconds: number | null;
+    /**
+     * P95 Seconds
+     */
+    p95_seconds: number | null;
+    /**
+     * Window Events
+     *
+     * Applied events measured (most recent first)
+     */
+    window_events: number;
+};
+
+/**
  * Ready
  */
 export type Ready = {
@@ -396,6 +461,55 @@ export type ValidationError = {
      */
     type: string;
 };
+
+export type GetPipelineHealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/pipeline-health';
+};
+
+export type GetPipelineHealthErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetPipelineHealthError = GetPipelineHealthErrors[keyof GetPipelineHealthErrors];
+
+export type GetPipelineHealthResponses = {
+    /**
+     * Successful Response
+     */
+    200: PipelineHealth;
+};
+
+export type GetPipelineHealthResponse = GetPipelineHealthResponses[keyof GetPipelineHealthResponses];
 
 export type LoginData = {
     body: LoginRequest;
