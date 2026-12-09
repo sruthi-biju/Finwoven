@@ -24,10 +24,11 @@ Everything runs natively on your device. There is no Docker, Compose, WSL requir
 
 ## Quick start (Windows, PowerShell)
 
-Commands are listed in the order you run them. Steps 1–3 once per device. See `docs/runbooks/local-setup.md` for detail.
+Use PowerShell (not Command Prompt) and keep the repository outside OneDrive. Commands are listed in the order you run them. Steps 1–3 once per device. See `docs/runbooks/local-setup.md` for detail.
 
 ```powershell
-# 0. Get the code (needs Git: winget install --exact --id Git.Git)
+# 0. Get the code outside OneDrive (needs Git: winget install --exact --id Git.Git)
+New-Item -ItemType Directory -Force C:\dev | Out-Null; cd C:\dev
 git clone https://github.com/sruthi-biju/Finwoven.git
 cd Finwoven
 
@@ -35,9 +36,9 @@ cd Finwoven
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 # 2. Install tools and services (run PowerShell as Administrator, once per device)
-.\scripts\windows\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\install.ps1
 
-# 3. In a normal PowerShell window, from the repo folder
+# 3. In a new, normal PowerShell window, from the repo folder
 uv sync --locked --project backend
 .\scripts\windows\start-services.ps1
 uv run --project backend python scripts\dev.py doctor --require-services

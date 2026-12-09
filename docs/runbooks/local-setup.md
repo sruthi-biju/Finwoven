@@ -9,13 +9,22 @@ Neo4j Community 2026.10.2) plus two Python processes (API, worker). Ubuntu 24.04
 8 GB RAM (16 recommended), 4 logical cores, 10 GB free disk, x64 Windows. Windows on ARM is not
 supported yet (ADR-027). `dev.py doctor` checks all of this.
 
+## Before you start
+
+- Use **PowerShell**, not Command Prompt. In PowerShell the prompt starts with `PS C:\...`.
+  Running a `.ps1` file from Command Prompt opens it in a text editor instead of running it.
+- Put the repository **outside OneDrive** (and other synced folders such as Dropbox), for
+  example `C:\dev\Finwoven` or `D:\projects\Finwoven`. Setup creates tens of thousands of files
+  (`backend\.venv`, `apps\web\node_modules`) that sync tools lock and slow down.
+
 ## 0. Get the code (once)
 
 You need Git. If `git --version` fails, install it: `winget install --exact --id Git.Git`, then open
 a new PowerShell window.
 
 ```powershell
-cd $HOME
+New-Item -ItemType Directory -Force C:\dev | Out-Null
+cd C:\dev
 git clone https://github.com/sruthi-biju/Finwoven.git
 cd Finwoven
 ```
@@ -28,11 +37,16 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ## 2. Install tools and services (once per device, PowerShell as Administrator)
 
-Right-click PowerShell, choose "Run as administrator", `cd` to the Finwoven folder, then:
+Start menu, type PowerShell, right-click **Windows PowerShell**, choose **Run as administrator**,
+`cd` to the Finwoven folder, then:
 
 ```powershell
-.\scripts\windows\install.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\install.ps1
 ```
+
+Expected, harmless messages: uv's "Failed to hardlink files; falling back to full copy" when
+the repository is on a different drive from your user folder, and "Waiting for service ... to
+start" near the end. Close this window when it prints `Done`.
 
 What it does, in order (each step is skipped if already done, so re-running is safe):
 
@@ -45,7 +59,9 @@ What it does, in order (each step is skipped if already done, so re-running is s
    as service `neo4j` running under a dedicated local account `finwoven-neo4j`, on Java 21.
 7. Both services set to Manual start; your user may start and stop them without admin rights.
 
-## 3. First run (normal PowerShell, in the Finwoven folder)
+## 3. First run (a new, normal PowerShell window, in the Finwoven folder)
+
+Open a new window so it picks up the PATH changes the installer made (uv, Node, Java).
 
 ```powershell
 uv sync --locked --project backend

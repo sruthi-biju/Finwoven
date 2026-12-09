@@ -1,7 +1,7 @@
 # Project status
-Last updated: 2026-12-08
-Phase: 0 (native environment, connectivity, initialization). Implemented on branch
-`claude/project-thread-lm6ot4`; awaiting owner review and approval. Not production-ready.
+Last updated: 2026-12-09 (supersedes the date above).
+Phase: 0 (native environment, connectivity, initialization) merged to main 2026-12-09 (PR 1).
+Phase 1 not started: waits for the owner's explicit go-ahead. Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
@@ -37,7 +37,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   service), doctor 16/16, init/migrate/seed, and `dev.py verify --ci` all passed: pytest 112
   passed, 88% coverage, vitest 16 passed, audits clean. The runner's own Java 21 was used, so
   the Temurin-through-winget step is still unverified.
-- Not yet run: the owner's run on a real Windows device.
+- Owner device run (2026-12-09, Windows x64, repo on D:): install.ps1 completed: uv, Python
+  3.14.10, 94 backend packages, .env, Node 26.14.0, Temurin 21.0.13 through winget (now verified),
+  PostgreSQL 18.7 (EDB), Neo4j 2026.10.2 service on Java 21. Remaining device steps (start,
+  doctor, init, demo, verify) in progress.
 
 ## Bugs found and fixed by the Phase 0 tests
 - Neo4j would not start where another JDK is the default (CI had Java 17): Java 21 pinned (ADR-028).
@@ -57,9 +60,8 @@ CORE-02/LIVE outbox to graph projection with idempotent replay (foundation), syn
 guard. No banking domain model yet (Phase 1).
 
 ## Owner decisions needed
-- Approve Phase 0 and the merge of the PR to main.
-- Approve proposed ADR-022..028 in DECISIONS.md (ADR-024 adds dependencies: sqlalchemy asyncio
-  extra, @types packages, pre-commit hooks).
+- Phase 0 PR merged by the owner 2026-12-09; ADR-022..028 accepted 2026-12-09.
+- Explicit go-ahead to start Phase 1.
 - Run the Windows setup once on one device (docs/runbooks/local-setup.md) and paste the output.
 - Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version) status.
