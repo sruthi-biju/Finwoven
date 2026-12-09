@@ -18,9 +18,7 @@ async def test_unreachable_graph_raises_503_problem() -> None:
     try:
         started = time.monotonic()
         with pytest.raises(Problem) as info:
-            await GraphReader(driver, "neo4j").run(
-                "party.graph", institution_id="x", party_key="y"
-            )
+            await GraphReader(driver, "neo4j").run("party.graph", institution_id="x", party_key="y")
         assert time.monotonic() - started < 10
     finally:
         await driver.close()
