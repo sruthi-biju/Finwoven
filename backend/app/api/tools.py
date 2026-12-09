@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from app.assistant.tools import LIMITER, TOOLS, ToolContext, ToolResult, run_tool
+from app.assistant.tools import LIMITER, TOOLS, Tool, ToolContext, ToolResult, run_tool
 from app.audit.recorder import record
 from app.auth.scope import ScopedReader, resolve
 from app.core.db import tenant_transaction
@@ -78,16 +78,17 @@ async def _body(request: Request) -> dict[str, Any]:
     return body
 
 
-def _register(name: str) -> None:
+def register(target: APIRouter, tools: dict[str, Tool], name: str) -> None:
     """One route per approved tool, so each documents its own argument schema. The handler
-    validates the arguments itself so that refusals are audited too."""
-    tool = TOOLS[name]
+    validates the arguments itself so that refusals are audited too. Optional modules (wealth)
+    register their own registry on their own router."""
+    tool = tools[name]
 
     async def endpoint(request: Request, caller: ScopedReader) -> ToolResult:
-        return await call_tool(name, request, caller, await _body(request))
+        return await call_tool(name, request, caller, await _body(request), tools=tools)
 
     endpoint.__name__ = f"tool_{name}"
-    router.add_api_route(
+    target.add_api_route(
         f"/{name}",
         endpoint,
         methods=["POST"],
@@ -104,7 +105,14 @@ def _register(name: str) -> None:
     )
 
 
-async def call_tool(name: str, request: Request, caller: Any, args: dict[str, Any]) -> ToolResult:
+async def call_tool(
+    name: str,
+    request: Request,
+    caller: Any,
+    args: dict[str, Any],
+    *,
+    tools: dict[str, Tool] | None = None,
+) -> ToolResult:
     principal = caller.principal
     engine = request.app.state.pg_engine
     try:
@@ -112,7 +120,7 @@ async def call_tool(name: str, request: Request, caller: Any, args: dict[str, An
         async with tenant_transaction(engine, principal.institution_id) as conn:
             scope = await resolve(conn, principal, caller.purpose)
             ctx = ToolContext(conn, scope, principal, request.app.state.graph_reader)
-            result = await run_tool(ctx, name, args)
+            result = await run_tool(ctx, name, args, tools)
             await record(
                 conn,
                 institution_id=principal.institution_id,
@@ -176,4 +184,4 @@ async def _record_refusal(
 
 
 for _name in TOOLS:
-    _register(_name)
+    register(router, TOOLS, _name)

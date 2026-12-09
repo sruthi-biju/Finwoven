@@ -339,6 +339,49 @@ Plan choices (owner may flag):
   they only cover the RM's own customers.
 - E4 No causal analysis: no experiments or randomisation in 5D; the dashboard says so.
 
+## 5E in detail (owner standing approval 2026-12-09: build, test and merge without waiting)
+Requirements WEALTH-06, WEALTH-07; handbook §18.7 steps 6-7, §18.9-18.10, §18.12.
+
+Scope:
+- Migration 0018: `wealth_plan` (insert-only rows; a change is a new plan that supersedes the
+  old one), `plan_review` (insert-only adviser decisions with the four checks), `plan_outcome`
+  (insert-only customer outcomes). New role `adviser` with `wealth:review` (separate from the
+  RM's `wealth:write`); adviser reads customers institution-wide with the fixed purpose
+  `adviser_review`, audited like compliance.
+- Plan builder (`app/wealth/plans.py`, pure): from a stored feasible 5C scenario, the latest
+  readiness result and the 5D education state it builds the RM meeting plan: discussion
+  objective, evidence (scenario, readiness result, policy, terms and research versions),
+  questions to ask, fixed disclosures (illustrative, fees, loss, liquidity, not advice, adviser
+  review needed), blocked products with reasons, follow-up only with recorded permission, and a
+  snapshot fingerprint. Staleness = the fingerprint recomputed now differs (profile facts,
+  goals, consent, readiness inputs, allocation or suitability policy, terms, research flags) or
+  the plan is older than 30 days; a stale plan cannot be approved or accepted.
+- API: create from a scenario (RM), list / read with live staleness, submit, adviser review
+  queue, review (approve needs every check true and a different person from the author; stale
+  -> 409), withdraw, outcomes (accepted only for an approved, current plan; declined, no action,
+  cancelled, complaint any time after submit). Nothing is executed, ordered or sent.
+- Typed wealth tools behind the flag, same governance as the core tools (scope, bounded, rate
+  limited, audited, refusals audited): get_investor_profile, get_goal_constraints,
+  get_sector_dossier, compare_instruments, check_suitability, simulate_allocation (computes,
+  stores nothing), get_education_progress, propose_wealth_discussion (returns a draft, writes
+  nothing). Users only; machine clients stay refused (no wealth scope exists).
+- Graph lens: the worker projects Goal (HAS_GOAL) and WealthPlan (HAS_PLAN, ADDRESSES_GOAL,
+  status) for the customer; the graph explorer gets a "Wealth" lens highlighting customer ->
+  goal / interest -> sector and plan.
+- Outcomes on the Awareness page: suitable plan uptake = accepted / approved plans offered,
+  with denominator and window; complaints and cancellations shown; no target.
+- Demographic counterfactual suite (`tests/security/test_wealth_invariance.py`): change gender,
+  education, occupation, name and birth-date hash with identical finances -> identical readiness,
+  comparison, scenario, plan and tool outputs.
+- Web: Plan builder on the Wealth tab (create from a scenario, submit, outcomes, staleness
+  shown), Adviser review queue page, Awareness outcomes.
+
+Plan choices (owner may flag):
+- F1 Adviser role institution-wide with a fixed audited purpose (no branch scoping yet).
+- F2 Plans expire after 30 days even if nothing changed (illustrative).
+- F3 Tools are for signed-in users only; no machine client gets wealth data.
+- F4 "Accepted" records the customer's decision only; no order, trade or contact is created.
+
 ## 5D-5E outline (planned in detail at the start of each)
 - 5C: explicit interest (interested / unsure / not interested) updates the graph, not
   suitability; instrument comparison table with fees, liquidity, look-through exposure; allocation

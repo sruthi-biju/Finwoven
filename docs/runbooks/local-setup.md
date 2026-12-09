@@ -548,6 +548,35 @@ checks, the informed-choice rate (no action counts), the choice mix and how stat
 interest moved. Groups smaller than 5 customers are hidden. Content changes go through
 `/api/v1/wealth/education/content` (draft by one compliance user, approval by another).
 
+## 16. Phase 5E: meeting plans, adviser review, wealth tools and the wealth graph lens
+
+Also behind `FINWOVEN_FEATURE_WEALTH`. A plan is meeting material, not advice; nothing places an
+order, trade or contact. PowerShell:
+
+```powershell
+uv run --project backend python scripts\dev.py migrate          # applies 0018
+uv run --project backend python scripts\dev.py seed-users       # adds adviser.demo (password in var\seed-users.txt)
+uv run --project backend python scripts\dev.py graph-rebuild    # puts existing goals and plans in the graph
+uv run --project backend python scripts\dev.py run
+```
+
+1. As `rm.demo`, open a customer whose readiness allows a scenario (Wealth tab), run a feasible
+   scenario under **Products and scenarios**, then **Meeting plans** > "Build plan". Tick the
+   follow-up box only if the customer agreed to one. The plan shows the split next to "no new
+   investment", questions, disclosures and the products that stay blocked.
+2. "Submit for adviser review". If you change a fact, goal or answer first, the plan shows
+   "Stale" and cannot be submitted: build a new one (the old one is withdrawn).
+3. Sign in as `adviser.demo`: **Plan review** lists submitted plans. Approving needs all four
+   checks; rejecting needs a note. An adviser cannot review a plan they wrote.
+4. Back as `rm.demo`, "Record outcome": accepted (approved, current plans only), declined, no
+   action, cancelled or complaint. **Awareness** now shows plan approval and outcome counts
+   (groups under 5 hidden).
+5. Graph tab > lens **Wealth** highlights goals, plans, sectors of interest, investments and
+   profile facts.
+
+Wealth tools for signed-in users: `GET /api/v1/tools/wealth` lists them;
+`POST /api/v1/tools/wealth/<name>` runs one (read-only, audited).
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and

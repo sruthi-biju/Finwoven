@@ -21,6 +21,7 @@ import {
 import { useCustomerId } from "./CustomerPage"
 import { DiscoverySections } from "./WealthDiscovery"
 import { EducationSection } from "./WealthEducation"
+import { PlansSection } from "./WealthPlans"
 
 const FAMILY_LABEL: Record<string, string> = {
   deposits: "Fixed and recurring deposits",
@@ -636,6 +637,7 @@ export function CustomerWealthTab() {
       </div>
 
       <DiscoverySections customerId={customerId} goals={p.goals} canWrite={canWrite} />
+      <PlansSection customerId={customerId} canWrite={canWrite} />
       <EducationSection customerId={customerId} goals={p.goals} canWrite={canWrite} />
 
       <FormDialog open={dialog === "consent"} title="Wealth fact-find consent" onClose={close}>

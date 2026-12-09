@@ -142,6 +142,7 @@ class WriteOut(BaseModel):
         "knowledge_attempt",
         "choice",
         "education_preference",
+        "plan",
     ]
     version_id: int
     replaced: list[int]
@@ -677,6 +678,7 @@ async def record_goal(
                 "status": body.status,
             },
         )
+        await store.reproject(conn, principal.institution_id, party)
         return WriteOut(kind="goal", goal_key=key, replayed=False, **done)
 
     return await _write(

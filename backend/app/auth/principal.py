@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Final, Literal
 from uuid import UUID
 
-Role = Literal["rm", "manager", "compliance", "admin"]
+Role = Literal["rm", "manager", "compliance", "admin", "adviser"]
 Permission = Literal[
     "customer:read",
     "audit:read",
@@ -25,6 +25,7 @@ Permission = Literal[
     "action:approve",
     "wealth:write",
     "research:review",
+    "wealth:review",
 ]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
@@ -54,6 +55,9 @@ ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
         }
     ),
     "admin": frozenset({"audit:read", "pipeline:read", "rules:read", "rules:write"}),
+    # Advisers (Phase 5E) review RM game plans before any regulated recommendation: suitability,
+    # conflicts, terms and consent. They read customers to do so but never write fact-finds.
+    "adviser": frozenset({"customer:read", "wealth:review"}),
 }
 MACHINE_SCOPES: Final[frozenset[str]] = frozenset({"customer:read", "health:read"})
 

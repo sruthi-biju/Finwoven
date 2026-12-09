@@ -374,3 +374,31 @@ test("sector research hub and compliance research review (when wealth is on)", a
     await expect(dialog).toBeHidden()
   }
 })
+
+test("meeting plans on the wealth tab and the adviser review queue (when wealth is on)", async ({ page }) => {
+  await signIn(page)
+  await page.getByRole("link", { name: "Customers" }).first().click()
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
+  const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
+  await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
+  test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
+  await customers.first().click()
+  await expect(page.getByRole("heading", { name: "Totals by currency" })).toBeVisible()
+  const wealth = page.getByRole("link", { name: "Wealth", exact: true })
+  test.skip((await wealth.count()) === 0, "FINWOVEN_FEATURE_WEALTH is off")
+  await wealth.click()
+  await expect(page.getByRole("heading", { name: "Meeting plans" })).toBeVisible()
+  await page.getByRole("button", { name: "Build plan" }).click()
+  const dialog = page.getByRole("dialog", { name: "Build a meeting plan" })
+  await expect(dialog.getByText(/An adviser must approve it/)).toBeVisible()
+  await expectNoAxeViolations(page)
+  await dialog.getByRole("button", { name: "Cancel" }).click()
+  await expect(dialog).toBeHidden()
+
+  // The adviser lands on the review queue; RMs have no such page.
+  await expect(page.getByRole("link", { name: "Plan review" })).toHaveCount(0)
+  await page.context().clearCookies()
+  await signIn(page, "adviser.demo", /plan review/i)
+  await expect(page.getByText(/You cannot review a plan you wrote/)).toBeVisible()
+  await expectNoAxeViolations(page)
+})

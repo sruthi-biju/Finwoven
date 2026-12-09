@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sun,
   Users,
+  ClipboardCheck,
 } from "lucide-react"
 import type { ComponentType } from "react"
 import { NavLink, Outlet, useNavigate } from "react-router"
@@ -44,11 +45,12 @@ const NAV: NavItem[] = [
   { to: "/research", label: "Sector research", icon: ChartNoAxesCombined, roles: ["rm", "manager", "compliance"], feature: "wealth" },
   { to: "/research-review", label: "Research review", icon: BookOpenCheck, roles: ["compliance"], feature: "wealth" },
   { to: "/awareness", label: "Awareness", icon: GraduationCap, roles: ["rm", "manager", "compliance"], feature: "wealth" },
+  { to: "/plan-review", label: "Plan review", icon: ClipboardCheck, roles: ["adviser"], feature: "wealth" },
   { to: "/team", label: "Team", icon: UsersRound, roles: ["manager"] },
   { to: "/identity", label: "Identity review", icon: ShieldCheck, roles: ["compliance"] },
   { to: "/rules", label: "Rule sets", icon: Scale, roles: ["compliance", "admin"] },
   { to: "/assistant-gaps", label: "Assistant gaps", icon: MessageSquareDashed, roles: ["compliance", "admin"] },
-  { to: "/health", label: "System health", icon: Activity, roles: ["rm", "manager", "compliance", "admin"] },
+  { to: "/health", label: "System health", icon: Activity, roles: ["rm", "manager", "compliance", "admin", "adviser"] },
 ]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>

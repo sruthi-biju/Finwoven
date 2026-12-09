@@ -96,3 +96,22 @@ describe("labels, evidence and lenses", () => {
     expect(graphRows(graph)[0]).toMatchObject({ relation: "Centre" })
   })
 })
+
+describe("wealth lens", () => {
+  it("keeps goals, plans, sectors, investments and profile facts without insights", () => {
+    const graph = {
+      customer_id: "CIF1",
+      nodes: [
+        { id: "customer:CIF1", kind: "customer", label: "A" },
+        { id: "goal:g-1", kind: "goal", label: "University" },
+        { id: "wealth_plan:plan-3", kind: "wealth_plan", label: "plan for g-1", status: "draft" },
+        { id: "sector:ai", kind: "sector", label: "AI" },
+        { id: "account:A1", kind: "account", label: "savings" },
+      ],
+      edges: [],
+    } as unknown as Parameters<typeof lensNodeIds>[3]
+    const ids = lensNodeIds(null, "wealth", "customer:CIF1", graph)
+    expect([...(ids ?? [])].sort()).toEqual(["customer:CIF1", "goal:g-1", "sector:ai", "wealth_plan:plan-3"])
+    expect(lensNodeIds(null, "wealth", "customer:CIF1", null)).toBeNull()
+  })
+})

@@ -21,7 +21,7 @@ _INTERVAL = """h.version_id = i.version_id,
 # Relationship types a party projection owns (rebuilt on every party.changed).
 _PARTY_LINKS = (
     "HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO|HAS_PROFILE_FACT"
-    "|INTERESTED_IN"
+    "|INTERESTED_IN|HAS_GOAL|HAS_PLAN"
 )
 
 _READ: dict[str, str] = {
@@ -51,7 +51,7 @@ _READ: dict[str, str] = {
                    labels: labels(n),
                    node: n {.key, .party_key, .display_name, .kind, .type, .currency,
                             .status, .opened_on, .product_code, .severity, .amount_minor,
-                            .verification_status}
+                            .verification_status, .label, .goal_key}
                } END) AS neighbours
         RETURN p {.party_id, .party_key, .kind, .display_name, .segment, .status,
                   .synthetic} AS party,
@@ -241,6 +241,34 @@ _WRITE: dict[str, str] = {
         SET s:SYNTHETIC, s.display_name = i.name
         CREATE (p)-[h:INTERESTED_IN]->(s)
         SET __INTERVAL__, h.role = i.response, h.aspect = i.aspect
+    """,
+    # Investor goals (wealth 5A): one node per canonical version, like profile facts.
+    "party.attach_goals": """
+        MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
+        UNWIND $items AS i
+        MERGE (g:InvestorGoal {institution_id: $institution_id, version_id: i.version_id})
+        SET g:SYNTHETIC, g.key = i.key, g.type = i.type, g.label = i.label,
+            g.amount_minor = i.amount_minor, g.currency = i.currency,
+            g.target_date = date(i.target_date), g.status = i.status,
+            g.source_event_id = $event_id
+        CREATE (p)-[h:HAS_GOAL]->(g)
+        SET __INTERVAL__
+    """,
+    # RM plans (wealth 5E) and the goal version each was built on. ADDRESSES_GOAL is merged,
+    # so re-projection does not duplicate it.
+    "party.attach_plans": """
+        MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
+        UNWIND $items AS i
+        MERGE (w:WealthPlan {institution_id: $institution_id, version_id: i.version_id})
+        SET w:SYNTHETIC, w.key = i.key, w.goal_key = i.goal_key, w.status = i.status,
+            w.type = 'wealth_plan', w.source_event_id = $event_id
+        CREATE (p)-[h:HAS_PLAN]->(w)
+        SET __INTERVAL__
+        WITH w, i
+        OPTIONAL MATCH (g:InvestorGoal {institution_id: $institution_id,
+                                        version_id: i.goal_version})
+        FOREACH (_ IN CASE WHEN g IS NULL THEN [] ELSE [1] END |
+            MERGE (w)-[:ADDRESSES_GOAL]->(g))
     """,
     "migrations.record": """
         MERGE (m:FinwovenMigration {version: $version})

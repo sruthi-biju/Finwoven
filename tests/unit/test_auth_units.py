@@ -67,7 +67,9 @@ def test_permissions_deny_by_default() -> None:
         "customer:read"
     )
     assert Principal(kind="user", subject="u", institution_id=inst, role="rm").can("customer:read")
-    assert set(ROLE_PERMISSIONS) == {"rm", "manager", "compliance", "admin"}
+    assert set(ROLE_PERMISSIONS) == {"rm", "manager", "compliance", "admin", "adviser"}
+    # The adviser (Phase 5E) reads customers and reviews plans; it writes nothing else.
+    assert ROLE_PERMISSIONS["adviser"] == {"customer:read", "wealth:review"}
 
 
 def test_identity_provider_seam() -> None:

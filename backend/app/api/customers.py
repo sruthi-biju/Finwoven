@@ -104,6 +104,9 @@ NODE_KINDS = (
     ("Complaint", "complaint"),
     ("FinancialProfileFact", "profile_fact"),
     ("RelationshipManager", "relationship_manager"),
+    ("Sector", "sector"),
+    ("InvestorGoal", "goal"),
+    ("WealthPlan", "wealth_plan"),
     ("Organization", "organization"),
     ("Person", "person"),
 )
@@ -441,8 +444,29 @@ def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
         return GraphNode(
             id=f"party:{n['party_key']}", kind=kind, label=n["display_name"], key=n["party_key"]
         )
-    if kind == "relationship_manager":
-        return GraphNode(id=f"rm:{n['key']}", kind=kind, label=n["display_name"], key=n["key"])
+    if kind in ("relationship_manager", "sector"):
+        prefix = "rm" if kind == "relationship_manager" else "sector"
+        return GraphNode(
+            id=f"{prefix}:{n['key']}", kind=kind, label=n["display_name"], key=n["key"]
+        )
+    if kind == "goal":
+        return GraphNode(
+            id=f"goal:{n['key']}",
+            kind=kind,
+            label=n.get("label") or "goal",
+            key=n["key"],
+            currency=n.get("currency"),
+            amount_minor=n.get("amount_minor"),
+            status=n.get("status"),
+        )
+    if kind == "wealth_plan":
+        return GraphNode(
+            id=f"wealth_plan:{n['key']}",
+            kind=kind,
+            label=f"plan for {n.get('goal_key')}",
+            key=n["key"],
+            status=n.get("status"),
+        )
     if kind == "profile_fact":
         return GraphNode(
             id=f"profile_fact:{n['key']}",

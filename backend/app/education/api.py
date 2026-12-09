@@ -209,6 +209,26 @@ class InformedOut(BaseModel):
     choice_mix: dict[str, int | None]
 
 
+class PlanOutcomesOut(BaseModel):
+    plans: int | None
+    draft: int | None
+    submitted: int | None
+    approved: int | None
+    rejected: int | None
+    withdrawn: int | None
+    approval_rate_bps: int | None = Field(description="Approved among plans an adviser decided")
+    with_outcome: int | None
+    accepted: int | None
+    declined: int | None
+    no_action: int | None
+    cancelled: int | None
+    complaint: int | None
+    approved_uptake_bps: int | None = Field(
+        description="Approved plans the customer accepted (not proof of suitability)"
+    )
+    complaint_rate_bps: int | None
+
+
 class AwarenessOut(BaseModel):
     scope: str
     customers: int
@@ -218,6 +238,7 @@ class AwarenessOut(BaseModel):
     knowledge: KnowledgeOut
     interest_transitions: dict[str, int | None]
     informed_choice: InformedOut
+    plans: PlanOutcomesOut
     disclaimer: str
 
 
@@ -689,6 +710,14 @@ async def get_awareness(request: Request, caller: ScopedReader) -> AwarenessOut:
             f" WHERE party_id IN ({visible}) ORDER BY party_id, recorded_at DESC,"
             " preference_id DESC"
         )
+        plan_rows = await q(
+            f"SELECT plan_id, status FROM wealth_plan WHERE party_id IN ({visible})"  # noqa: S608 - fixed predicate
+        )
+        outcome_rows = await q(
+            "SELECT o.plan_id, o.outcome, o.recorded_at FROM plan_outcome o"  # noqa: S608 - fixed predicate
+            " JOIN wealth_plan w ON w.institution_id = o.institution_id AND w.plan_id = o.plan_id"
+            f" WHERE w.party_id IN ({visible})"
+        )
         await record(
             conn,
             institution_id=principal.institution_id,
@@ -714,6 +743,10 @@ async def get_awareness(request: Request, caller: ScopedReader) -> AwarenessOut:
         [(str(r.party_id), r.sector_key, r.response, r.recorded_at) for r in interests]
     )
     opted_out = sum(1 for r in prefs if r.status == "opted_out")
+    planned = m.plan_outcomes(
+        [(r.plan_id, r.status) for r in plan_rows],
+        [(r.plan_id, r.outcome, r.recorded_at) for r in outcome_rows],
+    )
     return AwarenessOut(
         scope=scope.kind,
         customers=len(consented),
@@ -726,6 +759,9 @@ async def get_awareness(request: Request, caller: ScopedReader) -> AwarenessOut:
         interest_transitions={k: (v if v >= MIN_CELL else None) for k, v in transitions.items()},
         informed_choice=InformedOut.model_validate(
             m.suppress(informed, n=informed["denominator"], min_cell=MIN_CELL)
+        ),
+        plans=PlanOutcomesOut.model_validate(
+            m.suppress(planned, n=planned["plans"], min_cell=MIN_CELL)
         ),
         disclaimer=m.DISCLAIMER,
     )
