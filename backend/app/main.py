@@ -32,6 +32,7 @@ from app.graph.driver import GraphReader, create_driver
 from app.market_intelligence import api as research_api
 from app.wealth import api as wealth_api
 from app.wealth import governance as wealth_governance
+from app.wealth import matching_api as wealth_matching
 from app.web import mount_web
 
 log = get_logger(__name__)
@@ -87,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(wealth_api.router)
     app.include_router(wealth_governance.router)
     app.include_router(research_api.router)
+    app.include_router(wealth_matching.router)
     if settings.serve_web:
         mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
     return app

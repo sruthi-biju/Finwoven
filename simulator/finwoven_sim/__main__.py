@@ -74,7 +74,7 @@ def research(argv: list[str]) -> int:
 
     from app.core.db import create_engine_for
     from app.market_intelligence.loader import load
-    from finwoven_sim.research import feed
+    from finwoven_sim.research import feed, simulate_interests
     from worker.research import refresh_dossiers
 
     parser = argparse.ArgumentParser(prog="finwoven_sim research")
@@ -90,6 +90,12 @@ def research(argv: list[str]) -> int:
                 f"delivery {n}: accepted {r.accepted}, duplicates {r.duplicates},"
                 f" rejected {r.rejected} ({reasons})"
             )
+
+    with psycopg.connect(settings.pg_conninfo("migrator")) as conn:
+        print(
+            f"recorded {simulate_interests(conn, DEMO_INSTITUTION_ID, args.seed)} simulated"
+            " interest reactions"
+        )
 
     async def refresh() -> int:
         engine = create_engine_for(settings, "worker")

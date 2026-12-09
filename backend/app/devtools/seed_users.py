@@ -19,6 +19,7 @@ from app.core.settings import REPO_ROOT, get_settings
 from app.intelligence import rules
 from app.suitability import policy as suitability_policy
 from app.suitability.questionnaire import definition_v1
+from app.wealth import allocation_policy
 
 DEMO_INSTITUTION_CODE = "demo-bank"
 DEMO_INSTITUTION_NAME = "Demo Bank (synthetic)"
@@ -87,8 +88,9 @@ def ensure_default_rule_sets(conn: psycopg.Connection, institution_id: uuid.UUID
 
 
 def ensure_default_wealth(conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
-    """Wealth 5A seed: questionnaire v1 (status illustrative: not validated) and suitability
-    policy v1 (approval_basis seed_illustrative: uncalibrated, nobody approved it). Each is
+    """Wealth seed: questionnaire v1 (status illustrative: not validated), suitability policy v1
+    (5A) and allocation policy v1 (5C), both approval_basis seed_illustrative: uncalibrated,
+    nobody approved them. Each is
     skipped when any version exists, so later versions are never touched."""
     conn.execute(
         "INSERT INTO questionnaire_version (institution_id, version, status, definition)"
@@ -105,6 +107,18 @@ def ensure_default_wealth(conn: psycopg.Connection, institution_id: uuid.UUID) -
             institution_id,
             Jsonb(suitability_policy.seed_thresholds()),
             suitability_policy.SEED_LABEL,
+            institution_id,
+        ),
+    )
+    conn.execute(
+        "INSERT INTO allocation_policy (institution_id, version, settings, label, status,"
+        " approval_basis, approved_at)"
+        " SELECT %s, 1, %s, %s, 'approved', 'seed_illustrative', now()"
+        " WHERE NOT EXISTS (SELECT 1 FROM allocation_policy WHERE institution_id = %s)",
+        (
+            institution_id,
+            Jsonb(allocation_policy.seed_settings()),
+            allocation_policy.SEED_LABEL,
             institution_id,
         ),
     )
