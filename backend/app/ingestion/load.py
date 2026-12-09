@@ -30,9 +30,10 @@ from typing import Any
 
 import psycopg
 from psycopg import sql
-from psycopg.rows import dict_row
 from pydantic import ValidationError
 
+from app.core import temporal
+from app.identity.matching import PartyKeys, decide
 from app.ingestion import contracts as c
 from app.ingestion.landing import set_scope
 
@@ -51,7 +52,11 @@ UNKNOWN_PRODUCT = "reference.unknown_product"
 CURRENCY_MISMATCH = "consistency.currency_mismatch"
 UNVERIFIED_XREF = "identity.unverified_xref"
 XREF_CONFLICT = "identity.xref_conflict"
+MATCHED_LINK = "identity.matched_link"
+CANDIDATE_MATCH = "identity.candidate_match"
+POSSIBLE_DUPLICATE = "identity.possible_duplicate"
 OVERLAP = "temporal.overlap"
+SUPERSEDED_OTHER = "temporal.superseded_other_record"
 BACKDATED = "temporal.backdated_correction"
 LATE = "timeliness.late_arrival"
 
@@ -60,6 +65,26 @@ class Reject(Exception):
     def __init__(self, rule: str, details: dict[str, Any], severity: str = "error") -> None:
         super().__init__(rule)
         self.rule, self.details, self.severity = rule, details, severity
+
+
+class Hold(Exception):
+    """The record cannot be linked until a person answers an identity question (handbook §4:
+    ambiguous links go to review). It waits as `held` on a review case instead of being dropped.
+    Either `case` (reason, source system, source key, candidate party, current party) opens or
+    reuses a case, or `case_id` names the case a held parent already waits on."""
+
+    def __init__(
+        self,
+        rule: str,
+        details: dict[str, Any],
+        *,
+        severity: str = "warning",
+        case: tuple[str, str, str, uuid.UUID | None, uuid.UUID | None] | None = None,
+        case_id: int | None = None,
+    ) -> None:
+        super().__init__(rule)
+        self.rule, self.details, self.severity = rule, details, severity
+        self.case, self.case_id = case, case_id
 
 
 class Defer(Exception):
@@ -75,6 +100,7 @@ class LoadResult:
     loaded: int = 0
     rejected: int = 0
     superseded: int = 0
+    held: int = 0
     issues: dict[str, int] = field(default_factory=dict)
     parties_changed: int = 0
 
@@ -114,6 +140,10 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+def _token_bytes(tokens: c.IdentityTokens) -> dict[str, bytes]:
+    return {k: bytes.fromhex(v) for k, v in tokens.model_dump().items() if v is not None}
+
+
 class Loader:
     def __init__(self, conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
         self.conn = conn
@@ -136,6 +166,7 @@ class Loader:
             "deposit_terms": self.deposit_terms,
             "transaction": self.transaction,
             "cross_reference": self.cross_reference,
+            "source_customer": self.source_customer,
             "loan": self.loan,
             "loan_schedule_item": self.loan_schedule_item,
             "loan_repayment": self.loan_repayment,
@@ -184,6 +215,24 @@ class Loader:
                 " WHERE ingest_status IN ('loaded', 'superseded') GROUP BY 1, 2"
             )
         }
+        # Entities whose records wait on an identity review case, and the open cases by key.
+        self.held_entities: dict[tuple[str, str, str], int] = {
+            (r[0], r[1], r[2]): int(r[3])
+            for r in q(
+                "SELECT s.source_system, s.entity_type, s.entity_key, c.case_id"
+                " FROM source_record s JOIN identity_case_record c"
+                " ON c.institution_id = s.institution_id"
+                " AND c.source_record_pk = s.source_record_pk"
+                " WHERE s.ingest_status = 'held'"
+            )
+        }
+        self.cases: dict[tuple[str, str, str], int] = {
+            (r[0], r[1], r[2]): int(r[3])
+            for r in q(
+                "SELECT id_source_system, source_party_key, reason, case_id"
+                " FROM identity_review_case WHERE status = 'open'"
+            )
+        }
         self.rejected_entities: set[tuple[str, str, str]] = {
             (r[0], r[1], r[2])
             for r in q(
@@ -211,28 +260,15 @@ class Loader:
 
     def close_current(self, table: str, where: dict[str, Any]) -> list[dict[str, Any]]:
         """End system time of the current version(s) matching `where`; returns them."""
-        cond = sql.SQL(" AND ").join(
-            sql.SQL("{} = {}").format(sql.Identifier(k), sql.Placeholder()) for k in where
-        )
-        cur = self.conn.cursor(row_factory=dict_row)
-        rows = cur.execute(
-            sql.SQL(
-                "UPDATE {} SET system_to = clock_timestamp() WHERE institution_id = %s AND {}"
-                " AND system_to IS NULL RETURNING *"
-            ).format(sql.Identifier(table), cond),
-            (self.inst, *where.values()),
-        ).fetchall()
-        return rows
+        return temporal.close(self.conn, self.inst, table, where, temporal.system_now(self.conn))
 
-    def versioned(self, table: str, where: dict[str, Any], values: dict[str, Any]) -> None:
-        """Supersede the current version matching `where` and insert the new one; an overlap
-        in valid time is refused by the database and reported."""
-        try:
-            with self.conn.transaction():
-                self.close_current(table, where)
-                self.insert(table, values)
-        except psycopg.errors.ExclusionViolation:
-            raise Reject(OVERLAP, {"table": table}) from None
+    def versioned(
+        self, table: str, where: dict[str, Any], values: dict[str, Any], rec: _Record
+    ) -> None:
+        """Record a version of a fact through the temporal service: the source record's own
+        earlier versions are replaced, and inside the new valid interval the new knowledge
+        replaces other records' versions of the same fact (trimmed outside it)."""
+        self._supersede(table, values, rec, record=where)
 
     def terms_version(
         self, table: str, key: dict[str, Any], values: dict[str, Any], rec: _Record
@@ -241,32 +277,49 @@ class Loader:
         business change keeps the old terms as history ending at that date; a correction
         replaces the current version for its original validity."""
         effective = rec.effective_at.date()
+        start = effective
+        prev = self.conn.execute(
+            sql.SQL(
+                "SELECT valid_from FROM {} WHERE institution_id = %s AND {} AND system_to IS NULL"
+                " AND valid_to IS NULL"
+            ).format(
+                sql.Identifier(table),
+                sql.SQL(" AND ").join(
+                    sql.SQL("{} = {}").format(sql.Identifier(k), sql.Placeholder()) for k in key
+                ),
+            ),
+            (self.inst, *key.values()),
+        ).fetchone()
+        if prev is not None and (rec.event_type == "correction" or effective <= prev[0]):
+            start = prev[0]
+        self._supersede(table, {**values, "valid_from": start, "valid_to": None}, rec, record=None)
+
+    def _supersede(
+        self,
+        table: str,
+        values: dict[str, Any],
+        rec: _Record,
+        *,
+        record: dict[str, Any] | None,
+    ) -> None:
         try:
             with self.conn.transaction():
-                old = [r for r in self.close_current(table, key) if r["valid_to"] is None]
-                start = effective
-                if old:
-                    prev = old[0]
-                    if rec.event_type == "correction" or effective <= prev["valid_from"]:
-                        start = prev["valid_from"]
-                    else:
-                        history = {
-                            k: v
-                            for k, v in prev.items()
-                            if k
-                            not in {
-                                "version_id",
-                                "institution_id",
-                                "system_from",
-                                "system_to",
-                                "ingested_at",
-                                "valid_to",
-                            }
-                        }
-                        self.insert(table, {**history, "valid_to": effective})
-                self.insert(table, {**values, "valid_from": start, "valid_to": None})
+                done = temporal.supersede(
+                    self.conn, self.inst, table, values, record=record, insert=self.insert
+                )
         except psycopg.errors.ExclusionViolation:
             raise Reject(OVERLAP, {"table": table}) from None
+        except temporal.TemporalConflict:
+            raise Reject(
+                OVERLAP, {"table": table, "reason": "would replace a verified version"}
+            ) from None
+        if done.replaced and record is not None:
+            self.issue(
+                rec,
+                SUPERSEDED_OTHER,
+                "info",
+                {"table": table, "versions": len(done.replaced), "trimmed": done.trimmed},
+            )
 
     def event(self, table: str, key: dict[str, Any], values: dict[str, Any], rec: _Record) -> None:
         if rec.source_version > 1:
@@ -314,6 +367,11 @@ class Loader:
     ) -> Any:
         if key in cache:
             return cache[key]
+        held = self.held_entities.get((system, entity_type, key))
+        if held is not None:
+            raise Hold(
+                PARENT_NOT_LOADED, {"field": field_name, "parent": entity_type}, case_id=held
+            )
         if (system, entity_type, key) in self.rejected_entities:
             raise Reject(PARENT_NOT_LOADED, {"field": field_name, "parent": entity_type})
         raise Defer(field_name, {"field": field_name, "parent": entity_type})
@@ -327,10 +385,17 @@ class Loader:
     def party_by_source_key(self, system: str, key: str, field_name: str) -> uuid.UUID:
         link = self.identifiers.get((system, key))
         if link is None:
+            case_id = self.cases.get((system, key, "candidate_match"))
+            if case_id is not None:
+                raise Hold(CANDIDATE_MATCH, {"field": field_name}, case_id=case_id)
             raise Defer(field_name, {"field": field_name, "parent": "cross_reference"})
         party_id, verified = link
         if not verified:
-            raise Reject(UNVERIFIED_XREF, {"field": field_name}, severity="warning")
+            raise Hold(
+                UNVERIFIED_XREF,
+                {"field": field_name},
+                case=("unverified_xref", system, key, party_id, None),
+            )
         return party_id
 
     def account(self, rec: _Record, p: c.AccountRecord) -> None:
@@ -386,6 +451,24 @@ class Loader:
         )
         self.parties[p.party_key] = party_id
         self.changed_parties.add(party_id)
+        if p.identity_tokens is not None:
+            keys = _token_bytes(p.identity_tokens)
+            self.store_match_keys(rec, rec.source_system, p.party_key, party_id, keys)
+            others = [c for c in self.candidates(keys) if c.party_id != party_id]
+            found = decide(keys, others)
+            if found.outcome != "none":  # never merged automatically: a person decides
+                self.issue(rec, POSSIBLE_DUPLICATE, "warning", {"rule": found.rule})
+                self.open_case(
+                    rec,
+                    (
+                        "possible_duplicate",
+                        rec.source_system,
+                        p.party_key,
+                        found.party_ids[0],
+                        party_id,
+                    ),
+                    {"rule": found.rule, "matched": list(found.matched)},
+                )
 
     def relationship_manager(self, rec: _Record, p: c.RelationshipManagerRecord) -> None:
         rm_id = stable_id(self.inst, "rm", p.rm_key)
@@ -406,9 +489,17 @@ class Loader:
         party_id = self.party_by_cif(p.party_key)
         existing = self.identifiers.get((p.source_system.value, p.source_party_key))
         if existing and existing[0] != party_id and existing[1] and p.verified:
-            raise Reject(
+            raise Hold(
                 XREF_CONFLICT,
                 {"field": "party_key", "reason": "verified link to a different party exists"},
+                severity="error",
+                case=(
+                    "xref_conflict",
+                    p.source_system.value,
+                    p.source_party_key,
+                    party_id,
+                    existing[0],
+                ),
             )
         self.close_current(
             "party_identifier",
@@ -425,8 +516,99 @@ class Loader:
             },
         )
         self.identifiers[(p.source_system.value, p.source_party_key)] = (party_id, p.verified)
-        if not p.verified:  # stored as evidence, but never used to link records
+        if not p.verified:  # stored as evidence, never used to link records until reviewed
             self.issue(rec, UNVERIFIED_XREF, "info", {"field": "verified"})
+            self.open_case(
+                rec, ("unverified_xref", p.source_system.value, p.source_party_key, party_id, None)
+            )
+
+    def source_customer(self, rec: _Record, p: c.SourceCustomer) -> None:
+        """A product system's customer: keep its match keys; if no cross-reference links it,
+        try the approved match rules (auto-link only on R1, otherwise a review case)."""
+        system, key = rec.source_system, p.source_party_key
+        keys = _token_bytes(p.identity_tokens)
+        self.store_match_keys(rec, system, key, None, keys)
+        if (system, key) in self.identifiers or any(
+            (system, key, reason) in self.cases for reason in ("unverified_xref", "candidate_match")
+        ):
+            return  # already linked, or a person is already deciding
+        found = decide(keys, self.candidates(keys))
+        if found.outcome == "auto_link" and found.party_id is not None:
+            self.insert(
+                "party_identifier",
+                {
+                    "party_id": found.party_id,
+                    "id_source_system": system,
+                    "source_party_key": key,
+                    "verified": True,
+                    "link_method": "matched",
+                    **rec.prov,
+                },
+            )
+            self.identifiers[(system, key)] = (found.party_id, True)
+            self.changed_parties.add(found.party_id)
+            self.issue(rec, MATCHED_LINK, "info", {"rule": found.rule})
+        elif found.outcome == "review":
+            self.issue(rec, CANDIDATE_MATCH, "warning", {"rule": found.rule})
+            self.open_case(
+                rec,
+                ("candidate_match", system, key, found.party_ids[0], None),
+                {
+                    "rule": found.rule,
+                    "matched": list(found.matched),
+                    "candidates": [str(x) for x in found.party_ids],
+                },
+            )
+
+    def store_match_keys(
+        self,
+        rec: _Record,
+        system: str,
+        subject_key: str,
+        party_id: uuid.UUID | None,
+        keys: dict[str, bytes],
+    ) -> None:
+        for kind, digest in keys.items():
+            self.close_current(
+                "match_key",
+                {"id_source_system": system, "subject_key": subject_key, "key_kind": kind},
+            )
+            self.conn.execute(
+                "INSERT INTO match_key (institution_id, id_source_system, subject_key, party_id,"
+                " key_kind, key_hash, source_system, source_record_id, source_version)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    self.inst,
+                    system,
+                    subject_key,
+                    party_id,
+                    kind,
+                    digest,
+                    rec.source_system,
+                    rec.source_record_id,
+                    rec.source_version,
+                ),
+            )
+
+    def candidates(self, keys: dict[str, bytes]) -> list[PartyKeys]:
+        """Every unmerged party sharing at least one current match key with `keys`."""
+        if not keys:
+            return []
+        rows = self.conn.execute(
+            "WITH hit AS (SELECT DISTINCT m.party_id FROM match_key m"
+            "  JOIN unnest(%s::text[], %s::bytea[]) AS k(kind, hash)"
+            "  ON m.key_kind = k.kind AND m.key_hash = k.hash"
+            "  WHERE m.system_to IS NULL AND m.party_id IS NOT NULL)"
+            " SELECT m.party_id, m.key_kind, m.key_hash FROM match_key m"
+            " JOIN hit USING (party_id) JOIN party p ON p.party_id = m.party_id"
+            " WHERE m.system_to IS NULL AND p.status <> 'merged'",
+            (list(keys), list(keys.values())),
+            prepare=False,
+        ).fetchall()
+        found: dict[uuid.UUID, PartyKeys] = {}
+        for party_id, kind, digest in rows:
+            found.setdefault(party_id, PartyKeys(party_id)).keys[kind] = bytes(digest)
+        return sorted(found.values(), key=lambda c: str(c.party_id))
 
     def rm_assignment(self, rec: _Record, p: c.RmAssignment) -> None:
         party_id = self.party_by_cif(p.party_key)
@@ -447,6 +629,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.add(party_id)
 
@@ -467,6 +650,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.add(party_id)
 
@@ -487,6 +671,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.update({subject, obj})
 
@@ -505,6 +690,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.holders.setdefault(account_id, set()).add(party_id)
         self.changed_parties.add(party_id)
@@ -700,6 +886,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
 
     def card_statement(self, rec: _Record, p: c.CardStatementRecord) -> None:
@@ -742,6 +929,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.add(party_id)
 
@@ -877,6 +1065,56 @@ class Loader:
         )
         self.result.count(rule)
 
+    def open_case(
+        self,
+        rec: _Record,
+        case: tuple[str, str, str, uuid.UUID | None, uuid.UUID | None],
+        evidence: dict[str, Any] | None = None,
+    ) -> int:
+        """Open (or reuse) the review case for one source key and reason."""
+        reason, system, key, candidate, current = case
+        found = self.cases.get((system, key, reason))
+        if found is not None:
+            return found
+        row = self.conn.execute(
+            "INSERT INTO identity_review_case (institution_id, id_source_system,"
+            " source_party_key, reason, candidate_party_id, current_party_id, evidence)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)"
+            " ON CONFLICT (institution_id, id_source_system, source_party_key, reason)"
+            " WHERE status = 'open' DO UPDATE SET evidence = identity_review_case.evidence"
+            " RETURNING case_id",
+            (
+                self.inst,
+                system,
+                key,
+                reason,
+                candidate,
+                current,
+                json.dumps({"first_source_record_id": rec.source_record_id, **(evidence or {})}),
+            ),
+        ).fetchone()
+        assert row is not None
+        self.cases[(system, key, reason)] = int(row[0])
+        return int(row[0])
+
+    def _held(self, rec: _Record, hold: Hold) -> str:
+        self.issue(rec, hold.rule, hold.severity, hold.details)
+        if hold.case_id is not None:
+            case_id = hold.case_id
+        else:
+            assert hold.case is not None
+            case_id = self.open_case(rec, hold.case)
+        self.conn.execute(
+            "INSERT INTO identity_case_record (institution_id, case_id, source_record_pk)"
+            " VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
+            (self.inst, case_id, rec.pk),
+        )
+        self._unqueue(rec)
+        self.observe(rec)
+        self.held_entities[(rec.source_system, rec.entity_type, rec.entity_key)] = case_id
+        self.result.held += 1
+        return "held"
+
     def observe(self, rec: _Record) -> None:
         """Informational rules that never block loading."""
         if rec.event_type == "event" and rec.emitted_at - rec.effective_at > LATE_AFTER:
@@ -916,6 +1154,8 @@ class Loader:
         except Reject as r:
             self.issue(rec, r.rule, r.severity, r.details)
             return self._rejected(rec)
+        except Hold as h:
+            return self._held(rec, h)
         except Defer as d:
             if not final:
                 queue = self.waiting.setdefault(entity, [])

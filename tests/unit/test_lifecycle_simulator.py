@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import uuid
 from collections import defaultdict
 from pathlib import Path
 
 import pytest
 
 from app.core.finance import deposit_maturity_minor
+from app.identity.tokens import Tokenizer
 from app.ingestion.contracts import SourceEnvelope, validate_payload
 from finwoven_sim.derive import run as derive_run
 from finwoven_sim.lifecycle import simulate
@@ -34,11 +36,28 @@ def test_deterministic_and_scale_stable(sim) -> None:  # type: ignore[no-untyped
 
 
 def test_every_clean_record_matches_its_contract(sim) -> None:  # type: ignore[no-untyped-def]
+    # Identity attributes become match hashes at landing; contracts describe the stored form.
+    tokenizer, inst = Tokenizer("t" * 32), uuid.uuid4()
     for e in sim.emissions:
         env = SourceEnvelope.model_validate(e.envelope())
         if "missing_field" in e.defect_kinds:
             continue
-        validate_payload(env)
+        validate_payload(
+            env.model_copy(update={"payload": tokenizer.tokenize_payload(inst, env.payload)})
+        )
+
+
+def test_identity_scenarios_are_present_and_synthetic(sim) -> None:  # type: ignore[no-untyped-def]
+    customers = [e for e in sim.emissions if e.entity_type == "source_customer"]
+    assert customers
+    for e in customers + [x for x in sim.emissions if x.entity_type == "party"]:
+        identity = e.payload.get("identity")
+        if identity is None:
+            continue
+        assert identity.get("national_id", "SYN").startswith("SYN")
+        assert identity["mobile"].startswith("+999")  # unassigned country code
+    partial = [e for e in customers if "partial_identity" in e.defect_kinds]
+    assert all("national_id" not in e.payload["identity"] for e in partial)
 
 
 def test_synthetic_only_and_no_gender(sim) -> None:  # type: ignore[no-untyped-def]

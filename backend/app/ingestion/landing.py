@@ -8,6 +8,10 @@ Runs as finwoven_worker inside one institution's RLS scope. Idempotent on
   authoritative and an `error` issue is recorded (Phase 2 review decides).
 Envelope shape is validated here; payload contracts are validated at load time, so a bad payload
 is still kept as evidence. Payload values never go to logs or issue details.
+
+Identity attributes (synthetic national ID, date of birth, mobile) are replaced by keyed match
+hashes before anything is stored (app.identity.tokens); an envelope carrying them without a
+configured key, or with an invalid attribute, is refused rather than stored raw.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from typing import Any
 import psycopg
 from pydantic import ValidationError
 
+from app.identity.tokens import RAW_FIELD, IdentityAttributeError, Tokenizer
 from app.ingestion.contracts import SourceEnvelope
 
 BATCH = 2_000
@@ -174,6 +179,8 @@ def land(
     conn: psycopg.Connection,
     institution_id: uuid.UUID,
     envelopes: Iterable[Mapping[str, Any] | SourceEnvelope],
+    *,
+    tokenizer: Tokenizer | None = None,
 ) -> LandingResult:
     """Land envelopes in source order. The caller owns the transaction (one per call is
     typical); RLS scope is set here for it."""
@@ -188,15 +195,28 @@ def land(
         result.conflicts += conflicts
         batch.clear()
 
+    def refuse(reason: str) -> None:
+        result.rejected += 1
+        if len(result.rejected_reasons) < 20:
+            result.rejected_reasons.append(reason)
+
     for raw in envelopes:
         try:
             env = raw if isinstance(raw, SourceEnvelope) else SourceEnvelope.model_validate(raw)
         except ValidationError as exc:
-            result.rejected += 1
-            if len(result.rejected_reasons) < 20:
-                fields = sorted({".".join(str(p) for p in e["loc"]) for e in exc.errors()})
-                result.rejected_reasons.append(f"envelope invalid: {', '.join(fields)}")
+            fields = sorted({".".join(str(p) for p in e["loc"]) for e in exc.errors()})
+            refuse(f"envelope invalid: {', '.join(fields)}")
             continue
+        if RAW_FIELD in env.payload:
+            if tokenizer is None:
+                refuse("identity attributes need FINWOVEN_MATCH_KEY_SECRET; not stored")
+                continue
+            try:
+                tokens = tokenizer.tokenize_payload(institution_id, env.payload)
+            except IdentityAttributeError as exc:
+                refuse(f"identity attributes invalid: {exc}")
+                continue
+            env = env.model_copy(update={"payload": tokens})
         batch.append(env)
         if len(batch) >= BATCH:
             flush()

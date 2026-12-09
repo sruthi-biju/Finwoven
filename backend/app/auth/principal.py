@@ -12,13 +12,14 @@ from typing import Final, Literal
 from uuid import UUID
 
 Role = Literal["rm", "manager", "compliance", "admin"]
-Permission = Literal["customer:read", "audit:read"]
+Permission = Literal["customer:read", "audit:read", "identity:review", "pipeline:read"]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
     "rm": frozenset({"customer:read"}),
     "manager": frozenset({"customer:read"}),
-    "compliance": frozenset({"customer:read", "audit:read"}),
-    "admin": frozenset({"audit:read"}),
+    # Identity decisions sit with compliance, not relationship managers (separation of duties).
+    "compliance": frozenset({"customer:read", "audit:read", "identity:review", "pipeline:read"}),
+    "admin": frozenset({"audit:read", "pipeline:read"}),
 }
 MACHINE_SCOPES: Final[frozenset[str]] = frozenset({"customer:read", "health:read"})
 

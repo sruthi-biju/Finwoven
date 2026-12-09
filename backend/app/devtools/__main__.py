@@ -6,7 +6,7 @@ import argparse
 import sys
 
 
-def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return per subcommand
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915 - one return per subcommand
     parser = argparse.ArgumentParser(prog="app.devtools")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init-db")
@@ -31,6 +31,16 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return pe
     p = sub.add_parser("ingest")
     p.add_argument("--institution-id")
     p.add_argument("--database")
+    p = sub.add_parser("backup")
+    p.add_argument("--out")
+    p.add_argument("--with-neo4j", action="store_true")
+    p.add_argument("--database")
+    p = sub.add_parser("restore")
+    p.add_argument("--from", dest="source")
+    p.add_argument("--with-neo4j", action="store_true")
+    p.add_argument("--database")
+    p = sub.add_parser("neo4j-running")
+    sub.add_parser("reset-dev")
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -66,6 +76,25 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911 - one return pe
         from app.devtools import ingest
 
         return ingest.run(institution_id=args.institution_id, database=args.database)
+    if args.command == "backup":
+        from app.devtools import backup
+
+        return backup.run_backup(out=args.out, with_neo4j=args.with_neo4j, database=args.database)
+    if args.command == "restore":
+        from app.devtools import backup
+
+        return backup.run_restore(
+            source=args.source, with_neo4j=args.with_neo4j, database=args.database
+        )
+    if args.command == "neo4j-running":  # exit 0 if the Bolt port answers
+        from app.core.settings import get_settings
+        from app.devtools import backup
+
+        return 0 if backup.neo4j_running(get_settings()) else 1
+    if args.command == "reset-dev":
+        from app.devtools import reset
+
+        return reset.run()
     if args.command == "openapi":
         from app.devtools import openapi
 

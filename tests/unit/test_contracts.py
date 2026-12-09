@@ -32,6 +32,15 @@ VALID: dict[tuple[SourceSystem, str], dict[str, Any]] = {
         "segment": "mass",
         "status": "active",
     },
+    **{
+        (system, "source_customer"): {
+            "source_party_key": "LNC-0001",
+            "display_name": "Asha Rao (synthetic)",
+            "synthetic": True,
+            "identity_tokens": {"national_id": "a" * 64, "date_of_birth": "b" * 64},
+        }
+        for system in (S.LOANS, S.CARDS, S.WEALTH, S.INSURANCE, S.COMPLAINTS)
+    },
     (S.REGISTRY, "party"): {
         "party_key": "CIF-900001",
         "party_kind": "organization",
@@ -264,6 +273,11 @@ def _with(key: tuple[SourceSystem, str], **changes: Any) -> dict[str, Any]:
         ((S.CORE_BANKING, "party"), {"synthetic": False}),
         ((S.CORE_BANKING, "party"), {"display_name": "Asha Rao"}),
         ((S.CORE_BANKING, "party"), {"registration_number": "REG-9"}),
+        # identity: hashes only, never raw attributes; organizations carry none
+        ((S.CORE_BANKING, "party"), {"identity": {"national_id": "SYN000000001"}}),
+        ((S.CORE_BANKING, "party"), {"identity_tokens": {"national_id": "SYN000000001"}}),
+        ((S.REGISTRY, "party"), {"identity_tokens": {"mobile": "c" * 64}}),
+        ((S.LOANS, "source_customer"), {"display_name": "Asha Rao"}),
         ((S.CORE_BANKING, "relationship_manager"), {"synthetic": False}),
         # corporate relationships
         ((S.REGISTRY, "ownership_assertion"), {"relation": "DIRECTOR_OF"}),  # share on non-OWNS

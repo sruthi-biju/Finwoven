@@ -10,6 +10,7 @@ import psycopg
 import pytest
 
 from app.core.settings import Settings
+from app.identity.tokens import Tokenizer
 from app.ingestion.landing import land
 from finwoven_sim.lifecycle import simulate
 from finwoven_sim.store import AlreadySeededError, store
@@ -69,11 +70,12 @@ def test_replaying_envelopes_never_duplicates_rows(
 ) -> None:
     inst = make_institution("replay")
     envelopes = [e.envelope() for e in simulate(3, "tiny").emissions[:200]]
+    tokenizer = Tokenizer(settings.match_key_secret.get_secret_value())
     with psycopg.connect(settings.pg_conninfo("worker")) as conn:
         with conn.transaction():
-            first = land(conn, inst, envelopes)
+            first = land(conn, inst, envelopes, tokenizer=tokenizer)
         with conn.transaction():
-            second = land(conn, inst, envelopes)
+            second = land(conn, inst, envelopes, tokenizer=tokenizer)
     assert first.landed > 0
     assert second.landed == 0
     assert second.duplicates == len(envelopes)
@@ -93,3 +95,33 @@ def test_invalid_envelope_is_rejected_not_landed(
         result = land(conn, inst, [good, bad])
     assert (result.landed, result.rejected) == (1, 1)
     assert result.rejected_reasons == ["envelope invalid: source_system"]
+
+
+def test_identity_attributes_are_stored_only_as_match_hashes(
+    settings: Settings, migrator: psycopg.Connection, make_institution: Callable[[str], uuid.UUID]
+) -> None:
+    """Owner decision D1: raw synthetic ID, birth date and mobile never reach the database."""
+    inst = make_institution("tok")
+    parties = [e for e in simulate(3, "tiny").emissions if e.entity_type == "party"][:5]
+    raw = [e.payload["identity"] for e in parties if "identity" in e.payload]
+    assert raw
+    with psycopg.connect(settings.pg_conninfo("worker")) as conn:
+        with conn.transaction():  # without a key, identity-bearing envelopes are refused
+            refused = land(conn, inst, [e.envelope() for e in parties])
+        assert refused.landed == 0 and refused.rejected == len(raw)
+        with conn.transaction():
+            landed = land(
+                conn,
+                inst,
+                [e.envelope() for e in parties],
+                tokenizer=Tokenizer(settings.match_key_secret.get_secret_value()),
+            )
+    assert landed.landed == len(parties)
+    stored = migrator.execute(
+        "SELECT payload::text FROM source_record WHERE institution_id = %s", (inst,)
+    ).fetchall()
+    text = " ".join(r[0] for r in stored)
+    assert '"identity_tokens"' in text and '"identity":' not in text
+    for attrs in raw:
+        for value in attrs.values():
+            assert value not in text

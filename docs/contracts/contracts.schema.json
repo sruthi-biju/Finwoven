@@ -197,6 +197,93 @@
     "title": "CardStatementRecord",
     "type": "object"
   },
+  "cards.source_customer": {
+    "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A product system's own customer record (loans, cards, wealth, insurance, complaints),\nkeyed by that system's customer key. It links to a party only through a verified\ncross-reference, an approved match rule or a reviewer's decision (handbook \u00a74).",
+    "properties": {
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "identity_tokens": {
+        "$ref": "#/$defs/IdentityTokens"
+      },
+      "source_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Party Key",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "source_party_key",
+      "display_name",
+      "synthetic",
+      "identity_tokens"
+    ],
+    "title": "SourceCustomer",
+    "type": "object"
+  },
   "complaints.complaint": {
     "additionalProperties": false,
     "properties": {
@@ -313,6 +400,93 @@
       "at"
     ],
     "title": "ComplaintStatusEvent",
+    "type": "object"
+  },
+  "complaints.source_customer": {
+    "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A product system's own customer record (loans, cards, wealth, insurance, complaints),\nkeyed by that system's customer key. It links to a party only through a verified\ncross-reference, an approved match rule or a reviewer's decision (handbook \u00a74).",
+    "properties": {
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "identity_tokens": {
+        "$ref": "#/$defs/IdentityTokens"
+      },
+      "source_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Party Key",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "source_party_key",
+      "display_name",
+      "synthetic",
+      "identity_tokens"
+    ],
+    "title": "SourceCustomer",
     "type": "object"
   },
   "core_banking.account": {
@@ -556,6 +730,56 @@
   },
   "core_banking.party": {
     "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      },
       "PartyKind": {
         "enum": [
           "person",
@@ -586,6 +810,17 @@
         "minLength": 1,
         "title": "Display Name",
         "type": "string"
+      },
+      "identity_tokens": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/IdentityTokens"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
       },
       "party_key": {
         "maxLength": 64,
@@ -1305,6 +1540,93 @@
     "title": "InsurancePolicy",
     "type": "object"
   },
+  "insurance.source_customer": {
+    "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A product system's own customer record (loans, cards, wealth, insurance, complaints),\nkeyed by that system's customer key. It links to a party only through a verified\ncross-reference, an approved match rule or a reviewer's decision (handbook \u00a74).",
+    "properties": {
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "identity_tokens": {
+        "$ref": "#/$defs/IdentityTokens"
+      },
+      "source_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Party Key",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "source_party_key",
+      "display_name",
+      "synthetic",
+      "identity_tokens"
+    ],
+    "title": "SourceCustomer",
+    "type": "object"
+  },
   "loans.loan": {
     "additionalProperties": false,
     "properties": {
@@ -1526,6 +1848,93 @@
     "title": "LoanScheduleItem",
     "type": "object"
   },
+  "loans.source_customer": {
+    "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A product system's own customer record (loans, cards, wealth, insurance, complaints),\nkeyed by that system's customer key. It links to a party only through a verified\ncross-reference, an approved match rule or a reviewer's decision (handbook \u00a74).",
+    "properties": {
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "identity_tokens": {
+        "$ref": "#/$defs/IdentityTokens"
+      },
+      "source_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Party Key",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "source_party_key",
+      "display_name",
+      "synthetic",
+      "identity_tokens"
+    ],
+    "title": "SourceCustomer",
+    "type": "object"
+  },
   "registry.ownership_assertion": {
     "$defs": {
       "VerificationStatus": {
@@ -1621,6 +2030,56 @@
   },
   "registry.party": {
     "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      },
       "PartyKind": {
         "enum": [
           "person",
@@ -1651,6 +2110,17 @@
         "minLength": 1,
         "title": "Display Name",
         "type": "string"
+      },
+      "identity_tokens": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/IdentityTokens"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
       },
       "party_key": {
         "maxLength": 64,
@@ -1719,6 +2189,93 @@
       "status"
     ],
     "title": "PartyRecord",
+    "type": "object"
+  },
+  "wealth.source_customer": {
+    "$defs": {
+      "IdentityTokens": {
+        "additionalProperties": false,
+        "description": "Keyed hashes of identity attributes, made at landing from the source's raw `identity`\nobject (app.identity.tokens). Raw values are never stored (owner decision D1).",
+        "properties": {
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Date Of Birth"
+          },
+          "mobile": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mobile"
+          },
+          "national_id": {
+            "anyOf": [
+              {
+                "description": "HMAC-SHA256 match key (hex)",
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "National Id"
+          }
+        },
+        "title": "IdentityTokens",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "description": "A product system's own customer record (loans, cards, wealth, insurance, complaints),\nkeyed by that system's customer key. It links to a party only through a verified\ncross-reference, an approved match rule or a reviewer's decision (handbook \u00a74).",
+    "properties": {
+      "display_name": {
+        "maxLength": 200,
+        "minLength": 1,
+        "title": "Display Name",
+        "type": "string"
+      },
+      "identity_tokens": {
+        "$ref": "#/$defs/IdentityTokens"
+      },
+      "source_party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Source Party Key",
+        "type": "string"
+      },
+      "synthetic": {
+        "const": true,
+        "title": "Synthetic",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "source_party_key",
+      "display_name",
+      "synthetic",
+      "identity_tokens"
+    ],
+    "title": "SourceCustomer",
     "type": "object"
   },
   "wealth.wealth_holding": {

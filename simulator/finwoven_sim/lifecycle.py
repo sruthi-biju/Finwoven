@@ -14,6 +14,7 @@ amortise exactly; matured deposits are paid out and closed. No market prices are
 from __future__ import annotations
 
 import math
+import zlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
@@ -167,6 +168,10 @@ class _Builder:
         self.rm_keys: list[str] = []
         self.party_emitted: dict[str, datetime] = {}
         self.last_xref_emitted = _at(self.window_start, 0)
+        # Raw synthetic identity attributes per CIF (landing replaces them with match hashes).
+        self.identities: dict[str, dict[str, str]] = {}
+        self.names: dict[str, str] = {}
+        self.source_customers: set[tuple[str, str]] = set()
 
     # -------------------------------------------------------------- helpers
     def named(self, stream: int, index: int) -> Faker:
@@ -223,11 +228,46 @@ class _Builder:
     def in_window(self, day: date) -> bool:
         return self.window_start <= day < self.window_end
 
+    def identity(self, n: int) -> dict[str, str]:
+        """Synthetic identity attributes of person n, independent of everything else. The
+        national ID uses a reserved SYN prefix and the mobile the unassigned +999 country code,
+        so neither can be a real person's."""
+        rng = np.random.default_rng([self.seed, 60, n])
+        dob = self.window_end - timedelta(days=int(rng.integers(18 * 365, 80 * 365)))
+        return {
+            # unique per person: 7919 is coprime with 10**9, so this is a bijection
+            "national_id": f"SYN{(n * 7919 + 104_729) % 10**9:09d}",
+            "date_of_birth": dob.isoformat(),
+            "mobile": f"+999{int(rng.integers(0, 10**10)):010d}",
+        }
+
     def xref(
         self, rng: np.random.Generator, system: str, source_key: str, cif: str, ref: str
     ) -> bool:
-        """Emit a cross-reference; returns whether it is verified."""
+        """Emit the product system's customer record and, usually, a cross-reference; returns
+        whether the customer is linked by a verified cross-reference."""
         verified = not rng.random() < self.params.defect_rates["unverified_xref"]
+        rates = self.params.defect_rates
+        scenario = np.random.default_rng(
+            [self.seed, 62, zlib.crc32(f"{system}:{source_key}".encode())]
+        )
+        draw = float(scenario.random())
+        if draw < rates["missing_xref"] + rates["partial_identity"]:
+            partial = draw >= rates["missing_xref"]
+            identity = dict(self.identities[cif])
+            if partial:
+                del identity["national_id"]
+            self.source_customer(
+                system,
+                source_key,
+                cif,
+                ref,
+                identity,
+                emitted=max(_at(self.window_start, 0), self.party_emitted[cif])
+                + timedelta(minutes=2),
+                defect="partial_identity" if partial else "missing_xref",
+            )
+            return False
         e = self.emit(
             "xref",
             "cross_reference",
@@ -247,7 +287,47 @@ class _Builder:
         self.last_xref_emitted = e.source_emitted_at
         if not verified:
             e.defect_kinds.append("unverified_xref")
+        self.source_customer(
+            system,
+            source_key,
+            cif,
+            ref,
+            dict(self.identities[cif]),
+            emitted=e.source_emitted_at + timedelta(minutes=1),
+        )
         return verified
+
+    def source_customer(
+        self,
+        system: str,
+        source_key: str,
+        cif: str,
+        ref: str,
+        identity: dict[str, str],
+        *,
+        emitted: datetime,
+        defect: str | None = None,
+    ) -> None:
+        if (system, source_key) in self.source_customers:
+            return
+        self.source_customers.add((system, source_key))
+        e = self.emit(
+            system,
+            "source_customer",
+            f"{system}.cust.{source_key}",
+            source_key,
+            {
+                "source_party_key": source_key,
+                "display_name": self.names[cif],
+                "synthetic": True,
+                "identity": identity,
+            },
+            effective=_at(self.window_start, 0),
+            emitted=emitted,
+            truth=ref,
+        )
+        if defect:
+            e.defect_kinds.append(defect)
 
     # -------------------------------------------------------------- reference data
     def relationship_managers(self, n_assigned: int) -> None:
@@ -322,24 +402,48 @@ class _Builder:
         else:
             since = self.window_start - timedelta(days=int(rng.integers(30, 3650)))
         start = max(since, self.window_start)
+        identity = self.identity(n)
+        name = f"{self.named(1, n).name()} (synthetic)"
+        twin = np.random.default_rng([self.seed, 61, n])
+        if n > 1 and twin.random() < p.p_lookalike:  # same name and birth date, another person
+            name = f"{self.named(1, n - 1).name()} (synthetic)"
+            identity["date_of_birth"] = self.identity(n - 1)["date_of_birth"]
+        self.identities[cif], self.names[cif] = identity, name
+        party_payload = {
+            "party_key": cif,
+            "party_kind": "person",
+            "display_name": name,
+            "synthetic": True,
+            "customer_since": _iso(since),
+            "segment": segment,
+            "status": "active",
+            "identity": dict(identity),
+        }
         party = self.emit(
             "core_banking",
             "party",
             f"cb.party.{cif}",
             cif,
-            {
-                "party_key": cif,
-                "party_kind": "person",
-                "display_name": f"{self.named(1, n).name()} (synthetic)",
-                "synthetic": True,
-                "customer_since": _iso(since),
-                "segment": segment,
-                "status": "active",
-            },
+            party_payload,
             effective=_at(since),
             truth=ref,
         )
         self.party_emitted[cif] = party.source_emitted_at
+        if twin.random() < p.defect_rates["duplicate_onboarding"]:
+            # The same person onboarded again under a second CIF (no products on it).
+            dup_cif = f"CIFD{n:06d}"
+            dup_since = max(since, self.window_start) + timedelta(days=int(twin.integers(1, 60)))
+            if dup_since < self.window_end:
+                dup = self.emit(
+                    "core_banking",
+                    "party",
+                    f"cb.party.{dup_cif}",
+                    dup_cif,
+                    {**party_payload, "party_key": dup_cif, "customer_since": _iso(dup_since)},
+                    effective=_at(dup_since),
+                    truth=ref,
+                )
+                dup.defect_kinds.append("duplicate_onboarding")
         if segment != "mass":
             self.assign_rm(rng, cif, ref, start)
 
@@ -1379,6 +1483,11 @@ class _Builder:
             for e in self.out
             if e.entity_type == "cross_reference" and "unverified_xref" in e.defect_kinds
         }
+        partial = {
+            (e.source_system, e.payload["source_party_key"])
+            for e in self.out
+            if e.entity_type == "source_customer" and "partial_identity" in e.defect_kinds
+        }
         link_field = {
             "loan": "borrower_source_key",
             "card": "cardholder_source_key",
@@ -1391,6 +1500,9 @@ class _Builder:
             fld = link_field.get(e.entity_type)
             if fld and (e.source_system, e.payload.get(fld)) in unverified:
                 e.defect_kinds.append("unverified_xref")
+                blocked_parents.add((e.source_system, e.entity_key))
+            elif fld and (e.source_system, e.payload.get(fld)) in partial:
+                e.defect_kinds.append("partial_identity")
                 blocked_parents.add((e.source_system, e.entity_key))
         child_parent = {
             "loan_schedule_item",

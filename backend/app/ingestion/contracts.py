@@ -106,6 +106,20 @@ class PartyKind(StrEnum):
     ORGANIZATION = "organization"
 
 
+MatchToken = Annotated[
+    str, Field(pattern=r"^[0-9a-f]{64}$", description="HMAC-SHA256 match key (hex)")
+]
+
+
+class IdentityTokens(_Contract):
+    """Keyed hashes of identity attributes, made at landing from the source's raw `identity`
+    object (app.identity.tokens). Raw values are never stored (owner decision D1)."""
+
+    national_id: MatchToken | None = None
+    date_of_birth: MatchToken | None = None
+    mobile: MatchToken | None = None
+
+
 class PartyRecord(_Contract):
     """Customer master (core banking CIF) or registry organization."""
 
@@ -117,11 +131,14 @@ class PartyRecord(_Contract):
     segment: Literal["mass", "affluent", "private", "sme", "corporate"] | None = None
     status: Literal["active", "dormant", "closed"]
     registration_number: Key | None = None  # organizations only (synthetic)
+    identity_tokens: IdentityTokens | None = None  # persons only
 
     @model_validator(mode="after")
     def _kind_rules(self) -> PartyRecord:
         if self.party_kind is PartyKind.PERSON and self.registration_number is not None:
             raise ValueError("registration_number is only for organizations")
+        if self.party_kind is PartyKind.ORGANIZATION and self.identity_tokens is not None:
+            raise ValueError("identity_tokens are only for persons")
         if not self.display_name.endswith("(synthetic)"):
             raise ValueError("display_name must end with '(synthetic)'")
         return self
@@ -134,6 +151,23 @@ class CrossReference(_Contract):
     source_party_key: Key
     party_key: Key
     verified: bool
+
+
+class SourceCustomer(_Contract):
+    """A product system's own customer record (loans, cards, wealth, insurance, complaints),
+    keyed by that system's customer key. It links to a party only through a verified
+    cross-reference, an approved match rule or a reviewer's decision (handbook §4)."""
+
+    source_party_key: Key
+    display_name: Annotated[str, Field(min_length=1, max_length=200)]
+    synthetic: SyntheticFlag
+    identity_tokens: IdentityTokens
+
+    @model_validator(mode="after")
+    def _synthetic_name(self) -> SourceCustomer:
+        if not self.display_name.endswith("(synthetic)"):
+            raise ValueError("display_name must end with '(synthetic)'")
+        return self
 
 
 class RelationshipManagerRecord(_Contract):
@@ -435,6 +469,11 @@ CONTRACTS: dict[tuple[SourceSystem, str], type[_Contract]] = {
     (SourceSystem.XREF, "cross_reference"): CrossReference,
     (SourceSystem.REGISTRY, "party"): PartyRecord,
     (SourceSystem.REGISTRY, "ownership_assertion"): OwnershipAssertion,
+    (SourceSystem.LOANS, "source_customer"): SourceCustomer,
+    (SourceSystem.CARDS, "source_customer"): SourceCustomer,
+    (SourceSystem.WEALTH, "source_customer"): SourceCustomer,
+    (SourceSystem.INSURANCE, "source_customer"): SourceCustomer,
+    (SourceSystem.COMPLAINTS, "source_customer"): SourceCustomer,
     (SourceSystem.LOANS, "loan"): LoanRecord,
     (SourceSystem.LOANS, "loan_schedule_item"): LoanScheduleItem,
     (SourceSystem.LOANS, "loan_repayment"): LoanRepayment,

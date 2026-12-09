@@ -17,6 +17,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.core.settings import Settings
+from app.identity.tokens import Tokenizer
 from app.ingestion.landing import LandingResult, land
 from finwoven_sim.lifecycle import SimulationResult
 
@@ -42,6 +43,15 @@ class StoreResult:
     run_id: uuid.UUID
     created: bool
     landing: LandingResult | None
+
+
+def _tokenizer(settings: Settings) -> Tokenizer:
+    secret = settings.match_key_secret.get_secret_value()
+    if not secret:
+        raise DataModeGuardError(
+            "FINWOVEN_MATCH_KEY_SECRET is not set: run `python scripts/dev.py init-secrets`"
+        )
+    return Tokenizer(secret)
 
 
 def run_id_for(institution_id: uuid.UUID, sim: SimulationResult) -> uuid.UUID:
@@ -124,5 +134,10 @@ def store(
                 psycopg.connect(settings.pg_conninfo("worker", database=database)) as wrk,
                 wrk.transaction(),
             ):
-                result = land(wrk, institution_id, (e.envelope() for e in sim.emissions))
+                result = land(
+                    wrk,
+                    institution_id,
+                    (e.envelope() for e in sim.emissions),
+                    tokenizer=_tokenizer(settings),
+                )
     return StoreResult(run_id, created=True, landing=result)

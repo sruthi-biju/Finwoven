@@ -19,7 +19,8 @@ from app.audit.recorder import record
 from app.core.db import tenant_transaction
 from app.core.logging import get_logger
 from app.core.settings import Settings
-from worker import projector
+from worker import identity_events, projector
+from worker.events import CANONICAL_EVENTS
 from worker.projector import OutboxEvent, PoisonEventError
 
 log = get_logger("finwoven.worker")
@@ -153,7 +154,10 @@ async def process_batch(
     result.claimed = len(events)
     for event in events:
         try:
-            applied = await projector.apply(driver, settings.neo4j_database, event, engine)
+            if event.event_type in CANONICAL_EVENTS:
+                applied = await identity_events.apply(settings, event)
+            else:
+                applied = await projector.apply(driver, settings.neo4j_database, event, engine)
         except PoisonEventError as exc:
             await _quarantine(engine, event, owner, _error_text(exc))
             result.quarantined += 1
