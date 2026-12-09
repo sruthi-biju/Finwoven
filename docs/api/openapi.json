@@ -1753,6 +1753,33 @@
     "/api/v1/customers": {
       "get": {
         "operationId": "listCustomers",
+        "parameters": [
+          {
+            "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+            "in": "header",
+            "name": "X-Finwoven-Purpose",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "relationship_service",
+                    "complaint_review",
+                    "identity_review",
+                    "audit_review",
+                    "machine_tool"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+              "title": "X-Finwoven-Purpose"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1843,6 +1870,16 @@
               }
             },
             "description": "Origin, CSRF or permission check failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Customers",
@@ -1901,6 +1938,31 @@
               ],
               "description": "Knowledge instant with UTC offset, not in the future (default: now).",
               "title": "Known At"
+            }
+          },
+          {
+            "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+            "in": "header",
+            "name": "X-Finwoven-Purpose",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "relationship_service",
+                    "complaint_review",
+                    "identity_review",
+                    "audit_review",
+                    "machine_tool"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+              "title": "X-Finwoven-Purpose"
             }
           }
         ],
@@ -2144,6 +2206,31 @@
               "description": "Show what was current at this instant (UTC offset required).",
               "title": "Known At"
             }
+          },
+          {
+            "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+            "in": "header",
+            "name": "X-Finwoven-Purpose",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "relationship_service",
+                    "complaint_review",
+                    "identity_review",
+                    "audit_review",
+                    "machine_tool"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+              "title": "X-Finwoven-Purpose"
+            }
           }
         ],
         "responses": {
@@ -2328,6 +2415,31 @@
               "exclusiveMinimum": 0,
               "title": "Insight Id",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+            "in": "header",
+            "name": "X-Finwoven-Purpose",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "relationship_service",
+                    "complaint_review",
+                    "identity_review",
+                    "audit_review",
+                    "machine_tool"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.",
+              "title": "X-Finwoven-Purpose"
             }
           }
         ],

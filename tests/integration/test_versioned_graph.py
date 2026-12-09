@@ -194,11 +194,13 @@ async def test_historical_graph_api(
     _write_salary_history(settings, inst, party_id)
     _enqueue(migrator, inst, party_id)
     await _drain(settings, driver)
-    rm = make_user(inst, "rm")
+    reader = make_user(inst, "compliance")  # sees every customer, with a stated purpose
     r = await app_client.post(
-        "/api/v1/auth/login", json={"username": rm["username"], "password": rm["password"]}
+        "/api/v1/auth/login",
+        json={"username": reader["username"], "password": reader["password"]},
     )
     assert r.status_code == 200
+    app_client.headers["X-Finwoven-Purpose"] = "audit_review"
 
     url = f"/api/v1/customers/{key}/graph"
     r = await app_client.get(
@@ -229,7 +231,7 @@ async def test_historical_graph_api(
         assert r.headers["content-type"].startswith("application/problem+json")
 
     # Today's authorization applies: another institution's user cannot read the history.
-    other = make_user(make_institution("vg-other"), "rm")
+    other = make_user(make_institution("vg-other"), "compliance")
     await app_client.post(
         "/api/v1/auth/login", json={"username": other["username"], "password": other["password"]}
     )

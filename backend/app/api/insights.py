@@ -22,10 +22,17 @@ from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
-from app.api.customers import CustomerId, CustomerReader
+from app.api.customers import CustomerId
 from app.audit.recorder import record
 from app.auth.deps import require
 from app.auth.principal import Principal
+from app.auth.scope import (
+    ScopedReader,
+    audit_access,
+    insight_visible,
+    require_party,
+    resolve,
+)
 from app.core.db import tenant_transaction
 from app.core.problems import Problem, problem_responses
 
@@ -146,23 +153,22 @@ async def _snapshot_info(conn: Any, s: Any) -> SnapshotInfo:
 async def customer_insights(
     customer_id: CustomerId,
     request: Request,
-    principal: CustomerReader,
+    caller: ScopedReader,
     known_at: Annotated[
         datetime | None,
         Query(description="Show what was current at this instant (UTC offset required)."),
     ] = None,
 ) -> CustomerInsights:
     now = datetime.now(UTC)
+    principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
-        # Unknown customer first (404), then the time checks (422): the same answer whatever
-        # time is asked for a customer this caller cannot see.
-        exists = (
-            await conn.execute(
-                text("SELECT 1 FROM party WHERE party_key = :key"), {"key": customer_id}
-            )
-        ).first()
-        if exists is None:
-            raise Problem(404, "Customer not found.")
+        # Unknown or out-of-scope customer first (404), then the time checks (422): the same
+        # answer whatever time is asked for a customer this caller cannot see.
+        scope = await resolve(conn, principal, caller.purpose)
+        await require_party(conn, scope, customer_id)
+        await audit_access(
+            conn, scope, customer_id=customer_id, view="insights", historical=known_at is not None
+        )
         if known_at is not None and known_at.tzinfo is None:
             raise Problem(422, "known_at must include a UTC offset")
         at = (known_at or now).astimezone(UTC)
@@ -207,9 +213,13 @@ async def customer_insights(
     responses=problem_responses(401, 403, 404, 422),
 )
 async def insight_evidence(
-    insight_id: Annotated[int, Path(gt=0)], request: Request, principal: CustomerReader
+    insight_id: Annotated[int, Path(gt=0)], request: Request, caller: ScopedReader
 ) -> Evidence:
+    principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        scope = await resolve(conn, principal, caller.purpose)
+        if not await insight_visible(conn, scope, insight_id):
+            raise Problem(404, "Insight not found.")
         row = (
             await conn.execute(
                 text(_INSIGHTS + " WHERE i.insight_id = :id" + _GROUP), {"id": insight_id}
@@ -224,6 +234,7 @@ async def insight_evidence(
             )
         ).one()
         info = await _snapshot_info(conn, s)
+        await audit_access(conn, scope, customer_id=s.party_key, view="evidence")
     insight = _insight(row)
     cited = set(insight.evidence)
     features = {
@@ -254,6 +265,9 @@ async def review_need(
     status = "confirmed" if body.decision == "confirm" else "dismissed"
     inst = principal.institution_id
     async with tenant_transaction(request.app.state.pg_engine, inst) as conn:
+        scope = await resolve(conn, principal, None)
+        if not await insight_visible(conn, scope, insight_id):
+            raise Problem(404, "Insight not found.")
         current = (
             await conn.execute(
                 text(

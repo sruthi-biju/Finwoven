@@ -938,6 +938,14 @@ export type MeResponse = MeResponses[keyof MeResponses];
 
 export type ListCustomersData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path?: never;
     query?: never;
     url: '/api/v1/customers';
@@ -972,6 +980,10 @@ export type ListCustomersErrors = {
         type: string;
         [key: string]: unknown;
     };
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
 };
 
 export type ListCustomersError = ListCustomersErrors[keyof ListCustomersErrors];
@@ -989,6 +1001,14 @@ export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersRe
 
 export type GetCustomerGraphData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path: {
         /**
          * Customer Id
@@ -1098,6 +1118,14 @@ export type GetCustomerGraphResponse = GetCustomerGraphResponses[keyof GetCustom
 
 export type GetCustomerInsightsData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path: {
         /**
          * Customer Id
@@ -1187,6 +1215,14 @@ export type GetCustomerInsightsResponse = GetCustomerInsightsResponses[keyof Get
 
 export type GetInsightEvidenceData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path: {
         /**
          * Insight Id

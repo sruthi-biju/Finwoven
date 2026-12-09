@@ -146,16 +146,20 @@ async def test_api_insights_evidence_and_review(
     migrator: psycopg.Connection,
     make_institution: Callable[[str], uuid.UUID],
     make_user: Callable[..., dict[str, object]],
+    rm_of: Callable[[uuid.UUID, str], tuple[str, str]],
 ) -> None:
     inst = computed
     key, first = migrator.execute(
         "SELECT p.party_key, s.computed_at FROM decision_snapshot s JOIN party p"
         " USING (institution_id, party_id) WHERE s.institution_id = %s AND s.status = 'current'"
         " AND EXISTS (SELECT 1 FROM insight i WHERE i.snapshot_id = s.snapshot_id"
-        "   AND i.kind = 'need' AND i.review_status = 'open') LIMIT 1",
+        "   AND i.kind = 'need' AND i.review_status = 'open')"
+        " AND EXISTS (SELECT 1 FROM rm_assignment a WHERE a.party_id = s.party_id"
+        "   AND a.system_to IS NULL AND a.valid_from <= CURRENT_DATE"
+        "   AND (a.valid_to IS NULL OR a.valid_to > CURRENT_DATE)) LIMIT 1",
         (inst,),
     ).fetchone()
-    rm = make_user(inst, "rm")
+    rm = make_user(inst, "rm", rm_key=rm_of(inst, key)[0])
     csrf = await _login(app_client, rm)
     r = await app_client.get(f"/api/v1/customers/{key}/insights")
     assert r.status_code == 200, r.text
@@ -252,3 +256,67 @@ async def test_party_changed_for_unknown_party_is_poison(
         )
         with pytest.raises(PoisonEventError):
             await _queue_insights(worker_engine, event)
+
+
+async def test_customer_scope_on_insights_evidence_and_review(
+    computed: uuid.UUID,
+    app_client: AsyncClient,
+    migrator: psycopg.Connection,
+    make_user: Callable[..., dict[str, object]],
+) -> None:
+    """GOV-01: an RM reaches only their own customers' insights, evidence and needs; compliance
+    needs a stated purpose and every read is audited with it; history reads are audited."""
+    inst = computed
+    rows = migrator.execute(
+        "SELECT r.rm_key, p.party_key, i.insight_id FROM insight i"
+        " JOIN decision_snapshot s ON s.snapshot_id = i.snapshot_id AND s.status = 'current'"
+        " JOIN party p ON p.party_id = i.party_id"
+        " JOIN rm_assignment a ON a.party_id = i.party_id AND a.system_to IS NULL"
+        "   AND a.valid_from <= CURRENT_DATE AND (a.valid_to IS NULL OR a.valid_to > CURRENT_DATE)"
+        " JOIN relationship_manager r ON r.rm_id = a.rm_id"
+        " WHERE i.institution_id = %s AND i.kind = 'need' AND i.review_status = 'open'"
+        " ORDER BY r.rm_key, p.party_key",
+        (inst,),
+    ).fetchall()
+    by_rm: dict[str, tuple[str, int]] = {}
+    for rm_key, key, insight_id in rows:
+        by_rm.setdefault(rm_key, (key, insight_id))
+    assert len(by_rm) >= 2, "needs customers of two RMs"
+    (rm_a, (key_a, need_a)), (_, (key_b, need_b)) = list(by_rm.items())[:2]
+
+    csrf = await _login(app_client, make_user(inst, "rm", rm_key=rm_a))
+    assert (await app_client.get(f"/api/v1/customers/{key_a}/insights")).status_code == 200
+    assert (await app_client.get(f"/api/v1/customers/{key_b}/insights")).status_code == 404
+    assert (await app_client.get(f"/api/v1/evidence/{need_a}")).status_code == 200
+    assert (await app_client.get(f"/api/v1/evidence/{need_b}")).status_code == 404
+    review = await app_client.post(
+        f"/api/v1/insights/{need_b}/review",
+        json={"decision": "dismiss"},
+        headers={"x-csrf-token": csrf},
+    )
+    assert review.status_code == 404
+    past = datetime.now(UTC).isoformat()
+    assert (
+        await app_client.get(f"/api/v1/customers/{key_a}/insights", params={"known_at": past})
+    ).status_code == 200
+
+    await _login(app_client, make_user(inst, "compliance"))
+    assert (await app_client.get(f"/api/v1/customers/{key_b}/insights")).status_code == 403
+    bad = await app_client.get(
+        f"/api/v1/customers/{key_b}/insights", headers={"X-Finwoven-Purpose": "curiosity"}
+    )
+    assert bad.status_code == 422
+    ok = await app_client.get(
+        f"/api/v1/evidence/{need_b}", headers={"X-Finwoven-Purpose": "complaint_review"}
+    )
+    assert ok.status_code == 200
+
+    audit = migrator.execute(
+        "SELECT actor_type, target_id, details->>'view', details->>'purpose',"
+        " (details->>'historical')::boolean FROM audit_event"
+        " WHERE institution_id = %s AND action = 'customer.read' ORDER BY occurred_at",
+        (inst,),
+    ).fetchall()
+    assert ("user", key_a, "insights", "relationship_service", True) in audit
+    assert ("user", key_b, "evidence", "complaint_review", False) in audit
+    assert not any(row[1] == key_a and not row[4] for row in audit)  # own, current: not logged

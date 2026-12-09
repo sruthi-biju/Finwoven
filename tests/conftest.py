@@ -156,14 +156,31 @@ def make_user(migrator: psycopg.Connection) -> Callable[..., dict[str, object]]:
     hashed = hash_password(TEST_PASSWORD)
 
     def _make(
-        institution_id: uuid.UUID, role: str = "rm", active: bool = True
+        institution_id: uuid.UUID,
+        role: str = "rm",
+        active: bool = True,
+        *,
+        rm_key: str | None = None,
+        branch_code: str | None = None,
     ) -> dict[str, object]:
+        """rm_key / branch_code give an RM or manager their customer scope (Phase 4)."""
         user_id = uuid.uuid4()
         username = f"u-{user_id.hex[:16]}"
         migrator.execute(
             "INSERT INTO app_user (user_id, institution_id, username, display_name, role, "
-            "password_hash, is_active) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            (user_id, institution_id, username, f"Synthetic {role}", role, hashed, active),
+            "password_hash, is_active, rm_key, branch_code)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                user_id,
+                institution_id,
+                username,
+                f"Synthetic {role}",
+                role,
+                hashed,
+                active,
+                rm_key,
+                branch_code,
+            ),
         )
         return {
             "user_id": user_id,
@@ -174,6 +191,25 @@ def make_user(migrator: psycopg.Connection) -> Callable[..., dict[str, object]]:
         }
 
     return _make
+
+
+@pytest.fixture
+def rm_of(migrator: psycopg.Connection) -> Callable[[uuid.UUID, str], tuple[str, str]]:
+    """(rm_key, branch_code) of the RM a customer is assigned to today."""
+
+    def _rm(institution_id: uuid.UUID, party_key: str) -> tuple[str, str]:
+        row = migrator.execute(
+            "SELECT r.rm_key, r.branch_code FROM rm_assignment a"
+            " JOIN relationship_manager r USING (institution_id, rm_id)"
+            " JOIN party p USING (institution_id, party_id)"
+            " WHERE a.institution_id = %s AND p.party_key = %s AND a.system_to IS NULL"
+            " AND a.valid_from <= CURRENT_DATE AND (a.valid_to IS NULL OR a.valid_to > CURRENT_DATE)",
+            (institution_id, party_key),
+        ).fetchone()
+        assert row is not None, f"{party_key} has no RM today"
+        return str(row[0]), str(row[1])
+
+    return _rm
 
 
 if os.name == "nt":  # psycopg async needs a selector loop on Windows

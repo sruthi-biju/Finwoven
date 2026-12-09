@@ -18,6 +18,7 @@ from sqlalchemy import text
 
 from app.auth.deps import require
 from app.auth.principal import Principal
+from app.auth.scope import ScopedReader, audit_access, require_party, resolve
 from app.core.db import current_version, tenant_transaction
 from app.core.problems import Problem, problem_responses
 from app.core.temporal import AsOf
@@ -43,7 +44,7 @@ LIST_SQL = f"""
         SELECT array_append(array_agg(m.merged_party_id), p.party_id) AS v
         FROM party_merge m WHERE m.survivor_party_id = p.party_id AND m.system_to IS NULL
     ) ids
-    WHERE p.status <> 'merged'
+    WHERE p.status <> 'merged' AND {{scope}}
     ORDER BY p.party_kind DESC, p.party_key
     LIMIT 200
 """  # noqa: S608 - constant aliases only
@@ -116,9 +117,12 @@ GRAPH_LIMIT = 300  # neighbours per snapshot; `truncated` says when more exist
     operation_id="listCustomers",
     responses=problem_responses(401, 403),
 )
-async def list_customers(request: Request, principal: CustomerReader) -> list[CustomerSummary]:
+async def list_customers(request: Request, caller: ScopedReader) -> list[CustomerSummary]:
+    principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
-        rows = (await conn.execute(text(LIST_SQL))).all()
+        scope = await resolve(conn, principal, caller.purpose)
+        pred, params = scope.predicate("p.party_id")
+        rows = (await conn.execute(text(LIST_SQL.replace("{scope}", pred)), params)).all()
     return [
         CustomerSummary(
             customer_id=r.party_key,
@@ -179,7 +183,7 @@ def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
 async def customer_graph(
     customer_id: CustomerId,
     request: Request,
-    principal: CustomerReader,
+    caller: ScopedReader,
     valid_at: Annotated[
         date | None, Query(description="Business date (default: today, UTC).")
     ] = None,
@@ -188,10 +192,18 @@ async def customer_graph(
         Query(description="Knowledge instant with UTC offset, not in the future (default: now)."),
     ] = None,
 ) -> CustomerGraph:
-    try:
-        point = AsOf.resolve(valid_at, known_at, now=datetime.now(UTC))
-    except ValueError as exc:
-        raise Problem(422, str(exc)) from None
+    principal = caller.principal
+    async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        # Out of scope or unknown first (404), whatever time is asked; then the time checks.
+        scope = await resolve(conn, principal, caller.purpose)
+        await require_party(conn, scope, customer_id)
+        try:
+            point = AsOf.resolve(valid_at, known_at, now=datetime.now(UTC))
+        except ValueError as exc:
+            raise Problem(422, str(exc)) from None
+        await audit_access(
+            conn, scope, customer_id=customer_id, view="graph", historical=known_at is not None
+        )
     rows = await request.app.state.graph_reader.run(
         "party.graph",
         institution_id=str(principal.institution_id),

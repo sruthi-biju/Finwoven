@@ -18,6 +18,7 @@ from finwoven_sim.params import SimParams, hand_set_provenance
 from finwoven_sim.store import store
 
 pytestmark = pytest.mark.integration
+IDENTITY_PURPOSE = {"X-Finwoven-Purpose": "identity_review"}
 
 IDENTITY_RATES = {
     "unverified_xref": 0.25,
@@ -227,7 +228,10 @@ async def test_merge_hides_duplicate_and_split_restores_it(
     with psycopg.connect(settings.pg_conninfo("worker"), autocommit=True) as conn:
         result = apply_case(conn, inst, case_id)
     assert len(result.changed_parties) == 2
-    keys = [c["customer_id"] for c in (await app_client.get("/api/v1/customers")).json()]
+    keys = [
+        c["customer_id"]
+        for c in (await app_client.get("/api/v1/customers", headers=IDENTITY_PURPOSE)).json()
+    ]
     assert survivor in keys and merged not in keys
     merges = (await app_client.get("/api/v1/identity/merges")).json()
     merge = next(m for m in merges if m["merged"]["customer_id"] == merged)
@@ -241,7 +245,10 @@ async def test_merge_hides_duplicate_and_split_restores_it(
         split = split_merge(conn, inst, merge["merge_id"], uuid.UUID(str(reviewer["user_id"])))
         assert not split.noop
         assert split_merge(conn, inst, merge["merge_id"], uuid.UUID(str(reviewer["user_id"]))).noop
-    keys = [c["customer_id"] for c in (await app_client.get("/api/v1/customers")).json()]
+    keys = [
+        c["customer_id"]
+        for c in (await app_client.get("/api/v1/customers", headers=IDENTITY_PURPOSE)).json()
+    ]
     assert merged in keys
     lineage = migrator.execute(
         "SELECT system_to IS NOT NULL, split_by FROM party_merge WHERE merge_id = %s",

@@ -612,7 +612,7 @@ def run_processes(extra_env: dict[str, str] | None = None) -> int:
 
 
 def cmd_seed(args: argparse.Namespace) -> int:
-    return uv_run(
+    code = uv_run(
         [
             "python",
             "-m",
@@ -624,6 +624,10 @@ def cmd_seed(args: argparse.Namespace) -> int:
             args.scale,
         ]
     )
+    if code != 0:
+        return code
+    # Link the demo RM and manager to the loaded RMs (customer scope); passwords unchanged.
+    return devtools("seed-users")
 
 
 def cmd_ingest(args: argparse.Namespace) -> int:
