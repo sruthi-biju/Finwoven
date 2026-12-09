@@ -297,19 +297,7 @@ async def record_interest(
             )
         ).one()
         # Re-project the customer so the graph shows the declared interest.
-        await conn.execute(
-            text(
-                "INSERT INTO outbox_event (event_id, institution_id, aggregate_type,"
-                " aggregate_id, event_type, payload) VALUES (:eid, :inst, 'party', :agg,"
-                " 'party.changed', CAST(:payload AS jsonb))"
-            ),
-            {
-                "eid": uuid.uuid4(),
-                "inst": principal.institution_id,
-                "agg": str(party),
-                "payload": json.dumps({"party_id": str(party)}),
-            },
-        )
+        await store.reproject(conn, principal.institution_id, party)
         return WriteOut(
             kind="interest", version_id=row.feedback_id, replaced=[], trimmed=0, replayed=False
         )

@@ -327,3 +327,47 @@ async def test_wealth_tools_read_only_users_only_and_audited(
     assert (await wealth_client.get("/api/v1/tools/wealth", headers=bearer)).status_code == 403
     await _login(app_client, world["rm"])
     assert (await app_client.get("/api/v1/tools/wealth")).status_code == 404
+
+
+@pytest.mark.neo4j
+async def test_goals_and_plans_reach_the_graph(
+    wealth_client: AsyncClient,
+    settings: Settings,
+    world: dict[str, Any],
+    neo4j_available: None,
+) -> None:
+    from neo4j import WRITE_ACCESS, GraphDatabase
+
+    from app.core.db import create_engine_for
+    from app.graph.driver import create_driver
+    from app.graph.queries import write_query
+    from worker.outbox import process_batch
+
+    h = await _login(wealth_client, world["rm"])
+    base = f"/api/v1/customers/{world['key']}/wealth"
+    await _complete_profile(wealth_client, h, base)
+    plan = await _plan(wealth_client, h, base)
+    driver = create_driver(settings)
+    engine = create_engine_for(settings, "worker")
+    try:
+        for _ in range(50):
+            if (await process_batch(engine, driver, settings, "test-plans")).claimed == 0:
+                break
+        r = await wealth_client.get(f"/api/v1/customers/{world['key']}/graph")
+        assert r.status_code == 200, r.text
+        nodes = {n["id"]: n for n in r.json()["nodes"]}
+        kinds = {e["kind"] for e in r.json()["edges"]}
+        assert {"has_goal", "has_plan"} <= kinds
+        node = nodes[f"wealth_plan:plan-{plan['plan_id']}"]
+        assert node["kind"] == "wealth_plan" and node["status"] == "draft"
+        goals = [n for n in nodes.values() if n["kind"] == "goal"]
+        assert goals and goals[0]["label"] == "Child's university"
+    finally:
+        await engine.dispose()
+        await driver.close()
+        auth = (settings.neo4j_user, settings.neo4j_password.get_secret_value())
+        with GraphDatabase.driver(settings.neo4j_uri, auth=auth) as d:
+            with d.session(database=settings.neo4j_database, default_access_mode=WRITE_ACCESS) as s:
+                s.run(
+                    write_query("test.cleanup_institution"), {"institution_id": str(world["inst"])}
+                ).consume()

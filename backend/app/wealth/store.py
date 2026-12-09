@@ -12,6 +12,7 @@ platform knew it then. Table and column names come from the constants below, nev
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import date, datetime
 from typing import Any
 
@@ -305,4 +306,22 @@ def to_policy(row: dict[str, Any] | None) -> Policy | None:
         policy_id=row["policy_id"],
         version=row["version"],
         approval_basis=row["approval_basis"],
+    )
+
+
+async def reproject(conn: AsyncConnection, institution_id: Any, party: str) -> None:
+    """Queue a party.changed event so the worker re-projects the customer (goals, plans and
+    declared interest appear in the graph); same transaction as the change."""
+    await conn.execute(
+        text(
+            "INSERT INTO outbox_event (event_id, institution_id, aggregate_type,"
+            " aggregate_id, event_type, payload) VALUES (:eid, :inst, 'party', :agg,"
+            " 'party.changed', CAST(:payload AS jsonb))"
+        ),
+        {
+            "eid": uuid.uuid4(),
+            "inst": institution_id,
+            "agg": str(party),
+            "payload": json.dumps({"party_id": str(party)}),
+        },
     )

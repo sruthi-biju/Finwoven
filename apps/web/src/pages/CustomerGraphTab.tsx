@@ -31,6 +31,7 @@ import {
   localToIso,
   type Lens,
 } from "../lib/graph"
+import { useAuth } from "../lib/auth"
 import { useInsights } from "../lib/queries"
 import { useTheme } from "../lib/theme"
 import { cn } from "../lib/utils"
@@ -265,7 +266,9 @@ export function CustomerGraphTab() {
   const elements = useMemo(() => (graph.data ? graphElements(graph.data) : []), [graph.data])
   const rows = useMemo(() => (graph.data ? graphRows(graph.data) : []), [graph.data])
   const centre = graph.data ? `customer:${graph.data.customer_id}` : ""
-  const focus = useMemo(() => lensNodeIds(insights.data, lens, centre), [insights.data, lens, centre])
+  const { user } = useAuth()
+  const wealthOn = (user?.features ?? []).includes("wealth")
+  const focus = useMemo(() => lensNodeIds(insights.data, lens, centre, graph.data), [insights.data, lens, centre, graph.data])
   const diff = compare.data
   const added = useMemo(() => new Set(diff?.added_nodes.map((n) => n.id) ?? []), [diff])
   const changed = useMemo(
@@ -368,7 +371,7 @@ export function CustomerGraphTab() {
           description={`${String(g.nodes.length)} nodes, ${String(g.edges.length)} relationships${g.truncated ? " (more exist than shown: use the table filters or a narrower date)" : ""}`}
           actions={
             <div role="radiogroup" aria-label="Lens" className="inline-flex rounded-lg border p-0.5">
-              {LENSES.map((l) => (
+              {LENSES.filter((l) => l.id !== "wealth" || wealthOn).map((l) => (
                 <button
                   key={l.id}
                   type="button"

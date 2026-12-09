@@ -678,6 +678,7 @@ async def record_goal(
                 "status": body.status,
             },
         )
+        await store.reproject(conn, principal.institution_id, party)
         return WriteOut(kind="goal", goal_key=key, replayed=False, **done)
 
     return await _write(

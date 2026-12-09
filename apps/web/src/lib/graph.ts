@@ -25,6 +25,9 @@ export const KIND_META: Record<string, KindMeta> = {
   relationship_manager: { label: "Relationship manager", ring: 2, shape: "round-rectangle", light: "#4054b2", dark: "#8fa0f0", swatch: "bg-[#4054b2] dark:bg-[#8fa0f0]" },
   organization: { label: "Related organisation", ring: 2, shape: "hexagon", light: "#9a7b1c", dark: "#d9b955", swatch: "bg-[#9a7b1c] dark:bg-[#d9b955]" },
   person: { label: "Related person", ring: 2, shape: "hexagon", light: "#8a6a12", dark: "#cfae48", swatch: "bg-[#8a6a12] dark:bg-[#cfae48]" },
+  sector: { label: "Sector of interest", ring: 2, shape: "round-rectangle", light: "#0e7490", dark: "#5fc4dc", swatch: "bg-[#0e7490] dark:bg-[#5fc4dc]" },
+  goal: { label: "Investor goal", ring: 2, shape: "round-tag", light: "#7c3aed", dark: "#b99af7", swatch: "bg-[#7c3aed] dark:bg-[#b99af7]" },
+  wealth_plan: { label: "RM plan", ring: 2, shape: "round-rectangle", light: "#a21caf", dark: "#e08aea", swatch: "bg-[#a21caf] dark:bg-[#e08aea]" },
   other: { label: "Other", ring: 2, shape: "ellipse", light: "#6b7280", dark: "#9ca3af", swatch: "bg-[#6b7280] dark:bg-[#9ca3af]" },
 }
 
@@ -37,7 +40,7 @@ const MAX_LABEL = 22
 /** Short canvas label: the type plus the tail of the key, so two savings accounts differ. The full
  * label is in the inspector and the table. */
 export function shortLabel(node: GraphNode): string {
-  if (node.kind === "customer" || node.kind === "relationship_manager" || node.kind === "organization" || node.kind === "person") {
+  if (["customer", "relationship_manager", "organization", "person", "sector", "goal", "wealth_plan"].includes(node.kind)) {
     // The page already marks all data as synthetic; the canvas drops the suffix to save room.
     const name = node.label.replace(/ \(synthetic\)$/, "")
     return name.length > MAX_LABEL ? `${name.slice(0, MAX_LABEL - 1)}…` : name
@@ -127,13 +130,17 @@ export function refToNodeId(ref: string): string | null {
   return kind ? `${kind}:${ref.slice(i + 1)}` : null
 }
 
-export type Lens = "all" | "risk" | "opportunity"
+export type Lens = "all" | "risk" | "opportunity" | "wealth"
 
 export const LENSES: { id: Lens; label: string; description: string }[] = [
   { id: "all", label: "Everything", description: "All relationships" },
   { id: "risk", label: "Risk and service", description: "Records cited by the attention flag and service actions" },
   { id: "opportunity", label: "Opportunities", description: "Records cited by eligible candidates and needs" },
+  { id: "wealth", label: "Wealth", description: "Goals, RM plans, declared sector interest, investments and profile facts" },
 ]
+
+/** Node kinds the wealth lens keeps (no insight citations needed). */
+export const WEALTH_KINDS = new Set(["goal", "wealth_plan", "sector", "wealth_holding", "profile_fact"])
 
 function lensInsights(insights: CustomerInsights, lens: Lens): InsightOut[] {
   if (lens === "risk") return [...(insights.churn ? [insights.churn] : []), ...insights.actions]
@@ -142,7 +149,16 @@ function lensInsights(insights: CustomerInsights, lens: Lens): InsightOut[] {
 }
 
 /** Node ids a lens highlights: the records its insights cite. The centre is always kept. */
-export function lensNodeIds(insights: CustomerInsights | null | undefined, lens: Lens, centre: string): Set<string> | null {
+export function lensNodeIds(
+  insights: CustomerInsights | null | undefined,
+  lens: Lens,
+  centre: string,
+  graph?: CustomerGraph | null,
+): Set<string> | null {
+  if (lens === "wealth") {
+    if (!graph) return null
+    return new Set([centre, ...graph.nodes.filter((n) => WEALTH_KINDS.has(n.kind)).map((n) => n.id)])
+  }
   if (lens === "all" || !insights) return null
   const ids = new Set<string>([centre])
   for (const insight of lensInsights(insights, lens)) {

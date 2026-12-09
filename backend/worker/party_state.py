@@ -118,6 +118,26 @@ QUERIES: dict[str, str] = {
         WHERE f.party_id = :party_id
         ORDER BY f.sector_key, f.recorded_at, f.feedback_id
     """,
+    # Investor goals (wealth 5A): every bitemporal version, like profile facts. Empty when
+    # wealth is off.
+    "goals": """
+        SELECT g.version_id, g.goal_key AS key, g.label, g.kind AS type,
+               g.target_amount_minor AS amount_minor, g.currency, g.target_date, g.status,
+               g.valid_from, g.valid_to, g.system_from, g.system_to
+        FROM investor_goal g WHERE g.party_id = :party_id
+        ORDER BY g.goal_key, g.system_from, g.valid_from
+    """,
+    # RM plans (wealth 5E): one node per plan from the day it was made; its current status is
+    # a node property (status changes are audited in PostgreSQL). `goal_version` is the goal
+    # version the plan was built on, for ADDRESSES_GOAL.
+    "plans": """
+        SELECT w.plan_id AS version_id, 'plan-' || w.plan_id AS key, w.goal_key, w.status,
+               (w.fingerprint ->> 'goal_version')::bigint AS goal_version,
+               w.created_at::date AS valid_from, NULL::date AS valid_to,
+               w.created_at AS system_from, NULL::timestamptz AS system_to
+        FROM wealth_plan w WHERE w.party_id = :party_id
+        ORDER BY w.created_at, w.plan_id
+    """,
     # Merge lineage: merges have system time only (a merge is a decision, not a business fact).
     "merged_into": """
         SELECT s.party_id::text AS id, s.party_key AS key, s.display_name AS name,

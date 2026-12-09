@@ -323,6 +323,7 @@ async def create_plan(
                 },
             )
         ).one()
+        await store.reproject(conn, principal.institution_id, party)
         return WriteOut(
             kind="plan",
             version_id=row.plan_id,
@@ -402,6 +403,7 @@ async def _transition(
                 {"s": to, "id": plan_id},
             )
         await _audit(conn, principal, f"wealth.plan.{to}", plan_id)
+        await store.reproject(conn, principal.institution_id, party)
         return await _plan_out(conn, await _load(conn, plan_id, party), principal)
 
 
@@ -556,4 +558,5 @@ async def review_plan(
             {"s": body.decision, "id": plan_id},
         )
         await _audit(conn, principal, f"wealth.plan.{body.decision}", plan_id)
+        await store.reproject(conn, principal.institution_id, str(r.party_id))
         return await _plan_out(conn, await _load(conn, plan_id), principal, stale=stale)
