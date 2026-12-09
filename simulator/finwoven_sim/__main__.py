@@ -3,6 +3,7 @@
 python -m finwoven_sim lifecycle --seed 42 --scale standard
 python -m finwoven_sim lifecycle --seed 42 --scale tiny      (quick check: 24 customers)
 python -m finwoven_sim wealth --seed 42      (synthetic wealth fact-finds, after lifecycle)
+python -m finwoven_sim research --seed 42    (synthetic sector research fixtures)
 python -m finwoven_sim derive --uci FILE --ibm-aml FILE
 """
 
@@ -65,6 +66,42 @@ def wealth(argv: list[str]) -> int:
     return 0
 
 
+def research(argv: list[str]) -> int:
+    import asyncio
+    from datetime import UTC, datetime
+
+    import psycopg
+
+    from app.core.db import create_engine_for
+    from app.market_intelligence.loader import load
+    from finwoven_sim.research import feed
+    from worker.research import refresh_dossiers
+
+    parser = argparse.ArgumentParser(prog="finwoven_sim research")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args(argv)
+    settings = get_settings()
+    catalog, deliveries = feed(datetime.now(UTC).date(), args.seed)
+    with psycopg.connect(settings.pg_conninfo("worker")) as conn:
+        for n, delivery in enumerate(deliveries, 1):
+            r = load(conn, DEMO_INSTITUTION_ID, delivery, catalog)
+            reasons = ", ".join(f"{k} {v}" for k, v in sorted(r.reasons.items())) or "none"
+            print(
+                f"delivery {n}: accepted {r.accepted}, duplicates {r.duplicates},"
+                f" rejected {r.rejected} ({reasons})"
+            )
+
+    async def refresh() -> int:
+        engine = create_engine_for(settings, "worker")
+        try:
+            return await refresh_dossiers(engine, DEMO_INSTITUTION_ID)
+        finally:
+            await engine.dispose()
+
+    print(f"refreshed {asyncio.run(refresh())} sector dossiers")
+    return 0
+
+
 def ingest_run() -> int:
     from app.devtools.ingest import run
 
@@ -78,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
         return lifecycle(args[1:])
     if args and args[0] == "wealth":
         return wealth(args[1:])
+    if args and args[0] == "research":
+        return research(args[1:])
     if args and args[0] == "derive":
         from finwoven_sim.derive import main as derive_main
 

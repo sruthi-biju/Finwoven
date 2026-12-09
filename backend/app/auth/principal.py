@@ -24,6 +24,7 @@ Permission = Literal[
     "action:propose",
     "action:approve",
     "wealth:write",
+    "research:review",
 ]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
@@ -48,6 +49,8 @@ ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
             "rules:read",
             "rules:write",
             "rules:approve",
+            # Material sector research events (Phase 5B) until an analyst role exists.
+            "research:review",
         }
     ),
     "admin": frozenset({"audit:read", "pipeline:read", "rules:read", "rules:write"}),
