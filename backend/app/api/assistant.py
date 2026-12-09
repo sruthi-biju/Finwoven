@@ -154,7 +154,7 @@ async def list_gaps(
                 roles=list(r.roles),
                 first_asked=r.first_asked,
                 last_asked=r.last_asked,
-                nearest_tools=[t for t in (r.nearest or '').split(',') if t],
+                nearest_tools=[t for t in (r.nearest or "").split(",") if t],
             )
             for r in rows
         ],
