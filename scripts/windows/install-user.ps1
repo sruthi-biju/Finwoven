@@ -86,7 +86,12 @@ function Get-Json([string]$Url) {
 }
 
 function Assert-Sha256([string]$File, [string]$Expected) {
-    $actual = (Get-FileHash -Algorithm SHA256 -Path $File).Hash.ToLowerInvariant()
+    # .NET directly rather than Get-FileHash, which is missing when Windows PowerShell 5.1 is
+    # started from PowerShell 7 (VS Code's default terminal) with PowerShell 7's module path.
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($File)
+    try { $bytes = $sha.ComputeHash($stream) } finally { $stream.Dispose(); $sha.Dispose() }
+    $actual = -join ($bytes | ForEach-Object { $_.ToString('x2') })
     if ($actual -ne $Expected.ToLowerInvariant()) {
         Remove-Item $File -Force
         throw "SHA-256 mismatch for $File (expected $Expected, got $actual); the download was removed, re-run to retry."

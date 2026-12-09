@@ -203,7 +203,7 @@ jobs:
           try {
             `$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
             "elevated: `$admin" | Out-File -FilePath '$log' -Encoding utf8
-            & '$script' -SkipUv *>> '$log'
+            & '$script' -SkipUv *>&1 | Out-File -FilePath '$log' -Append -Encoding utf8
             `$code = 0
           } catch { (`$_ | Out-String) | Out-File -Append -FilePath '$log' -Encoding utf8 }
           Set-Content -Path '$done' -Value `$code

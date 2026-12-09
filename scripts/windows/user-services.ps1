@@ -8,6 +8,16 @@
   again. Dot-source this file; it defines functions only.
 #>
 
+if ($PSVersionTable.PSEdition -eq 'Desktop' -and $env:PSModulePath -match 'PowerShell\\7') {
+    # Windows PowerShell 5.1 started from PowerShell 7 inherits 7's module path, which hides
+    # 5.1's own modules (Get-FileHash, Expand-Archive, Get-CimInstance). Use 5.1's default path.
+    $env:PSModulePath = @(
+        (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules'),
+        (Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules'),
+        (Join-Path $env:SystemRoot 'system32\WindowsPowerShell\v1.0\Modules')
+    ) -join ';'
+}
+
 $script:RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:EnvFile = Join-Path $script:RepoRoot '.env'
 
