@@ -10,7 +10,7 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 |---|---|---|
 | S0 | `dev.py doctor`: RAM/cores/disk minimums, version pins, ports, .env, ARM64 guard | verified (CI ubuntu) |
 | S1 | Repo skeleton, exact pins, uv.lock, ruff/mypy strict, import-linter, pre-commit + gitleaks | verified (CI ubuntu) |
-| S2 | Install/start/stop/status scripts, Windows and Ubuntu; services on 127.0.0.1, capped config | verified (CI ubuntu and windows-2025); owner device run pending |
+| S2 | Install/start/stop/status scripts, Windows and Ubuntu; services on 127.0.0.1, capped config | verified (CI ubuntu and windows-2025, owner Windows device) |
 | S3 | Settings (synthetic-only guard), roles and databases (`init-db`, idempotent) | verified (CI ubuntu) |
 | S4 | Async FastAPI core: JSON logs with redaction, RFC 9457 problems, security headers, health live/ready | verified (CI ubuntu) |
 | S5 | Alembic + Neo4j migrations; RLS FORCE on every institution table; append-only audit | verified (CI ubuntu) |
@@ -39,8 +39,11 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   the Temurin-through-winget step is still unverified.
 - Owner device run (2026-12-09, Windows x64, repo on D:): install.ps1 completed: uv, Python
   3.14.10, 94 backend packages, .env, Node 26.14.0, Temurin 21.0.13 through winget (now verified),
-  PostgreSQL 18.7 (EDB), Neo4j 2026.10.2 service on Java 21. Remaining device steps (start,
-  doctor, init, demo, verify) in progress.
+  PostgreSQL 18.7 (EDB), Neo4j 2026.10.2 service on Java 21. Then start-services, init-db,
+  migrate, seed-users, seed and demo: health page Ready (PostgreSQL and Neo4j up); rm.demo saw
+  the seeded customer SIM-42-0001 and its graph (customer + 3 products) with the table view.
+  Phase 0 is verified on the owner's Windows device (owner confirmed 2026-12-09). `dev.py verify`
+  was not run on the device; it passes on the windows-2025 runner.
 
 ## Bugs found and fixed by the Phase 0 tests
 - Neo4j would not start where another JDK is the default (CI had Java 17): Java 21 pinned (ADR-028).
@@ -72,6 +75,8 @@ guard. No banking domain model yet (Phase 1).
 - Windows on ARM64 unsupported (no psycopg-binary win_arm64 cp314 wheel).
 - Role-to-permission map and login rate limiter are Phase 0 placeholders (ADR-023).
 - Bundle is ~1 MB (Cytoscape); code-splitting deferred.
+- UI: in the graph, the customer's label can overlap product nodes (seen on the owner's device).
+  Fix with the graph explorer work in Phase 4 (label placement and layout spacing).
 
 ## Next smallest task (after approval)
 Phase 1: ontology v0 and data contracts with coherent multi-source synthetic fixtures (CORE-01).
