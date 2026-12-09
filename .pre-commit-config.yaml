@@ -1,0 +1,21 @@
+# Install once per clone:  uv run --project backend pre-commit install
+# Hook revisions are pinned to exact tags (checked 2026-12-08).
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: no-env-file
+        name: refuse to commit .env files
+        entry: .env files must never be committed
+        language: fail
+        files: '(^|/)\.env(\..+)?$'
+        exclude: '(^|/)\.env\.example$'

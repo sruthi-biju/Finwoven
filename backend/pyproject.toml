@@ -1,0 +1,99 @@
+[project]
+name = "finwoven-backend"
+version = "0.0.1"
+description = "Finwoven API and worker (synthetic data only)"
+requires-python = "==3.14.*"
+# Exact pins agreed in handoff/PHASE0_CLAUDE_CODE_HANDOFF.md (checked against PyPI 2026-12-08).
+dependencies = [
+    "fastapi==0.165.2",
+    "uvicorn==0.56.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "sqlalchemy[asyncio]==2.1.10",
+    "alembic==1.20.1",
+    "psycopg[binary]==3.3.10",
+    "neo4j==6.4.1",
+    "argon2-cffi==25.1.0",
+    "structlog==26.1.0",
+    "pyjwt==2.15.1",
+    "numpy==2.5.5",
+    "faker==40.69.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.170.34",
+    "schemathesis==4.35.2",
+    "import-linter==2.17",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "pip-audit==2.10.1",
+    "pre-commit==4.7.0",
+]
+
+[tool.uv]
+# Not an installable distribution: app/, worker/ and ../simulator are put on PYTHONPATH
+# by scripts/dev.py and the pytest/mypy settings below.
+package = false
+required-version = "==0.13.13"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.14"
+strict = true
+mypy_path = ["$MYPY_CONFIG_FILE_DIR", "$MYPY_CONFIG_FILE_DIR/../simulator"]
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["argon2.*"]
+ignore_missing_imports = false
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["../tests"]
+pythonpath = [".", "../simulator", "../tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "integration: needs the local PostgreSQL and/or Neo4j services",
+    "neo4j: needs the local Neo4j service",
+    "security: security-relevant behaviour",
+]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+
+[tool.coverage.run]
+source = ["app", "worker", "finwoven_sim"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
+
+# ---------------------------------------------------------------- import-linter
+[tool.importlinter]
+root_packages = ["app", "worker", "finwoven_sim"]
+
+[[tool.importlinter.contracts]]
+name = "Core must not import the wealth module"
+type = "forbidden"
+source_modules = [
+    "app.api", "app.auth", "app.customers", "app.ingestion", "app.identity", "app.temporal",
+    "app.graph", "app.intelligence", "app.policies", "app.assistant", "app.actions",
+    "app.audit", "app.core",
+]
+forbidden_modules = ["app.wealth", "app.market_intelligence", "app.education", "app.suitability"]
+
+[[tool.importlinter.contracts]]
+name = "API must not import worker internals"
+type = "forbidden"
+source_modules = ["app"]
+forbidden_modules = ["worker"]

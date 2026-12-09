@@ -1,0 +1,9 @@
+# Finwoven local PostgreSQL settings (rendered from .env by dev.py configure-services)
+listen_addresses = '127.0.0.1'
+port = {{FINWOVEN_PG_PORT}}
+max_connections = {{FINWOVEN_PG_MAX_CONNECTIONS}}
+shared_buffers = {{FINWOVEN_PG_SHARED_BUFFERS}}
+work_mem = {{FINWOVEN_PG_WORK_MEM}}
+timezone = 'UTC'
+log_timezone = 'UTC'
+password_encryption = 'scram-sha-256'

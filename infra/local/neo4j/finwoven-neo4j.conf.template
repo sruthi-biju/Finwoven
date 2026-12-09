@@ -1,0 +1,10 @@
+# Finwoven local Neo4j settings (rendered from .env by dev.py configure-services)
+server.default_listen_address=127.0.0.1
+server.default_advertised_address=127.0.0.1
+server.bolt.listen_address=127.0.0.1:{{FINWOVEN_NEO4J_BOLT_PORT}}
+server.http.listen_address=127.0.0.1:{{FINWOVEN_NEO4J_HTTP_PORT}}
+server.https.enabled=false
+server.memory.heap.initial_size={{FINWOVEN_NEO4J_HEAP}}
+server.memory.heap.max_size={{FINWOVEN_NEO4J_HEAP}}
+server.memory.pagecache.size={{FINWOVEN_NEO4J_PAGECACHE}}
+dbms.security.auth_enabled=true

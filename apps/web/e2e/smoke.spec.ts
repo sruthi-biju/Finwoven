@@ -1,0 +1,101 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+
+import AxeBuilder from "@axe-core/playwright"
+import { expect, test, type Page } from "@playwright/test"
+
+// Demo users come from `python scripts/dev.py seed-users` (var/seed-users.txt, git-ignored).
+// In CI every dependency must be up, so nothing here is skipped (FINWOVEN_E2E_REQUIRE_SERVICES=1).
+const requireServices = process.env.FINWOVEN_E2E_REQUIRE_SERVICES === "1"
+
+function demoPassword(username: string): string {
+  const file = process.env.FINWOVEN_E2E_USERS_FILE ?? resolve(import.meta.dirname, "../../../var/seed-users.txt")
+  for (const line of readFileSync(file, "utf-8").split(/\r?\n/)) {
+    const [name, password] = line.split("\t")
+    if (name === username && password) return password
+  }
+  throw new Error(`${username} not found in ${file}; run python scripts/dev.py seed-users`)
+}
+
+const cspViolations = new WeakMap<Page, string[]>()
+
+test.beforeEach(async ({ page }) => {
+  const found: string[] = []
+  cspViolations.set(page, found)
+  page.on("console", (msg) => {
+    if (/Content Security Policy|Refused to/i.test(msg.text())) found.push(msg.text())
+  })
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      console.error(`Refused to load (CSP ${e.violatedDirective}): ${e.blockedURI}`)
+    })
+  })
+})
+
+test.afterEach(({ page }) => {
+  expect(cspViolations.get(page) ?? [], "no CSP violations").toEqual([])
+})
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()
+  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
+}
+
+async function signIn(page: Page, username = "rm.demo") {
+  await page.goto("/login")
+  await page.getByLabel("Username").fill(username)
+  await page.getByLabel("Password").fill(demoPassword(username))
+  await page.getByRole("button", { name: "Sign in" }).click()
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
+}
+
+test("login page is accessible and rejects a wrong password", async ({ page }) => {
+  await page.goto("/login")
+  await expect(page.getByRole("heading", { name: "Sign in to Finwoven" })).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByLabel("Username").fill("rm.demo")
+  await page.getByLabel("Password").fill("definitely-not-the-password")
+  await page.getByRole("button", { name: "Sign in" }).click()
+  await expect(page.getByRole("alert")).toBeVisible()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test("sign in, health, sign out", async ({ page, context }) => {
+  await signIn(page)
+  const cookies = await context.cookies()
+  const session = cookies.find((c) => c.name.endsWith("finwoven_session"))
+  expect(session?.httpOnly).toBe(true)
+  expect(session?.sameSite).toBe("Strict")
+
+  await page.getByRole("link", { name: "Health" }).click()
+  await expect(page.getByRole("heading", { name: "System health" })).toBeVisible()
+  const state = page.getByTestId("health-state")
+  await expect(state).not.toHaveAttribute("data-state", "loading")
+  if (requireServices) await expect(state).toHaveAttribute("data-state", "ready")
+  await expectNoAxeViolations(page)
+
+  await page.getByRole("button", { name: "Sign out" }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.goto("/customers")
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test("customer graph and table come from the live projection", async ({ page }) => {
+  await signIn(page)
+  const customers = page.getByRole("list", { name: "Synthetic customers" }).getByRole("link")
+  await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
+  if (!requireServices) {
+    test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
+  }
+  await customers.first().click()
+  await expect(page.getByRole("heading", { name: /Relationship graph/ })).toBeVisible()
+  // The worker projects seeded customers asynchronously; allow for projection lag.
+  await expect(async () => {
+    await page.reload()
+    await expect(page.getByRole("img", { name: /^Graph of / })).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 30_000 })
+  const table = page.getByTestId("graph-table")
+  await expect(table).toBeVisible()
+  await expect(table.getByRole("row")).not.toHaveCount(0)
+  await expectNoAxeViolations(page)
+})

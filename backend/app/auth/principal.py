@@ -1,0 +1,43 @@
+"""Who is calling, and what they may do.
+
+PHASE 0 PLACEHOLDER: the role -> permission map below is the minimum needed to deny by default and
+to protect the phase 0 endpoints. Purpose-based and customer-scoped authorisation (GOV-01) replaces
+it in phase 4; it is not an approved entitlement model.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Final, Literal
+from uuid import UUID
+
+Role = Literal["rm", "manager", "compliance", "admin"]
+Permission = Literal["customer:read", "audit:read"]
+
+ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
+    "rm": frozenset({"customer:read"}),
+    "manager": frozenset({"customer:read"}),
+    "compliance": frozenset({"customer:read", "audit:read"}),
+    "admin": frozenset({"audit:read"}),
+}
+MACHINE_SCOPES: Final[frozenset[str]] = frozenset({"customer:read", "health:read"})
+
+
+@dataclass(frozen=True)
+class Principal:
+    kind: Literal["user", "machine"]
+    subject: str
+    institution_id: UUID
+    role: str | None = None
+    username: str | None = None
+    display_name: str | None = None
+    scopes: frozenset[str] = field(default_factory=frozenset)
+
+    @property
+    def permissions(self) -> frozenset[str]:
+        if self.kind == "machine":
+            return self.scopes
+        return ROLE_PERMISSIONS.get(self.role or "", frozenset())
+
+    def can(self, permission: str) -> bool:
+        return permission in self.permissions
