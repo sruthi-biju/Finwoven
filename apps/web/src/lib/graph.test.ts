@@ -4,22 +4,23 @@ import type { CustomerGraph } from "../client"
 import { graphElements, graphRows } from "./graph"
 
 const graph: CustomerGraph = {
-  customer_id: "SIM-1-0001",
+  customer_id: "CIF0000001",
   synthetic: true,
   nodes: [
-    { id: "customer:SIM-1-0001", kind: "customer", label: "A (synthetic)" },
+    { id: "customer:CIF0000001", kind: "customer", label: "A (synthetic)", key: "CIF0000001" },
     {
-      id: "product:SIM-1-0001-P01",
-      kind: "product",
-      label: "loan",
-      product_type: "loan",
+      id: "loan:LN000000101",
+      kind: "loan",
+      label: "home loan",
+      key: "LN000000101",
+      product_type: "home_loan",
       currency: "INR",
       opened_on: "2020-01-02",
       status: "active",
     },
   ],
   edges: [
-    { id: "holds:1", source: "customer:SIM-1-0001", target: "product:SIM-1-0001-P01", kind: "holds" },
+    { id: "holds:1", source: "customer:CIF0000001", target: "loan:LN000000101", kind: "holds", role: "borrower" },
   ],
 }
 
@@ -40,6 +41,6 @@ describe("table equivalent matches the canvas", () => {
   })
 
   it("shows product attributes in the table", () => {
-    expect(graphRows(graph)[1]).toMatchObject({ productType: "loan", currency: "INR", openedOn: "2020-01-02" })
+    expect(graphRows(graph)[1]).toMatchObject({ key: "LN000000101", productType: "home_loan", currency: "INR", openedOn: "2020-01-02" })
   })
 })

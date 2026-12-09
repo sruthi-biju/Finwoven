@@ -26,7 +26,8 @@ V0002 = {
     "financial_profile_fact_key",
     "ownership_assertion_key",
 }
-EXPECTED = V0001 | V0002
+RETIRED_IN_V0003 = {"customer_key", "product_key"}
+EXPECTED = (V0001 | V0002) - RETIRED_IN_V0003
 
 
 def test_files_parse() -> None:
@@ -62,7 +63,10 @@ def test_down_then_up_restores_ontology_constraints(
 ) -> None:
     neo4j_upgrade(settings)
     try:
-        assert neo4j_downgrade(settings, target=1) == ["V0002__ontology_v0"]
+        assert neo4j_downgrade(settings, target=1) == [
+            "V0003__party_projection",
+            "V0002__ontology_v0",
+        ]
         names, versions = _state(settings)
         assert names & V0002 == set()
         assert names >= V0001

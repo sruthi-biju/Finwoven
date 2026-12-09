@@ -617,12 +617,11 @@ def cmd_seed(args: argparse.Namespace) -> int:
             "python",
             "-m",
             "finwoven_sim",
+            "lifecycle",
             "--seed",
             str(args.seed),
-            "--count",
-            str(args.count),
-            "--currency",
-            args.currency,
+            "--scale",
+            args.scale,
         ]
     )
 
@@ -848,10 +847,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--minutes", type=int, default=5)
     p.set_defaults(func=cmd_token)
 
-    p = sub.add_parser("seed", help="write seeded synthetic customers through the outbox")
+    p = sub.add_parser(
+        "seed",
+        help="simulate synthetic source systems, land and load them (then the worker projects)",
+    )
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--count", type=int, default=1)
-    p.add_argument("--currency", default="INR", help="ISO 4217 code for synthetic products")
+    p.add_argument(
+        "--scale",
+        choices=["tiny", "standard", "benchmark"],
+        default="standard",
+        help="tiny: 24 customers; standard: 1,000; benchmark: 10,000",
+    )
     p.set_defaults(func=cmd_seed)
 
     p = sub.add_parser("ingest", help="load landed source records into canonical tables")

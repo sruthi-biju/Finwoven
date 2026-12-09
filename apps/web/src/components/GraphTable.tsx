@@ -8,7 +8,8 @@ const helper = createColumnHelper<typeof features, GraphRow>()
 const columns = helper.columns([
   helper.accessor("kind", { header: "Kind" }),
   helper.accessor("label", { header: "Label" }),
-  helper.accessor("productType", { header: "Product type" }),
+  helper.accessor("key", { header: "Key" }),
+  helper.accessor("productType", { header: "Type" }),
   helper.accessor("currency", { header: "Currency" }),
   helper.accessor("openedOn", { header: "Opened on" }),
   helper.accessor("status", { header: "Status" }),

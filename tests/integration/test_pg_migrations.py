@@ -24,7 +24,7 @@ RLS_TABLES = {
     "user_session",
     "audit_event",
     "outbox_event",
-    "synthetic_customer",
+    "party",
 }
 
 
@@ -46,6 +46,7 @@ def test_up_down_up_and_rerun_is_noop(settings: Settings, migrated_db: str) -> N
         after = conn.execute("SELECT version_num FROM alembic_version").fetchall()
         assert before == after
         assert _tables(conn) >= EXPECTED_TABLES
+        assert "synthetic_customer" not in _tables(conn)  # retired in 0004
 
 
 def test_rls_enabled_and_forced(settings: Settings, migrated_db: str) -> None:

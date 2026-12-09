@@ -48,7 +48,7 @@ export function CustomersPage() {
               >
                 <span className="block font-medium">{c.display_name}</span>
                 <span className="text-muted-foreground">
-                  {c.customer_id} · {c.segment} · {c.product_count} products
+                  {c.customer_id} · {c.segment ?? c.kind} · {c.product_count} holdings
                 </span>
               </Link>
             </li>
@@ -102,7 +102,7 @@ function CustomerGraphSection({ customerId }: { customerId: string }) {
               <CardTitle>Nodes (table view)</CardTitle>
             </CardHeader>
             <CardContent>
-              <GraphTable rows={rows} caption="Synthetic customer and held products, from the live graph." />
+              <GraphTable rows={rows} caption="Synthetic customer, holdings, complaints, relationship manager and related parties, from the live graph." />
             </CardContent>
           </Card>
         </>

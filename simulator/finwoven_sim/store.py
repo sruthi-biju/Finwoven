@@ -19,13 +19,22 @@ from psycopg.types.json import Jsonb
 from app.core.settings import Settings
 from app.ingestion.landing import LandingResult, land
 from finwoven_sim.lifecycle import SimulationResult
-from finwoven_sim.writer import assert_database_synthetic
 
 RUN_NAMESPACE = uuid.UUID("0b8f7f0e-35a1-4e7e-9d62-6a2f8c1d4b77")
 
 
 class AlreadySeededError(RuntimeError):
     pass
+
+
+class DataModeGuardError(RuntimeError):
+    pass
+
+
+def assert_database_synthetic(conn: psycopg.Connection) -> None:
+    row = conn.execute("SELECT value FROM schema_info WHERE key = 'data_mode'").fetchone()
+    if row is None or row[0] != "synthetic":
+        raise DataModeGuardError("database data_mode is not 'synthetic'; refusing to write")
 
 
 @dataclass(frozen=True)

@@ -65,7 +65,7 @@ jobs:
         run: uv run --project backend --locked python scripts/dev.py verify --ci
 
       - name: Seed synthetic customers
-        run: uv run --project backend --locked python scripts/dev.py seed
+        run: uv run --project backend --locked python scripts/dev.py seed --scale tiny
 
       - name: Install the Playwright browser
         working-directory: apps/web

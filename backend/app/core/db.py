@@ -55,3 +55,14 @@ async def unscoped_transaction(engine: AsyncEngine) -> AsyncIterator[AsyncConnec
     """A transaction with no institution set: RLS-protected tables return no rows."""
     async with engine.begin() as conn:
         yield conn
+
+
+def current_version(alias: str) -> str:
+    """SQL predicate for the current version of a bitemporal row: open system interval and a
+    half-open valid interval that contains today. `alias` is a fixed table alias, never input."""
+    if not alias.isidentifier():
+        raise ValueError("alias must be a plain identifier")
+    return (
+        f"{alias}.system_to IS NULL AND {alias}.valid_from <= current_date "
+        f"AND ({alias}.valid_to IS NULL OR {alias}.valid_to > current_date)"
+    )

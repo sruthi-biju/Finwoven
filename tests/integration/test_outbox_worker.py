@@ -20,52 +20,44 @@ from app.graph.queries import write_query
 from worker import main as worker_main
 from worker import projector
 from worker.outbox import process_batch
+from worker.party_state import read_party
 from worker.projector import OutboxEvent
 
 pytestmark = pytest.mark.integration
 
 
-def customer_payload(customer_id: str = "C-0001") -> dict[str, Any]:
-    return {
-        "customer_id": customer_id,
-        "display_name": "Synthetic Customer",
-        "segment": "mass",
-        "synthetic": True,
-        "products": [
-            {
-                "product_id": f"{customer_id}-CA",
-                "product_type": "current_account",
-                "currency": "INR",
-                "opened_on": "2024-01-15",
-                "status": "active",
-            },
-            {
-                "product_id": f"{customer_id}-TD",
-                "product_type": "term_deposit",
-                "currency": "INR",
-                "opened_on": "2025-03-01",
-                "status": "active",
-            },
-        ],
-    }
+def party_ids(migrator: psycopg.Connection, inst: uuid.UUID) -> list[uuid.UUID]:
+    """Parties of a seeded institution, those holding the most accounts first."""
+    rows = migrator.execute(
+        "SELECT p.party_id FROM party p LEFT JOIN account_holder h ON h.party_id = p.party_id"
+        " AND h.institution_id = p.institution_id"
+        " WHERE p.institution_id = %s GROUP BY p.party_id, p.party_key"
+        " ORDER BY count(h.account_id) DESC, p.party_key",
+        (inst,),
+    ).fetchall()
+    return [r[0] for r in rows]
 
 
 @pytest.fixture
 def enqueue(migrator: psycopg.Connection) -> Callable[..., uuid.UUID]:
     def _enqueue(
         institution_id: uuid.UUID,
-        event_type: str = "customer.upserted",
+        party_id: uuid.UUID | None = None,
+        *,
+        event_type: str = "party.changed",
         payload: dict[str, Any] | None = None,
     ) -> uuid.UUID:
         event_id = uuid.uuid4()
+        body = payload if payload is not None else {"party_id": str(party_id or uuid.uuid4())}
         migrator.execute(
             "INSERT INTO outbox_event (event_id, institution_id, aggregate_type, aggregate_id, "
-            "event_type, payload) VALUES (%s, %s, 'customer', 'x', %s, %s)",
+            "event_type, payload) VALUES (%s, %s, 'party', %s, %s, %s)",
             (
                 event_id,
                 institution_id,
+                str(body.get("party_id", "x")),
                 event_type,
-                json.dumps(payload if payload is not None else customer_payload()),
+                json.dumps(body),
             ),
         )
         return event_id
@@ -122,11 +114,27 @@ async def drain(settings: Settings, driver: AsyncDriver, owner: str = "test-work
 
 
 async def graph(
-    settings: Settings, driver: AsyncDriver, inst: uuid.UUID, customer_id: str = "C-0001"
+    settings: Settings, driver: AsyncDriver, inst: uuid.UUID, party_key: str
 ) -> list[dict[str, Any]]:
     return await GraphReader(driver, settings.neo4j_database).run(
-        "customer.graph", institution_id=str(inst), customer_id=customer_id
+        "party.graph", institution_id=str(inst), party_key=party_key
     )
+
+
+async def expected_state(
+    settings: Settings, inst: uuid.UUID, party_id: uuid.UUID
+) -> dict[str, Any]:
+    engine = create_engine_for(settings, "worker")
+    try:
+        state = await read_party(engine, inst, party_id)
+    finally:
+        await engine.dispose()
+    assert state is not None
+    return state
+
+
+def edge_count(state: dict[str, Any]) -> int:
+    return sum(len(v) for k, v in state.items() if k != "party")
 
 
 @pytest.mark.neo4j
@@ -134,21 +142,28 @@ async def test_event_projected_once(
     settings: Settings,
     driver: AsyncDriver,
     migrator: psycopg.Connection,
-    make_institution: Callable[[str], uuid.UUID],
+    seed_institution: Callable[..., uuid.UUID],
     neo4j_namespace: list[uuid.UUID],
     enqueue: Callable[..., uuid.UUID],
 ) -> None:
-    inst = make_institution("w")
+    inst = seed_institution("w")
     neo4j_namespace.append(inst)
-    event_id = enqueue(inst)
+    party_id = party_ids(migrator, inst)[0]
+    event_id = enqueue(inst, party_id)
     await drain(settings, driver)
     row = outbox_row(migrator, event_id)
     assert row["processed_at"] is not None
     assert row["attempts"] == 1
-    rows = await graph(settings, driver, inst)
+    state = await expected_state(settings, inst, party_id)
+    rows = await graph(settings, driver, inst, state["party"]["key"])
     assert len(rows) == 1
-    assert rows[0]["customer"]["synthetic"] is True
-    assert sorted(p["product_id"] for p in rows[0]["products"]) == ["C-0001-CA", "C-0001-TD"]
+    assert rows[0]["party"]["synthetic"] is True
+    assert rows[0]["party"]["display_name"].endswith("(synthetic)")
+    assert len(rows[0]["neighbours"]) == edge_count(state) > 0
+    held = sorted(n["node"]["key"] for n in rows[0]["neighbours"] if n["rel"] == "HOLDS")
+    assert held == sorted(
+        i["key"] for k in ("accounts", "loans", "cards", "policies", "holdings") for i in state[k]
+    )
     checkpoint = migrator.execute(
         "SELECT last_outbox_id FROM projection_checkpoint WHERE projection = 'neo4j'"
     ).fetchone()
@@ -160,34 +175,44 @@ async def test_crash_replay_creates_no_duplicate(
     settings: Settings,
     driver: AsyncDriver,
     migrator: psycopg.Connection,
-    make_institution: Callable[[str], uuid.UUID],
+    seed_institution: Callable[..., uuid.UUID],
     neo4j_namespace: list[uuid.UUID],
     enqueue: Callable[..., uuid.UUID],
 ) -> None:
-    inst = make_institution("w")
+    inst = seed_institution("w")
     neo4j_namespace.append(inst)
-    event_id = enqueue(inst)
+    party_id = party_ids(migrator, inst)[0]
+    event_id = enqueue(inst, party_id)
+    payload = {"party_id": str(party_id)}
     # Simulate a worker that wrote to Neo4j and crashed before acknowledging in PostgreSQL.
-    event = OutboxEvent(0, event_id, inst, "customer.upserted", customer_payload(), 1)
-    assert await projector.apply(driver, settings.neo4j_database, event) is True
-    assert await projector.apply(driver, settings.neo4j_database, event) is False
+    event = OutboxEvent(0, event_id, inst, "party.changed", payload, 1)
+    engine = create_engine_for(settings, "worker")
+    try:
+        assert await projector.apply(driver, settings.neo4j_database, event, engine) is True
+        assert await projector.apply(driver, settings.neo4j_database, event, engine) is False
+    finally:
+        await engine.dispose()
     await drain(settings, driver)
     assert outbox_row(migrator, event_id)["processed_at"] is not None
-    # Replaying a processed event (e.g. rebuild) is also a no-op.
+    # Replaying a processed event (e.g. rebuild) is also a no-op, and a second event for the
+    # same party rebuilds the same subgraph instead of adding to it.
     migrator.execute("UPDATE outbox_event SET processed_at = NULL WHERE event_id = %s", (event_id,))
+    enqueue(inst, party_id)
     await drain(settings, driver)
-    rows = await graph(settings, driver, inst)
+    state = await expected_state(settings, inst, party_id)
+    rows = await graph(settings, driver, inst, state["party"]["key"])
     assert len(rows) == 1
-    assert len(rows[0]["products"]) == 2
+    assert len(rows[0]["neighbours"]) == edge_count(state)
 
 
 @pytest.mark.neo4j
 @pytest.mark.parametrize(
     ("event_type", "payload"),
     [
-        ("customer.deleted_everything", None),
-        ("customer.upserted", {"customer_id": "C-1", "synthetic": False}),
-        ("customer.upserted", {**customer_payload(), "ssn": "not allowed"}),
+        ("party.deleted_everything", {"party_id": str(uuid.uuid4())}),
+        ("party.changed", {"party_id": "not-a-uuid"}),
+        ("party.changed", {"party_id": str(uuid.uuid4()), "ssn": "not allowed"}),
+        ("party.changed", {"party_id": str(uuid.uuid4())}),  # not in the canonical model
     ],
 )
 async def test_poison_event_quarantined_and_audited(
@@ -197,10 +222,10 @@ async def test_poison_event_quarantined_and_audited(
     make_institution: Callable[[str], uuid.UUID],
     enqueue: Callable[..., uuid.UUID],
     event_type: str,
-    payload: dict[str, Any] | None,
+    payload: dict[str, Any],
 ) -> None:
     inst = make_institution("p")
-    event_id = enqueue(inst, event_type, payload)
+    event_id = enqueue(inst, event_type=event_type, payload=payload)
     await drain(settings, driver)
     row = outbox_row(migrator, event_id)
     assert row["quarantined_at"] is not None
@@ -221,7 +246,7 @@ def _closed_port() -> int:
 async def test_transient_failure_backs_off_then_quarantines(
     settings: Settings,
     migrator: psycopg.Connection,
-    make_institution: Callable[[str], uuid.UUID],
+    seed_institution: Callable[..., uuid.UUID],
     enqueue: Callable[..., uuid.UUID],
 ) -> None:
     """Neo4j unreachable: the event is retried with backoff, then quarantined after max attempts."""
@@ -232,8 +257,8 @@ async def test_transient_failure_backs_off_then_quarantines(
             "neo4j_retry_seconds": 0.0,
         }
     )
-    inst = make_institution("t")
-    event_id = enqueue(inst)
+    inst = seed_institution("t")
+    event_id = enqueue(inst, party_ids(migrator, inst)[0])
     driver = create_driver(broken)
     engine = create_engine_for(broken, "worker")
     try:
@@ -306,7 +331,7 @@ async def test_insert_notifies_listener(
 async def test_running_worker_wakes_on_notify(
     settings: Settings,
     migrator: psycopg.Connection,
-    make_institution: Callable[[str], uuid.UUID],
+    seed_institution: Callable[..., uuid.UUID],
     neo4j_namespace: list[uuid.UUID],
     enqueue: Callable[..., uuid.UUID],
     neo4j_available: None,
@@ -317,9 +342,9 @@ async def test_running_worker_wakes_on_notify(
     task = asyncio.create_task(worker_main.run(slow_poll, stop, owner="test-notify"))
     try:
         await asyncio.sleep(1.0)  # let it drain and go idle
-        inst = make_institution("wake")
+        inst = seed_institution("wake")
         neo4j_namespace.append(inst)
-        event_id = enqueue(inst)
+        event_id = enqueue(inst, party_ids(migrator, inst)[0])
         for _ in range(50):
             if outbox_row(migrator, event_id)["processed_at"] is not None:
                 break

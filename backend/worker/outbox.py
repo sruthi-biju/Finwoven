@@ -153,7 +153,7 @@ async def process_batch(
     result.claimed = len(events)
     for event in events:
         try:
-            applied = await projector.apply(driver, settings.neo4j_database, event)
+            applied = await projector.apply(driver, settings.neo4j_database, event, engine)
         except PoisonEventError as exc:
             await _quarantine(engine, event, owner, _error_text(exc))
             result.quarantined += 1

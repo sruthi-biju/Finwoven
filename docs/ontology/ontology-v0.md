@@ -20,16 +20,16 @@ PostgreSQL is canonical; Neo4j is a rebuildable projection (ADR-002). All keys a
 | Label | Key | PostgreSQL table | Projected from phase |
 |---|---|---|---|
 | Party:Person / Party:Organization | party_id | party | 1 (current state) |
-| RelationshipManager | rm_id | relationship_manager | 2 |
+| RelationshipManager | rm_id | relationship_manager | 1 (current state) |
 | Account | account_id | account | 1 (current state) |
 | ProductOffering | product_code | product_offering | 1 |
 | ProductHolding | version_id | account_holder (+ loan, card, policy, wealth) | 2 |
 | Deposit | account_id | deposit_terms | 2 |
-| Loan | loan_id | loan | 2 |
-| Card | card_id | card | 2 |
-| Policy | policy_key | insurance_policy | 2 |
-| WealthHolding | holding_key | wealth_holding | 2 |
-| Complaint | complaint_id | complaint | 2 |
+| Loan | loan_id | loan | 1 (current state) |
+| Card | card_id | card | 1 (current state) |
+| Policy | policy_key | insurance_policy | 1 (current state) |
+| WealthHolding | holding_key | wealth_holding | 1 (current state) |
+| Complaint | complaint_id | complaint | 1 (current state) |
 | Interaction | interaction_key | interaction | 2 |
 | FinancialProfileFact (typed, e.g. IncomeFact) | version_id | financial_profile_fact | 2 |
 | OwnershipAssertion | version_id | ownership_assertion | 2 |
@@ -37,17 +37,23 @@ PostgreSQL is canonical; Neo4j is a rebuildable projection (ADR-002). All keys a
 
 Transactions stay in PostgreSQL; the graph gets references and aggregates only (handbook §4).
 
+**Phase 1 projection (S7).** Ingestion writes one `party.changed` outbox event per changed party
+in the same transaction as the canonical rows. The worker reads that party's current state
+(latest system version whose valid interval contains today) and rebuilds the party's outgoing
+edges, so replays and duplicate events converge on the same subgraph. Phase 0's Customer and
+Product nodes are retired by Neo4j migration V0003; PostgreSQL migration 0004 drops
+`synthetic_customer`.
+
 ## Relationships
 | Type | From → To | Notes |
 |---|---|---|
-| HOLDS | Party → Account / Loan / Card / Policy / WealthHolding | role (primary, joint, authorized_signatory) and valid interval on the edge |
-| INSTANCE_OF | Account / Loan / Card / Policy → ProductOffering | |
-| HAS_ACCOUNT | Party → Account | Phase 1 current-state shortcut for the demo |
+| HOLDS | Party → Account / Loan / Card / Policy / WealthHolding | role (primary, joint, authorized_signatory, borrower, cardholder, policyholder, investor) and valid_from on the edge |
+| INSTANCE_OF | Account / Loan / Card → ProductOffering | policies carry no product code in the simulated feeds |
 | HAS_PROFILE_FACT | Party → FinancialProfileFact | bitemporal fact node |
 | HAS_COMPLAINT | Party → Complaint | |
 | HAD_INTERACTION | Party → Interaction | |
 | ASSIGNED_TO | Party → RelationshipManager | valid interval on the edge |
-| OWNS / DIRECTOR_OF / EMPLOYED_BY | Party → Organization | via reified OwnershipAssertion when provenance or versions matter |
+| OWNS / DIRECTOR_OF / EMPLOYED_BY | Party → Organization | Phase 1 projects verified current assertions only (OWNS carries share_bps); reified OwnershipAssertion in Phase 2 |
 | SUPPORTED_BY, HAS_SIGNAL, HAS_INSIGHT | | Phase 3 |
 
 Never infer family relationships from transactions. Corporate ownership needs a verified source

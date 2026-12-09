@@ -39,13 +39,21 @@ export type CustomerSummary = {
      */
     display_name: string;
     /**
+     * Kind
+     */
+    kind: string;
+    /**
      * Product Count
      */
     product_count: number;
     /**
      * Segment
      */
-    segment: string;
+    segment: string | null;
+    /**
+     * Status
+     */
+    status: string;
     /**
      * Synthetic
      */
@@ -79,6 +87,10 @@ export type GraphEdge = {
      */
     kind: string;
     /**
+     * Role
+     */
+    role?: string | null;
+    /**
      * Source
      */
     source: string;
@@ -100,6 +112,10 @@ export type GraphNode = {
      * Id
      */
     id: string;
+    /**
+     * Key
+     */
+    key?: string | null;
     /**
      * Kind
      */
