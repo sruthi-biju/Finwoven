@@ -1,10 +1,40 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 2 (identity resolution and the living temporal graph) implemented on branch
-claude/project-thread-lm6ot4; Phase 2 PR to main open, waiting for the owner's review.
-Phase 1 merged 2026-12-09 (PR 3), Phase 0 merged 2026-12-09 (PR 1). Not production-ready.
+Phase: 3 (core intelligence) implemented on branch claude/project-thread-lm6ot4; Phase 3 PR to
+main open, waiting for the owner's review. Phase 2 merged 2026-12-09 (PR 4), Phase 1 merged
+2026-12-09 (PR 3), Phase 0 merged 2026-12-09 (PR 1). Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
+
+## Phase 3 slices (plan: docs/plans/phase3-plan.md)
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0007 rule sets, `/api/v1/rule-sets`, four-eyes approval by compliance, seed v1 "illustrative, uncalibrated" (ADR-038) | implemented, tested locally |
+| D1 | Synthetic marketing consent feed, migration 0008, simulator consent and withdrawals (ADR-039, owner decision A) | implemented, tested locally |
+| S2 | Point-in-time features at (valid_at, known_at) with known, unknown and stale states and source references | implemented, tested locally |
+| S3-S6 | Opportunity candidates with eligibility and blocks; churn attention tiers with unknowns and alternatives; explicit, inferred and unknown needs; next best action with "no action" always present | implemented, tested locally |
+| S7 | Migration 0009 snapshots, insights, evidence, refresh queue; worker refresh on party.changed and daily; insights, evidence and need review API (ADR-040, ADR-041) | implemented, tested locally |
+| S8 | Scenario matrix on loaded simulations (default rates plus a labelled complaint-stress scenario), stale cutoff, replay, demographic invariance | implemented, tested locally |
+| S9 | Runbook section 9, status, ADR-038..041 (accepted 2026-12-09), PR | this handoff |
+
+"Tested locally" means the cloud sandbox (PostgreSQL 16, no Neo4j). CI results go here once the
+PR's checks finish. Not yet run on the owner's Windows device.
+
+## Phase 3 actual results (2026-12-09, cloud sandbox)
+- pytest 281 passed, 20 skipped (all need Neo4j); ruff, ruff format, mypy --strict and
+  import-linter clean.
+- Scenario matrix (3 tiny institutions x 5 cutoffs, labels counted per party and cutoff):
+  maturing deposit 15, consent missing 67, do-not-contact 5, serious complaint 7, missed
+  repayment 32, activity not known 312, eligible candidate 17, no signal 74. Every label met
+  its expectations (for example: no sales action without consent; serious complaint puts
+  complaint follow-up first and blocks sales; missed repayment blocks credit).
+- Demographic invariance: changing segment, name, customer-since and the birth-date match
+  key of every party changed no engine output.
+- Bug found by the matrix: a "watch" flag from a balance outflow had no alternative
+  explanation. Flags now always carry at least one (one-off payment, or "cause not
+  established: ask the customer").
+- These results show the rules behave as written on synthetic data. They are not evidence
+  of accuracy on real customers, and the thresholds are illustrative, not calibrated.
 
 ## Phase 2 slices (plan: docs/plans/phase2-plan.md)
 | Slice | What | State |
@@ -133,6 +163,11 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   browser-only endpoints got 400 instead of 403.
 
 ## Requirement coverage
+- Phase 3: CORE-06 cross-sell candidates with evidence and eligibility (consent, complaint
+  and stress blocks); CORE-07 churn attention flags (tiers, not probabilities, with unknowns
+  and alternative explanations); CORE-08 explicit vs inferred needs kept separate and
+  reviewable; deterministic policies and action ranking; CORE-05 decision snapshots tied to
+  both time axes with replay; GOV-01/02 approved rule versions, audited reviews.
 - Phase 2: CORE-02 identity resolution (exact trusted IDs and verified cross-references first,
   keyed-hash candidate matching with review, no name-only matching, merge/split lineage,
   corrections re-project the affected parties); CORE-05 bitemporal history (central temporal
@@ -152,17 +187,23 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Review and merge the Phase 2 PR (after CI); accept or change ADR-032..036 and, still open
-  from Phase 1, ADR-029..031.
-- Run runbook section 8 on a Windows device and paste the output of `graph-rebuild`,
-  `seed` (after `reset-dev --yes`) and `reconcile`. Phase 1's device run (section 7) is also
-  still pending.
-- Explicit go-ahead before Phase 3.
+- Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
+- Run runbook section 9 on a Windows device.
+- Rule thresholds are illustrative: a real approval needs a compliance reviewer.
+- Phase 4 go-ahead given by the owner 2026-12-09, to start once the Phase 3 checks pass.
 - Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
   FX rate source, optional dataset derivation (runbook section 7).
 
 ## Known gaps and risks
+- Insights are API-only; no screens until Phase 4. Owner feedback 2026-12-09: the current UI
+  looks poor (one long unpaged customer list, overlapping graph labels). Phase 4 must add
+  search, filters, paging, a proper graph layout and a polished design.
+- Thresholds are illustrative and uncalibrated; no accuracy can be claimed from synthetic data.
+- account.closed_on, card.status and loan.status are current values, so a closure learnt later
+  can appear at an earlier cutoff; time-based facts are fully bitemporal.
+- Only core-banking balances have a freshness check; CRM and complaint feeds have no heartbeat.
+- Rule set editing has an API but no screen; approving needs a second compliance user.
 - Identity review has an API but no screens yet (Phase 4 UI); the as-of graph is API-only.
 - Match rules are deterministic and tested only on simulator scenarios (look-alikes, partial
   identity, duplicate onboarding); thresholds are not calibrated on real data.
@@ -186,13 +227,12 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Phase 3, core intelligence (CORE-06..08): deterministic cross-sell candidates with evidence and
-eligibility, churn risk flags with unknowns, explicit vs inferred needs, policies and action
-ranking, evidence records tied to both time axes. Only after the owner's go-ahead.
+Phase 4: Customer 360, graph explorer, insights and evidence screens, action workflow, with the
+owner's UI feedback (paging, search, filters, readable graph). Only after the owner's go-ahead.
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 2 PR to main).
-Commands: README quick start and docs/runbooks/local-setup.md (section 8 for Phase 2).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 3 PR to main).
+Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)
 - Implemented: `scripts/windows/install-user.ps1` (no elevation; zips under
@@ -200,7 +240,7 @@ Commands: README quick start and docs/runbooks/local-setup.md (section 8 for Pha
   windows-user (install under a basic-user token, then doctor, migrate, seed tiny, reconcile,
   integration tests, stop/start).
 - Verified in CI (windows-2025, commit 592ea65): install ran non-elevated; doctor, migrate,
-  seed tiny, reconcile PASS, 56 integration tests passed, stop/start cycle worked. Pending:
-  the owner's work laptop run.
+  seed tiny, reconcile PASS, 56 integration tests passed, stop/start cycle worked. Owner's work
+  laptop run 2026-12-09: health up, customer list and graph render (merged as PR 5).
 - Not verifiable here: AppLocker/WDAC or proxy rules on a specific managed laptop; the scripts
   report them with the site or folder to ask IT about.

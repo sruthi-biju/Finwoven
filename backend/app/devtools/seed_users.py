@@ -12,9 +12,11 @@ import uuid
 from pathlib import Path
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from app.auth.passwords import hash_password
 from app.core.settings import REPO_ROOT, get_settings
+from app.intelligence import rules
 
 DEMO_INSTITUTION_CODE = "demo-bank"
 DEMO_INSTITUTION_NAME = "Demo Bank (synthetic)"
@@ -33,6 +35,27 @@ def ensure_demo_institution(conn: psycopg.Connection) -> uuid.UUID:
     return DEMO_INSTITUTION_ID
 
 
+def ensure_default_rule_sets(conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
+    """v1 of every engine's rules, marked as the seed's illustrative, uncalibrated values
+    (approval_basis seed_illustrative: nobody approved them). Skipped for an engine that already
+    has any version, so a reviewer's later versions are never touched."""
+    for engine in rules.ENGINES:
+        conn.execute(
+            "INSERT INTO rule_set (institution_id, engine, version, thresholds, label, status,"
+            " approval_basis, approved_at)"
+            " SELECT %s, %s, 1, %s, %s, 'approved', 'seed_illustrative', now()"
+            " WHERE NOT EXISTS (SELECT 1 FROM rule_set WHERE institution_id = %s AND engine = %s)",
+            (
+                institution_id,
+                engine,
+                Jsonb(rules.default_thresholds(engine)),
+                rules.SEED_LABEL,
+                institution_id,
+                engine,
+            ),
+        )
+
+
 def run(
     *,
     database: str | None = None,
@@ -43,6 +66,7 @@ def run(
     lines: list[str] = []
     with psycopg.connect(settings.pg_conninfo("migrator", database=database)) as conn:
         institution_id = ensure_demo_institution(conn)
+        ensure_default_rule_sets(conn, institution_id)
         for role in ROLES:
             username = f"{role}.demo"
             existing = conn.execute(

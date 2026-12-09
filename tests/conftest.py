@@ -21,6 +21,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.core.settings import Settings
+from finwoven_sim.params import SimParams
 
 REQUIRE_SERVICES = os.environ.get("FINWOVEN_TEST_REQUIRE_SERVICES") == "1"
 RUN_ID = uuid.uuid4().hex[:12]
@@ -115,9 +116,9 @@ def seed_institution(
     from finwoven_sim.lifecycle import simulate
     from finwoven_sim.store import store
 
-    def _seed(label: str = "seeded", seed: int = 7) -> uuid.UUID:
+    def _seed(label: str = "seeded", seed: int = 7, params: SimParams | None = None) -> uuid.UUID:
         inst = make_institution(label)
-        store(settings, inst, simulate(seed, "tiny"), database=settings.pg_db)
+        store(settings, inst, simulate(seed, "tiny", params=params), database=settings.pg_db)
         with psycopg.connect(settings.pg_conninfo("worker"), autocommit=True) as conn:
             load(conn, inst)
         migrator.execute(

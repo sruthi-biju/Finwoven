@@ -7,6 +7,7 @@ import contextlib
 import os
 import signal
 import socket
+import time
 import uuid
 
 import psycopg
@@ -16,10 +17,12 @@ from app.core.logging import configure_logging, get_logger
 from app.core.loop import loop_factory
 from app.core.settings import Settings, assert_synthetic, get_settings
 from app.graph.driver import create_driver
+from worker import insights
 from worker.outbox import heartbeat, process_batch
 
 log = get_logger("finwoven.worker")
 CHANNEL = "finwoven_outbox"
+DAILY_CHECK_SECONDS = 3600  # look for parties whose insights are from an earlier day
 
 
 def worker_id() -> str:
@@ -43,6 +46,7 @@ async def run(settings: Settings, stop: asyncio.Event, *, owner: str | None = No
     )
     await listener.execute(f"LISTEN {CHANNEL}")
     log.info("worker_started", owner=owner)
+    last_daily = float("-inf")
     try:
         while not stop.is_set():
             await heartbeat(engine, settings, owner)
@@ -50,6 +54,16 @@ async def run(settings: Settings, stop: asyncio.Event, *, owner: str | None = No
             if result.claimed:
                 log.info("batch_processed", **result.__dict__)
                 continue  # keep draining while there is work
+            refreshed = await insights.process_refresh(engine)
+            if refreshed.claimed:
+                log.info("insights_refreshed", **refreshed.__dict__)
+                continue
+            if time.monotonic() - last_daily >= DAILY_CHECK_SECONDS:
+                last_daily = time.monotonic()
+                queued = await insights.enqueue_daily(engine)
+                if queued:
+                    log.info("insights_daily_queued", parties=queued)
+                    continue
             notify = asyncio.ensure_future(wait_for_notify(listener, settings.worker_poll_seconds))
             stopper = asyncio.ensure_future(stop.wait())
             _done, pending = await asyncio.wait(
