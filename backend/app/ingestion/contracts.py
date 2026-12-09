@@ -438,6 +438,19 @@ class CrmOpportunity(_Contract):
     closed_at: AwareDatetime | None = None
 
 
+class MarketingConsent(_Interval):
+    """Consent to be contacted about products, per channel (owner decision 2026-12-09).
+    `channel="all"` with status `withdrawn` is a do-not-contact request that overrides every
+    channel. A later record for the same party and channel replaces the earlier one from its
+    valid_from on. No record means unknown, which blocks marketing."""
+
+    consent_key: Key
+    party_key: Key
+    channel: Literal["email", "phone", "sms", "app", "all"]
+    purpose: Literal["product_marketing"]
+    status: Literal["granted", "withdrawn"]
+
+
 class ComplaintRecord(_Contract):
     complaint_key: Key
     complainant_source_key: Key  # complaints system's own key, mapped via xref
@@ -484,6 +497,7 @@ CONTRACTS: dict[tuple[SourceSystem, str], type[_Contract]] = {
     (SourceSystem.INSURANCE, "insurance_policy"): InsurancePolicy,
     (SourceSystem.CRM, "interaction"): InteractionRecord,
     (SourceSystem.CRM, "crm_opportunity"): CrmOpportunity,
+    (SourceSystem.CRM, "marketing_consent"): MarketingConsent,
     (SourceSystem.COMPLAINTS, "complaint"): ComplaintRecord,
     (SourceSystem.COMPLAINTS, "complaint_status"): ComplaintStatusEvent,
 }

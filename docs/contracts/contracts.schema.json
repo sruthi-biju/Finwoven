@@ -1323,6 +1323,78 @@
     "title": "InteractionRecord",
     "type": "object"
   },
+  "crm.marketing_consent": {
+    "additionalProperties": false,
+    "description": "Consent to be contacted about products, per channel (owner decision 2026-12-09).\n`channel=\"all\"` with status `withdrawn` is a do-not-contact request that overrides every\nchannel. A later record for the same party and channel replaces the earlier one from its\nvalid_from on. No record means unknown, which blocks marketing.",
+    "properties": {
+      "channel": {
+        "enum": [
+          "email",
+          "phone",
+          "sms",
+          "app",
+          "all"
+        ],
+        "title": "Channel",
+        "type": "string"
+      },
+      "consent_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Consent Key",
+        "type": "string"
+      },
+      "party_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Party Key",
+        "type": "string"
+      },
+      "purpose": {
+        "const": "product_marketing",
+        "title": "Purpose",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "granted",
+          "withdrawn"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "valid_from": {
+        "format": "date",
+        "title": "Valid From",
+        "type": "string"
+      },
+      "valid_to": {
+        "anyOf": [
+          {
+            "format": "date",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Valid To"
+      }
+    },
+    "required": [
+      "valid_from",
+      "consent_key",
+      "party_key",
+      "channel",
+      "purpose",
+      "status"
+    ],
+    "title": "MarketingConsent",
+    "type": "object"
+  },
   "envelope": {
     "$defs": {
       "EventType": {

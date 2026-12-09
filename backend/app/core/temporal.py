@@ -47,6 +47,7 @@ FACT_KEYS: dict[str, tuple[str, ...]] = {
     "card_limit": ("card_id",),
     "wealth_holding": ("holding_key",),
     "insurance_policy": ("policy_key",),
+    "marketing_consent": ("party_id", "channel"),
 }
 
 # Columns never copied when a version is re-inserted trimmed.

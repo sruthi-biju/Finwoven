@@ -221,6 +221,14 @@ VALID: dict[tuple[SourceSystem, str], dict[str, Any]] = {
         "stage": "proposed",
         "opened_at": NOW,
     },
+    (S.CRM, "marketing_consent"): {
+        "consent_key": "MC-1",
+        "party_key": "CIF-000001",
+        "channel": "email",
+        "purpose": "product_marketing",
+        "status": "granted",
+        "valid_from": "2026-01-01",
+    },
     (S.COMPLAINTS, "complaint"): {
         "complaint_key": "CP-1",
         "complainant_source_key": "CM-4",

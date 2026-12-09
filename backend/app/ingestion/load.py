@@ -176,6 +176,7 @@ class Loader:
             "wealth_holding": self.wealth_holding,
             "insurance_policy": self.insurance_policy,
             "interaction": self.interaction,
+            "marketing_consent": self.marketing_consent,
             "crm_opportunity": self.crm_opportunity,
             "complaint": self.complaint,
             "complaint_status": self.complaint_status,
@@ -646,6 +647,25 @@ class Loader:
                 "amount_minor": p.amount_minor,
                 "currency": p.currency,
                 "verification_status": p.verification_status,
+                "valid_from": p.valid_from,
+                "valid_to": p.valid_to,
+                **rec.prov,
+            },
+            rec,
+        )
+        self.changed_parties.add(party_id)
+
+    def marketing_consent(self, rec: _Record, p: c.MarketingConsent) -> None:
+        party_id = self.party_by_cif(p.party_key)
+        self.versioned(
+            "marketing_consent",
+            {"source_system": rec.source_system, "source_record_id": rec.source_record_id},
+            {
+                "consent_key": p.consent_key,
+                "party_id": party_id,
+                "channel": p.channel,
+                "purpose": p.purpose,
+                "status": p.status,
                 "valid_from": p.valid_from,
                 "valid_to": p.valid_to,
                 **rec.prov,

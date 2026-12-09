@@ -496,6 +496,67 @@ class _Builder:
             self.products(rng, who, segment, income)
         self.service(rng, who, start)
 
+    def consent(self, who: _Who, start: date) -> None:
+        """Marketing consent per channel (CRM). Own random stream, so adding consent leaves
+        every other generated record unchanged. A withdrawal ends the channel's current record
+        (version 2 with valid_to) and starts a new one, as a CRM would."""
+        p = self.params
+        rng = np.random.default_rng([self.seed, 61, who.n])
+        if rng.random() < p.p_no_consent_records:
+            return
+        since = max(start, self.window_start)
+        current: dict[str, tuple[str, dict[str, Any]]] = {}
+        count = 0
+
+        def record(channel: str, status: str, day: date) -> None:
+            nonlocal count
+            key = f"MC{who.n:07d}{count:02d}"
+            count += 1
+            payload: dict[str, Any] = {
+                "consent_key": key,
+                "party_key": who.cif,
+                "channel": channel,
+                "purpose": "product_marketing",
+                "status": status,
+                "valid_from": _iso(day),
+                "valid_to": None,
+            }
+            previous = current.get(channel)
+            if previous is not None:
+                old_key, old_payload = previous
+                self.emit(
+                    "crm",
+                    "marketing_consent",
+                    f"crm.mc.{old_key}",
+                    old_key,
+                    {**old_payload, "valid_to": _iso(day)},
+                    effective=_at(day, 9),
+                    emitted=_at(day, 17),
+                    version=2,
+                    truth=who.ref,
+                )
+            self.emit(
+                "crm",
+                "marketing_consent",
+                f"crm.mc.{key}",
+                key,
+                payload,
+                effective=_at(day, 9),
+                emitted=_at(day, 18),
+                truth=who.ref,
+            )
+            current[channel] = (key, payload)
+
+        for channel, share in p.p_consent_by_channel.items():
+            record(channel, "granted" if rng.random() < share else "withdrawn", since)
+        if rng.random() < p.p_do_not_contact:
+            record("all", "withdrawn", self.day_in(rng, since, self.window_end))
+        granted = [ch for ch, (_k, pl) in current.items() if pl["status"] == "granted"]
+        if granted and rng.random() < p.p_consent_withdrawn:
+            day = self.day_in(rng, since + timedelta(days=1), self.window_end)
+            if day > since:
+                record(granted[int(rng.integers(0, len(granted)))], "withdrawn", day)
+
     def products(self, rng: np.random.Generator, who: _Who, segment: str, income: int) -> None:
         p = self.params
         if rng.random() < p.p_term_deposit[segment]:
@@ -1118,6 +1179,7 @@ class _Builder:
     def service(self, rng: np.random.Generator, who: _Who, start: date) -> None:
         n, cif, ref = who.n, who.cif, who.ref
         p = self.params
+        self.consent(who, start)
         months = [m for m in self.months() if add_months(m, 1) > start]
         for i in range(int(rng.poisson(p.interactions_per_month * len(months)))):
             day = self.day_in(rng, start, self.window_end)

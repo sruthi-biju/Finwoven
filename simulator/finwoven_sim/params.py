@@ -93,6 +93,16 @@ class SimParams:
     complaints_per_year: float = 0.08
     p_complaint_escalated: float = 0.10
     p_complaint_rejected: float = 0.20
+    # Marketing consent (CRM, owner decision 2026-12-09, Phase 3 D1; hand-set). Per person and
+    # channel: granted with these probabilities at onboarding; some people have no consent
+    # record at all (must read as unknown, never as yes), some ask not to be contacted at all,
+    # some withdraw one channel later. Persons only; organizations get no consent records.
+    p_consent_by_channel: dict[str, float] = field(
+        default_factory=lambda: {"email": 0.6, "phone": 0.5, "sms": 0.4, "app": 0.7}
+    )
+    p_no_consent_records: float = 0.10
+    p_do_not_contact: float = 0.04
+    p_consent_withdrawn: float = 0.10
     customers_per_rm: int = 50
     p_rm_reassignment: float = 0.10
 
