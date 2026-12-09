@@ -235,6 +235,43 @@ uv run --project backend python scripts\dev.py restore --with-neo4j --yes
 Start-Service neo4j
 ```
 
+## 9. Phase 3: insights (opportunities, attention flags, needs, next best action)
+
+Upgrading a device that ran Phase 2 (PowerShell, not Command Prompt, in the Finwoven folder):
+
+```powershell
+git pull
+uv sync --locked --project backend
+.\scripts\windows\start-services.ps1
+uv run --project backend python scripts\dev.py migrate
+uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
+uv run --project backend python scripts\dev.py seed-users
+uv run --project backend python scripts\dev.py demo
+```
+
+- `migrate` adds the rule sets (0007), the synthetic marketing consent feed (0008) and the
+  insight tables (0009).
+- `seed-users` also loads rule set version 1 for each engine, labelled
+  "seed_illustrative": illustrative, uncalibrated thresholds, not approved by a reviewer.
+- Data seeded before Phase 3 has no consent records, so every sales suggestion is blocked
+  ("consent_unknown") until you re-seed: `dev.py reset-dev --yes` then `dev.py seed` (this
+  DELETES the synthetic dev data and regenerates it).
+- When the worker starts it queues every customer whose insights are older than today, then
+  recomputes a customer whenever their data changes and once a day.
+
+Check it (API only in Phase 3; screens come in Phase 4). Sign in as the RM user in the browser,
+then open in the same browser:
+
+- `/api/v1/customers/<customer id>/insights`: the current snapshot with its candidates
+  (eligible or blocked, with reasons), attention flag (tier, signals, unknowns, alternative
+  explanations), needs (explicit, inferred, unknown) and ranked actions ending in "no action".
+- `/api/v1/customers/<customer id>/insights?known_at=2026-12-09T10:00:00Z`: what was shown
+  at that time.
+- `/api/v1/evidence/<insight id>`: the records and feature values behind one insight.
+
+The attention flag is a tier for review, not a probability. Synthetic results say nothing about
+how the rules would perform on real customers.
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services and their ports.
