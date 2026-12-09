@@ -67,6 +67,320 @@ export type AccountHolding = {
 };
 
 /**
+ * ActionDetail
+ */
+export type ActionDetail = {
+    /**
+     * Action Id
+     */
+    action_id: number;
+    /**
+     * Action Kind
+     */
+    action_kind: string;
+    /**
+     * Assigned To Name
+     */
+    assigned_to_name: string;
+    /**
+     * Can Close
+     *
+     * The caller may record its outcome now
+     */
+    can_close: boolean;
+    /**
+     * Can Review
+     *
+     * The caller may approve or reject it now
+     */
+    can_review: boolean;
+    /**
+     * Channel
+     */
+    channel: string | null;
+    /**
+     * Closed At
+     */
+    closed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string;
+    /**
+     * Created By Name
+     */
+    created_by_name: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Customer Name
+     */
+    customer_name: string;
+    /**
+     * Due On
+     */
+    due_on: string | null;
+    /**
+     * Events
+     */
+    events: Array<ActionEvent>;
+    /**
+     * Feedback
+     */
+    feedback: string | null;
+    /**
+     * Feedback Reason
+     */
+    feedback_reason: string | null;
+    /**
+     * Insight Id
+     */
+    insight_id: number;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Outcome
+     */
+    outcome: string | null;
+    /**
+     * Outcome Note
+     */
+    outcome_note: string | null;
+    /**
+     * Purpose
+     */
+    purpose: 'service' | 'sales' | 'none';
+    /**
+     * Review Note
+     */
+    review_note: string | null;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+    /**
+     * Reviewed By Name
+     */
+    reviewed_by_name: string | null;
+    /**
+     * Status
+     */
+    status: 'pending_approval' | 'open' | 'rejected' | 'done' | 'cancelled';
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * ActionEvent
+ */
+export type ActionEvent = {
+    /**
+     * Actor Name
+     */
+    actor_name: string;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Event
+     */
+    event: string;
+    /**
+     * Event Id
+     */
+    event_id: number;
+    /**
+     * Occurred At
+     */
+    occurred_at: string;
+};
+
+/**
+ * ActionIn
+ */
+export type ActionIn = {
+    /**
+     * Channel
+     *
+     * Sales follow-ups: one of the channels the customer consented to
+     */
+    channel?: 'email' | 'phone' | 'sms' | 'app' | 'branch' | null;
+    /**
+     * Due On
+     */
+    due_on?: string | null;
+    /**
+     * Insight Id
+     *
+     * A next-best-action insight
+     */
+    insight_id: number;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * ActionOut
+ */
+export type ActionOut = {
+    /**
+     * Action Id
+     */
+    action_id: number;
+    /**
+     * Action Kind
+     */
+    action_kind: string;
+    /**
+     * Assigned To Name
+     */
+    assigned_to_name: string;
+    /**
+     * Can Close
+     *
+     * The caller may record its outcome now
+     */
+    can_close: boolean;
+    /**
+     * Can Review
+     *
+     * The caller may approve or reject it now
+     */
+    can_review: boolean;
+    /**
+     * Channel
+     */
+    channel: string | null;
+    /**
+     * Closed At
+     */
+    closed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string;
+    /**
+     * Created By Name
+     */
+    created_by_name: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Customer Name
+     */
+    customer_name: string;
+    /**
+     * Due On
+     */
+    due_on: string | null;
+    /**
+     * Feedback
+     */
+    feedback: string | null;
+    /**
+     * Feedback Reason
+     */
+    feedback_reason: string | null;
+    /**
+     * Insight Id
+     */
+    insight_id: number;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Outcome
+     */
+    outcome: string | null;
+    /**
+     * Outcome Note
+     */
+    outcome_note: string | null;
+    /**
+     * Purpose
+     */
+    purpose: 'service' | 'sales' | 'none';
+    /**
+     * Review Note
+     */
+    review_note: string | null;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+    /**
+     * Reviewed By Name
+     */
+    reviewed_by_name: string | null;
+    /**
+     * Status
+     */
+    status: 'pending_approval' | 'open' | 'rejected' | 'done' | 'cancelled';
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * ActionPage
+ */
+export type ActionPage = {
+    /**
+     * Items
+     */
+    items: Array<ActionOut>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * ActionReviewIn
+ */
+export type ActionReviewIn = {
+    /**
+     * Decision
+     */
+    decision: 'approve' | 'reject';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * ApprovalIn
  */
 export type ApprovalIn = {
@@ -164,6 +478,20 @@ export type Check = {
      * Ok
      */
     ok: boolean;
+};
+
+/**
+ * CloseIn
+ */
+export type CloseIn = {
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Outcome
+     */
+    outcome: 'completed' | 'customer_declined' | 'no_action_chosen' | 'not_reachable' | 'no_longer_relevant';
 };
 
 /**
@@ -413,6 +741,20 @@ export type Evidence = {
     };
     insight: InsightOut;
     snapshot: SnapshotInfo;
+};
+
+/**
+ * FeedbackIn
+ */
+export type FeedbackIn = {
+    /**
+     * Feedback
+     */
+    feedback: 'useful' | 'not_useful';
+    /**
+     * Reason
+     */
+    reason?: 'accurate' | 'already_known' | 'wrong_data' | 'not_relevant' | 'bad_timing' | 'other' | null;
 };
 
 /**
@@ -1365,6 +1707,639 @@ export type ValidationError = {
      */
     type: string;
 };
+
+export type ListActionsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: Array<'pending_approval' | 'open' | 'rejected' | 'done' | 'cancelled'> | null;
+        /**
+         * Customer Id
+         */
+        customer_id?: string | null;
+        /**
+         * Needs My Review
+         */
+        needs_my_review?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/actions';
+};
+
+export type ListActionsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListActionsError = ListActionsErrors[keyof ListActionsErrors];
+
+export type ListActionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionPage;
+};
+
+export type ListActionsResponse = ListActionsResponses[keyof ListActionsResponses];
+
+export type ProposeActionData = {
+    body: ActionIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the same task
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/actions';
+};
+
+export type ProposeActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ProposeActionError = ProposeActionErrors[keyof ProposeActionErrors];
+
+export type ProposeActionResponses = {
+    /**
+     * Successful Response
+     */
+    201: ActionOut;
+};
+
+export type ProposeActionResponse = ProposeActionResponses[keyof ProposeActionResponses];
+
+export type StreamActionsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'Last-Event-ID'?: string | null;
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * After
+         */
+        after?: number | null;
+        /**
+         * Max Seconds
+         */
+        max_seconds?: number;
+        /**
+         * Purpose
+         *
+         * Compliance purpose (EventSource)
+         */
+        purpose?: string | null;
+    };
+    url: '/api/v1/actions/stream';
+};
+
+export type StreamActionsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StreamActionsError = StreamActionsErrors[keyof StreamActionsErrors];
+
+export type StreamActionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetActionData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}';
+};
+
+export type GetActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetActionError = GetActionErrors[keyof GetActionErrors];
+
+export type GetActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionDetail;
+};
+
+export type GetActionResponse = GetActionResponses[keyof GetActionResponses];
+
+export type CloseActionData = {
+    body: CloseIn;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}/close';
+};
+
+export type CloseActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CloseActionError = CloseActionErrors[keyof CloseActionErrors];
+
+export type CloseActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionOut;
+};
+
+export type CloseActionResponse = CloseActionResponses[keyof CloseActionResponses];
+
+export type ActionFeedbackData = {
+    body: FeedbackIn;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}/feedback';
+};
+
+export type ActionFeedbackErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ActionFeedbackError = ActionFeedbackErrors[keyof ActionFeedbackErrors];
+
+export type ActionFeedbackResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionOut;
+};
+
+export type ActionFeedbackResponse = ActionFeedbackResponses[keyof ActionFeedbackResponses];
+
+export type ReviewActionData = {
+    body: ActionReviewIn;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}/review';
+};
+
+export type ReviewActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ReviewActionError = ReviewActionErrors[keyof ReviewActionErrors];
+
+export type ReviewActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionOut;
+};
+
+export type ReviewActionResponse = ReviewActionResponses[keyof ReviewActionResponses];
 
 export type GetPipelineHealthData = {
     body?: never;

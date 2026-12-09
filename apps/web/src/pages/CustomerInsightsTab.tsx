@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { FileSearch } from "lucide-react"
+import { FileSearch, ListPlus } from "lucide-react"
 import { useState } from "react"
 
 import { type InsightOut, reviewInsight } from "../client"
+import { ProposeActionDialog } from "../components/ActionDialogs"
 import { EvidenceDialog } from "../components/EvidenceDialog"
 import { AttentionBadge, EmptyState, ErrorState, LoadingBlock, Section } from "../components/common"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import { STATUS_LABEL, STATUS_STYLE, useActions } from "../lib/actions"
 import { problemMessage } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { formatDate, formatDateTime, humanize } from "../lib/format"
@@ -59,7 +61,10 @@ export function CustomerInsightsTab() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState<number | null>(null)
+  const [proposing, setProposing] = useState<InsightOut | null>(null)
   const canReview = user?.role === "rm" || user?.role === "manager"
+  const canPropose = user?.permissions.includes("action:propose") ?? false
+  const queued = useActions({ customer_id: customerId, status: ["pending_approval", "open"], limit: 100 })
   const review = useMutation({
     mutationFn: async ({ id, decision }: { id: number; decision: "confirm" | "dismiss" }) => {
       const result = await reviewInsight({ path: { insight_id: id }, body: { decision } })
@@ -111,7 +116,26 @@ export function CustomerInsightsTab() {
                         <p className="mt-1 text-xs text-muted-foreground">Permitted channels: {channels.join(", ")}</p>
                       )}
                     </div>
-                    {a.code !== "no_action" && <EvidenceButton insight={a} onOpen={setOpen} />}
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      {a.code !== "no_action" && <EvidenceButton insight={a} onOpen={setOpen} />}
+                      {(() => {
+                        const title = typeof ad.title === "string" ? ad.title : a.code
+                        const task = queued.data?.items.find((t) => t.action_kind === a.code && t.title === title)
+                        if (task)
+                          return (
+                            <Badge variant="outline" className={STATUS_STYLE[task.status] ?? ""}>
+                              In queue: {STATUS_LABEL[task.status] ?? task.status}
+                            </Badge>
+                          )
+                        if (!canPropose || d.snapshot.status !== "current") return null
+                        return (
+                          <Button size="sm" variant={a.code === "no_action" ? "ghost" : "outline"} onClick={() => { setProposing(a) }}>
+                            <ListPlus />
+                            {a.code === "no_action" ? "Record no action" : "Add to queue"}
+                          </Button>
+                        )
+                      })()}
+                    </div>
                   </li>
                 )
               })}
@@ -235,6 +259,7 @@ export function CustomerInsightsTab() {
         .
       </p>
       <EvidenceDialog insightId={open} onClose={() => { setOpen(null); }} />
+      <ProposeActionDialog key={`propose-${String(proposing?.insight_id)}`} insight={proposing} onClose={() => { setProposing(null) }} />
     </div>
   )
 }

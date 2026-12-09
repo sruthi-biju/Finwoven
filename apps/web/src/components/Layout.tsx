@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   Activity,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Moon,
   Network,
@@ -31,6 +32,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: "/portfolio", label: "Portfolio", icon: LayoutDashboard, roles: ["rm", "manager", "compliance"] },
   { to: "/customers", label: "Customers", icon: Users, roles: ["rm", "manager", "compliance"] },
+  { to: "/actions", label: "Action queue", icon: ListChecks, roles: ["rm", "manager", "compliance"] },
   { to: "/identity", label: "Identity review", icon: ShieldCheck, roles: ["compliance"] },
   { to: "/health", label: "System health", icon: Activity, roles: ["rm", "manager", "compliance", "admin"] },
 ]

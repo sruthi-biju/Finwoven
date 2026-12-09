@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-rou
 import { Layout } from "./components/Layout"
 import { AuthProvider, useAuth } from "./lib/auth"
 import { ThemeProvider } from "./lib/theme"
+import { ActionsPage } from "./pages/ActionsPage"
 import { CustomerGraphTab } from "./pages/CustomerGraphTab"
 import { CustomerInsightsTab } from "./pages/CustomerInsightsTab"
 import { CustomerOverviewTab } from "./pages/CustomerOverviewTab"
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
               { index: true, element: <HomeRedirect /> },
               { path: "/portfolio", element: <PortfolioPage /> },
               { path: "/customers", element: <CustomersListPage /> },
+              { path: "/actions", element: <ActionsPage /> },
               {
                 path: "/customers/:customerId",
                 element: <CustomerPage />,

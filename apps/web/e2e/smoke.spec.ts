@@ -110,6 +110,20 @@ test("customer list, Customer 360 and insights", async ({ page }) => {
   }).toPass({ timeout: 60_000 })
   await expect(page.getByText(/No action: a valid outcome/)).toBeVisible()
   await expectNoAxeViolations(page)
+
+  // Recording "no action" is always possible and lands in the queue as a closed follow-up.
+  await page.getByRole("button", { name: "Record no action" }).click()
+  const dialog = page.getByRole("dialog", { name: "Record no action" })
+  await expect(dialog).toBeVisible()
+  await expectNoAxeViolations(page)
+  await dialog.getByRole("button", { name: "Record no action" }).click()
+  await expect(dialog).toBeHidden()
+  await page.getByRole("link", { name: "Action queue" }).click()
+  await page.getByRole("tab", { name: "Closed" }).click()
+  await expect(page.getByTestId("action-table").getByText(id).first()).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole("button", { name: /^Useful:/ }).first().click()
+  await expect(page.getByText("Marked useful").first()).toBeVisible()
 })
 
 test("customer graph and table come from the live projection", async ({ page }) => {
