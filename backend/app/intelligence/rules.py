@@ -10,10 +10,15 @@ Ratios are Decimal so that comparisons are exact and reproducible.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from app.intelligence.features import FeatureParams
 
 Engine = Literal["opportunity", "churn", "needs", "next_best_action"]
 ENGINES: Final[tuple[Engine, ...]] = ("opportunity", "churn", "needs", "next_best_action")
@@ -48,6 +53,9 @@ class OpportunityRules(_Rules):
     credit_families: tuple[ProductFamily, ...] = ("loan", "card")
     # A serious unresolved complaint defers every sales suggestion (service first).
     defer_sales_on_serious_complaint: bool = True
+    # Financial stress: an instalment not paid within the grace days, in the lookback.
+    stress_lookback_days: Days = 90
+    arrears_grace_days: Annotated[int, Field(ge=0, le=60)] = 5
 
 
 class ChurnRules(_Rules):
@@ -116,3 +124,57 @@ def default_thresholds(engine: str) -> dict[str, object]:
     """The seed's v1 thresholds as JSON-ready values."""
     result: dict[str, object] = RULE_MODELS[engine]().model_dump(mode="json")
     return result
+
+
+def feature_params(active: dict[str, _Rules]) -> FeatureParams:
+    """Windows for app.intelligence.features from the approved rule sets of each engine."""
+    o = active["opportunity"]
+    c = active["churn"]
+    n = active["needs"]
+    assert isinstance(o, OpportunityRules)
+    assert isinstance(c, ChurnRules)
+    assert isinstance(n, NeedsRules)
+    return FeatureParams(
+        activity_window_days=c.window_days,
+        min_prior_transactions=c.min_prior_transactions,
+        complaint_lookback_days=c.complaint_lookback_days,
+        closure_lookback_days=c.closure_lookback_days,
+        interest_lookback_days=max(o.interest_lookback_days, n.interest_lookback_days),
+        maturity_window_days=max(o.maturity_window_days, n.maturity_window_days),
+        salary_lookback_days=n.salary_change_lookback_days,
+        stress_lookback_days=o.stress_lookback_days,
+        arrears_grace_days=o.arrears_grace_days,
+        stale_after_days=min(r.stale_after_days for r in active.values()),
+    )
+
+
+@dataclass(frozen=True)
+class ActiveRules:
+    """The approved version of each engine's rules, with ids for evidence records."""
+
+    rules: dict[str, _Rules]
+    rule_set_ids: dict[str, int]
+    versions: dict[str, int]
+
+    @property
+    def missing(self) -> list[str]:
+        return [e for e in ENGINES if e not in self.rules]
+
+
+async def load_active(conn: AsyncConnection) -> ActiveRules:
+    """Approved rule sets in the caller's RLS scope. An engine without an approved version is
+    listed in `missing`; it does not run (no hidden defaults)."""
+    rows = (
+        await conn.execute(
+            text(
+                "SELECT rule_set_id, engine, version, thresholds FROM rule_set"
+                " WHERE status = 'approved'"
+            )
+        )
+    ).all()
+    parsed = {r.engine: validate_thresholds(r.engine, r.thresholds) for r in rows}
+    return ActiveRules(
+        parsed,
+        {r.engine: r.rule_set_id for r in rows},
+        {r.engine: r.version for r in rows},
+    )
