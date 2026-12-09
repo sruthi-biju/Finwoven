@@ -7,6 +7,7 @@ import json
 import socket
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterator
+from datetime import UTC, date, datetime
 from typing import Any
 
 import psycopg
@@ -117,7 +118,12 @@ async def graph(
     settings: Settings, driver: AsyncDriver, inst: uuid.UUID, party_key: str
 ) -> list[dict[str, Any]]:
     return await GraphReader(driver, settings.neo4j_database).run(
-        "party.graph", institution_id=str(inst), party_key=party_key
+        "party.graph",
+        institution_id=str(inst),
+        party_key=party_key,
+        valid_at=datetime.now(UTC).date(),
+        known_at=datetime.now(UTC),
+        limit=1000,
     )
 
 
@@ -133,8 +139,22 @@ async def expected_state(
     return state
 
 
+def visible_now(state: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """The versions a current read should see: valid today and not superseded."""
+    today = datetime.now(UTC).date()
+
+    def visible(i: dict[str, Any]) -> bool:
+        return (
+            (i["valid_from"] is None or date.fromisoformat(i["valid_from"]) <= today)
+            and (i["valid_to"] is None or date.fromisoformat(i["valid_to"]) > today)
+            and i["system_to"] is None
+        )
+
+    return {k: [i for i in v if visible(i)] for k, v in state.items() if k != "party"}
+
+
 def edge_count(state: dict[str, Any]) -> int:
-    return sum(len(v) for k, v in state.items() if k != "party")
+    return sum(len(v) for v in visible_now(state).values())
 
 
 @pytest.mark.neo4j
@@ -161,8 +181,9 @@ async def test_event_projected_once(
     assert rows[0]["party"]["display_name"].endswith("(synthetic)")
     assert len(rows[0]["neighbours"]) == edge_count(state) > 0
     held = sorted(n["node"]["key"] for n in rows[0]["neighbours"] if n["rel"] == "HOLDS")
+    now = visible_now(state)
     assert held == sorted(
-        i["key"] for k in ("accounts", "loans", "cards", "policies", "holdings") for i in state[k]
+        i["key"] for k in ("accounts", "loans", "cards", "policies", "holdings") for i in now[k]
     )
     checkpoint = migrator.execute(
         "SELECT last_outbox_id FROM projection_checkpoint WHERE projection = 'neo4j'"

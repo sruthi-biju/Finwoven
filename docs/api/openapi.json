@@ -14,6 +14,11 @@
             "title": "Edges",
             "type": "array"
           },
+          "known_at": {
+            "format": "date-time",
+            "title": "Known At",
+            "type": "string"
+          },
           "nodes": {
             "items": {
               "$ref": "#/components/schemas/GraphNode"
@@ -24,11 +29,23 @@
           "synthetic": {
             "title": "Synthetic",
             "type": "boolean"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "valid_at": {
+            "format": "date",
+            "title": "Valid At",
+            "type": "string"
           }
         },
         "required": [
           "customer_id",
           "synthetic",
+          "valid_at",
+          "known_at",
+          "truncated",
           "nodes",
           "edges"
         ],
@@ -161,6 +178,41 @@
           "target": {
             "title": "Target",
             "type": "string"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
           }
         },
         "required": [
@@ -174,6 +226,17 @@
       },
       "GraphNode": {
         "properties": {
+          "amount_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Minor"
+          },
           "currency": {
             "anyOf": [
               {
@@ -241,6 +304,17 @@
               }
             ],
             "title": "Status"
+          },
+          "verification_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Status"
           }
         },
         "required": [
@@ -1143,6 +1217,44 @@
               "pattern": "^[A-Za-z0-9._:-]{1,64}$",
               "title": "Customer Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Business date (default: today, UTC).",
+            "in": "query",
+            "name": "valid_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Business date (default: today, UTC).",
+              "title": "Valid At"
+            }
+          },
+          {
+            "description": "Knowledge instant with UTC offset, not in the future (default: now).",
+            "in": "query",
+            "name": "known_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Knowledge instant with UTC offset, not in the future (default: now).",
+              "title": "Known At"
             }
           }
         ],

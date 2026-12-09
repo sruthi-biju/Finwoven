@@ -8,23 +8,53 @@ from __future__ import annotations
 
 from typing import Final
 
-READ_QUERIES: Final[dict[str, str]] = {
+# Bitemporal interval properties set on every versioned relationship (handbook §5): valid time
+# as dates, system time as UTC datetimes, both half-open; null end = open. A constant fragment,
+# never input.
+_INTERVAL = """h.version_id = i.version_id,
+            h.valid_from = CASE WHEN i.valid_from IS NULL THEN NULL ELSE date(i.valid_from) END,
+            h.valid_to = CASE WHEN i.valid_to IS NULL THEN NULL ELSE date(i.valid_to) END,
+            h.system_from = datetime(i.system_from),
+            h.system_to = CASE WHEN i.system_to IS NULL THEN NULL ELSE datetime(i.system_to) END,
+            h.source_event_id = $event_id"""
+
+# Relationship types a party projection owns (rebuilt on every party.changed).
+_PARTY_LINKS = (
+    "HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO|HAS_PROFILE_FACT"
+)
+
+_READ: dict[str, str] = {
     "health.ping": "RETURN 1 AS ok",
-    # One party and its direct neighbours (holdings, complaints, managers, related parties).
+    # One party and its direct neighbours as of (valid_at, known_at): only relationship
+    # versions whose valid interval contains $valid_at and whose system interval contains
+    # $known_at. Parties merged into it at $known_at contribute their neighbours (with `via`).
+    # Bounded: at most $limit neighbours, plus the total so callers can say it was cut.
     "party.graph": """
         MATCH (p:Party {institution_id: $institution_id, party_key: $party_key})
-        OPTIONAL MATCH
-            (p)-[r:HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO]->(n)
+        OPTIONAL MATCH (m:Party {institution_id: $institution_id})-[mr:MERGED_INTO]->(p)
+        WHERE mr.system_from <= $known_at AND (mr.system_to IS NULL OR mr.system_to > $known_at)
+        WITH p, [p] + collect(DISTINCT m) AS sources
+        UNWIND sources AS s
+        OPTIONAL MATCH (s)-[r:__PARTY_LINKS__]->(n)
         WHERE n.institution_id = $institution_id
-        WITH p, r, n ORDER BY type(r), coalesce(n.key, n.party_key)
-        RETURN p {.party_id, .party_key, .kind, .display_name, .segment, .status,
-                  .synthetic} AS party,
-               collect(CASE WHEN n IS NULL THEN NULL ELSE {
+          AND (s = p OR type(r) <> 'MERGED_INTO')
+          AND (r.valid_from IS NULL OR r.valid_from <= $valid_at)
+          AND (r.valid_to IS NULL OR r.valid_to > $valid_at)
+          AND r.system_from <= $known_at
+          AND (r.system_to IS NULL OR r.system_to > $known_at)
+        WITH p, s, r, n ORDER BY type(r), coalesce(n.key, n.party_key), s.party_key
+        WITH p, collect(CASE WHEN n IS NULL THEN NULL ELSE {
                    rel: type(r), role: r.role, share_bps: r.share_bps,
+                   valid_from: r.valid_from, valid_to: r.valid_to,
+                   via: CASE WHEN s = p THEN NULL ELSE s.party_key END,
                    labels: labels(n),
                    node: n {.key, .party_key, .display_name, .kind, .type, .currency,
-                            .status, .opened_on, .product_code, .severity}
+                            .status, .opened_on, .product_code, .severity, .amount_minor,
+                            .verification_status}
                } END) AS neighbours
+        RETURN p {.party_id, .party_key, .kind, .display_name, .segment, .status,
+                  .synthetic} AS party,
+               neighbours[..$limit] AS neighbours, size(neighbours) AS total
     """,
     "schema.constraints": "SHOW CONSTRAINTS YIELD name RETURN name ORDER BY name",
     "migrations.applied": """
@@ -33,7 +63,7 @@ READ_QUERIES: Final[dict[str, str]] = {
     """,
 }
 
-WRITE_QUERIES: Final[dict[str, str]] = {
+_WRITE: dict[str, str] = {
     # Returns created=true only the first time an event is seen: the idempotency gate.
     "event.claim": """
         MERGE (e:AppliedEvent {event_id: $event_id})
@@ -56,7 +86,7 @@ WRITE_QUERIES: Final[dict[str, str]] = {
     """,
     "party.clear_links": """
         MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
-              -[r:HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO]->()
+              -[r:__PARTY_LINKS__]->()
         DELETE r
     """,
     "party.attach_accounts": """
@@ -66,8 +96,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         SET a:SYNTHETIC, a.key = i.key, a.type = i.type, a.currency = i.currency,
             a.status = i.status, a.opened_on = i.opened_on, a.product_code = i.product_code,
             a.source_event_id = $event_id
-        MERGE (p)-[h:HOLDS]->(a)
-        SET h.role = i.role, h.valid_from = i.valid_from, h.source_event_id = $event_id
+        CREATE (p)-[h:HOLDS]->(a)
+        SET h.role = i.role, __INTERVAL__
         WITH a, i WHERE i.product_code IS NOT NULL
         MERGE (o:ProductOffering {institution_id: $institution_id, product_code: i.product_code})
         MERGE (a)-[:INSTANCE_OF]->(o)
@@ -79,8 +109,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         SET l:SYNTHETIC, l.key = i.key, l.type = i.type, l.currency = i.currency,
             l.status = i.status, l.opened_on = i.opened_on, l.product_code = i.product_code,
             l.source_event_id = $event_id
-        MERGE (p)-[h:HOLDS]->(l)
-        SET h.role = i.role, h.valid_from = i.valid_from, h.source_event_id = $event_id
+        CREATE (p)-[h:HOLDS]->(l)
+        SET h.role = i.role, __INTERVAL__
         WITH l, i WHERE i.product_code IS NOT NULL
         MERGE (o:ProductOffering {institution_id: $institution_id, product_code: i.product_code})
         MERGE (l)-[:INSTANCE_OF]->(o)
@@ -92,8 +122,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         SET c:SYNTHETIC, c.key = i.key, c.type = i.type, c.currency = i.currency,
             c.status = i.status, c.opened_on = i.opened_on, c.product_code = i.product_code,
             c.source_event_id = $event_id
-        MERGE (p)-[h:HOLDS]->(c)
-        SET h.role = i.role, h.valid_from = i.valid_from, h.source_event_id = $event_id
+        CREATE (p)-[h:HOLDS]->(c)
+        SET h.role = i.role, __INTERVAL__
         WITH c, i WHERE i.product_code IS NOT NULL
         MERGE (o:ProductOffering {institution_id: $institution_id, product_code: i.product_code})
         MERGE (c)-[:INSTANCE_OF]->(o)
@@ -104,8 +134,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         MERGE (x:Policy {institution_id: $institution_id, policy_key: i.id})
         SET x:SYNTHETIC, x.key = i.key, x.type = i.type, x.currency = i.currency,
             x.status = i.status, x.opened_on = i.opened_on, x.source_event_id = $event_id
-        MERGE (p)-[h:HOLDS]->(x)
-        SET h.role = i.role, h.valid_from = i.valid_from, h.source_event_id = $event_id
+        CREATE (p)-[h:HOLDS]->(x)
+        SET h.role = i.role, __INTERVAL__
     """,
     "party.attach_wealth": """
         MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
@@ -114,8 +144,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         SET w:SYNTHETIC, w.key = i.key, w.type = i.type, w.currency = i.currency,
             w.status = i.status, w.opened_on = i.opened_on,
             w.instrument_ref = i.instrument_ref, w.source_event_id = $event_id
-        MERGE (p)-[h:HOLDS]->(w)
-        SET h.role = i.role, h.valid_from = i.valid_from, h.source_event_id = $event_id
+        CREATE (p)-[h:HOLDS]->(w)
+        SET h.role = i.role, __INTERVAL__
     """,
     "party.attach_complaints": """
         MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
@@ -123,8 +153,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         MERGE (c:Complaint {institution_id: $institution_id, complaint_id: i.id})
         SET c:SYNTHETIC, c.key = i.key, c.type = i.type, c.severity = i.severity,
             c.status = i.status, c.opened_on = i.opened_on, c.source_event_id = $event_id
-        MERGE (p)-[h:HAS_COMPLAINT]->(c)
-        SET h.source_event_id = $event_id
+        CREATE (p)-[h:HAS_COMPLAINT]->(c)
+        SET __INTERVAL__
     """,
     "party.attach_managers": """
         MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
@@ -132,8 +162,8 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         MERGE (m:RelationshipManager {institution_id: $institution_id, rm_id: i.id})
         SET m:SYNTHETIC, m.key = i.key, m.display_name = i.display_name,
             m.source_event_id = $event_id
-        MERGE (p)-[h:ASSIGNED_TO]->(m)
-        SET h.valid_from = i.valid_from, h.source_event_id = $event_id
+        CREATE (p)-[h:ASSIGNED_TO]->(m)
+        SET __INTERVAL__
     """,
     # Only verified assertions arrive here (ontology v0: unverified ownership is not fact).
     # The related party may not be projected yet: its own party.changed event fills it in.
@@ -144,25 +174,41 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         ON CREATE SET o:SYNTHETIC, o.party_key = i.key, o.display_name = i.name,
                       o.kind = i.kind, o.synthetic = true
         FOREACH (_ IN CASE WHEN i.relation = 'OWNS' THEN [1] ELSE [] END |
-            MERGE (p)-[h:OWNS]->(o)
-            SET h.share_bps = i.share_bps, h.valid_from = i.valid_from,
-                h.source_event_id = $event_id)
+            CREATE (p)-[h:OWNS]->(o)
+            SET h.share_bps = i.share_bps, __INTERVAL__)
         FOREACH (_ IN CASE WHEN i.relation = 'DIRECTOR_OF' THEN [1] ELSE [] END |
-            MERGE (p)-[h:DIRECTOR_OF]->(o)
-            SET h.valid_from = i.valid_from, h.source_event_id = $event_id)
+            CREATE (p)-[h:DIRECTOR_OF]->(o)
+            SET __INTERVAL__)
         FOREACH (_ IN CASE WHEN i.relation = 'EMPLOYED_BY' THEN [1] ELSE [] END |
-            MERGE (p)-[h:EMPLOYED_BY]->(o)
-            SET h.valid_from = i.valid_from, h.source_event_id = $event_id)
+            CREATE (p)-[h:EMPLOYED_BY]->(o)
+            SET __INTERVAL__)
     """,
-    # A merged party points at its survivor (merge lineage stays in PostgreSQL).
+    # A merged party points at its survivor, one relationship per merge with the merge's system
+    # interval (a split closes it). Lineage details stay in PostgreSQL.
     "party.attach_merged_into": """
         MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
         UNWIND $items AS i
         MERGE (o:Party {institution_id: $institution_id, party_id: i.id})
         ON CREATE SET o:SYNTHETIC, o.party_key = i.key, o.display_name = i.name,
                       o.kind = i.kind, o.synthetic = true
-        MERGE (p)-[h:MERGED_INTO]->(o)
-        SET h.source_event_id = $event_id
+        CREATE (p)-[h:MERGED_INTO]->(o)
+        SET __INTERVAL__
+    """,
+    # Profile facts are nodes (one per canonical version, ontology v0) linked by a
+    # relationship that carries the same intervals, so the as-of filter is uniform.
+    "party.attach_profile_facts": """
+        MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
+        UNWIND $items AS i
+        MERGE (f:FinancialProfileFact {institution_id: $institution_id, version_id: i.version_id})
+        SET f:SYNTHETIC, f.key = i.key, f.type = i.type, f.amount_minor = i.amount_minor,
+            f.currency = i.currency, f.verification_status = i.verification_status,
+            f.valid_from = date(i.valid_from),
+            f.valid_to = CASE WHEN i.valid_to IS NULL THEN NULL ELSE date(i.valid_to) END,
+            f.system_from = datetime(i.system_from),
+            f.system_to = CASE WHEN i.system_to IS NULL THEN NULL ELSE datetime(i.system_to) END,
+            f.source_event_id = $event_id
+        CREATE (p)-[h:HAS_PROFILE_FACT]->(f)
+        SET __INTERVAL__
     """,
     "migrations.record": """
         MERGE (m:FinwovenMigration {version: $version})
@@ -175,6 +221,18 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         MATCH (n {institution_id: $institution_id}) DETACH DELETE n
     """,
 }
+
+
+def _expand(queries: dict[str, str]) -> dict[str, str]:
+    """Substitute the constant fragments; done once at import, never with input."""
+    return {
+        name: q.replace("__INTERVAL__", _INTERVAL).replace("__PARTY_LINKS__", _PARTY_LINKS)
+        for name, q in queries.items()
+    }
+
+
+READ_QUERIES: Final[dict[str, str]] = _expand(_READ)
+WRITE_QUERIES: Final[dict[str, str]] = _expand(_WRITE)
 
 
 def read_query(name: str) -> str:

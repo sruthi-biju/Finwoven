@@ -74,7 +74,7 @@ async def _apply_party(
             "status": party["status"],
         },
     )
-    # Rebuild this party's outgoing relationships from the current canonical state.
+    # Rebuild this party's outgoing relationships (every version) from the canonical model.
     await tx.run(write_query("party.clear_links"), common)
     for name, query in HOLDINGS.items():
         if state[name]:
@@ -90,6 +90,11 @@ async def _apply_party(
     if state["merged_into"]:
         await tx.run(
             write_query("party.attach_merged_into"), {**common, "items": state["merged_into"]}
+        )
+    if state["profile_facts"]:
+        await tx.run(
+            write_query("party.attach_profile_facts"),
+            {**common, "items": state["profile_facts"]},
         )
 
 

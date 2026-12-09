@@ -1,14 +1,18 @@
 """Customers (canonical parties): list from PostgreSQL (RLS-scoped, current state) and the graph
 from the Neo4j projection (read-only, allowlisted query; the institution comes from the caller,
 never from the request). Path ids are party business keys (e.g. the core-banking CIF).
+
+The graph can be read as of a business date (`valid_at`) and a knowledge instant (`known_at`,
+handbook §5). Authorization is always today's: a historical read never widens what the caller
+may see. Relationships and profile facts are historical; node attributes are current values.
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Path, Request
+from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel
 from sqlalchemy import text
 
@@ -16,6 +20,7 @@ from app.auth.deps import require
 from app.auth.principal import Principal
 from app.core.db import current_version, tenant_transaction
 from app.core.problems import Problem, problem_responses
+from app.core.temporal import AsOf
 
 router = APIRouter(prefix="/api/v1/customers", tags=["customers"])
 CustomerReader = Annotated[Principal, Depends(require("customer:read"))]
@@ -51,6 +56,7 @@ NODE_KINDS = (
     ("Policy", "policy"),
     ("WealthHolding", "wealth_holding"),
     ("Complaint", "complaint"),
+    ("FinancialProfileFact", "profile_fact"),
     ("RelationshipManager", "relationship_manager"),
     ("Organization", "organization"),
     ("Person", "person"),
@@ -76,6 +82,8 @@ class GraphNode(BaseModel):
     currency: str | None = None
     opened_on: date | None = None
     status: str | None = None
+    amount_minor: int | None = None
+    verification_status: str | None = None
 
 
 class GraphEdge(BaseModel):
@@ -84,13 +92,22 @@ class GraphEdge(BaseModel):
     target: str
     kind: str
     role: str | None = None
+    valid_from: date | None = None
+    valid_to: date | None = None
+    via: str | None = None  # customer id of a party merged into this one, if it came from there
 
 
 class CustomerGraph(BaseModel):
     customer_id: str
     synthetic: bool
+    valid_at: date
+    known_at: datetime
+    truncated: bool
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+
+
+GRAPH_LIMIT = 300  # neighbours per snapshot; `truncated` says when more exist
 
 
 @router.get(
@@ -116,6 +133,10 @@ async def list_customers(request: Request, principal: CustomerReader) -> list[Cu
     ]
 
 
+def _native(value: Any) -> Any:
+    return value.to_native() if hasattr(value, "to_native") else value
+
+
 def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
     labels = set(entry["labels"])
     kind = next((k for label, k in NODE_KINDS if label in labels), "other")
@@ -126,6 +147,16 @@ def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
         )
     if kind == "relationship_manager":
         return GraphNode(id=f"rm:{n['key']}", kind=kind, label=n["display_name"], key=n["key"])
+    if kind == "profile_fact":
+        return GraphNode(
+            id=f"profile_fact:{n['key']}",
+            kind=kind,
+            label=(n.get("type") or kind).replace("_", " "),
+            key=n["key"],
+            currency=n.get("currency"),
+            amount_minor=n.get("amount_minor"),
+            verification_status=n.get("verification_status"),
+        )
     opened = n.get("opened_on")
     return GraphNode(
         id=f"{kind}:{n['key']}",
@@ -134,7 +165,7 @@ def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
         key=n["key"],
         product_type=n.get("type"),
         currency=n.get("currency"),
-        opened_on=opened.to_native() if hasattr(opened, "to_native") else opened,
+        opened_on=_native(opened),
         status=n.get("status"),
     )
 
@@ -146,12 +177,27 @@ def _neighbour_node(entry: dict[str, Any]) -> GraphNode:
     responses=problem_responses(401, 403, 404, 422, 503),
 )
 async def customer_graph(
-    customer_id: CustomerId, request: Request, principal: CustomerReader
+    customer_id: CustomerId,
+    request: Request,
+    principal: CustomerReader,
+    valid_at: Annotated[
+        date | None, Query(description="Business date (default: today, UTC).")
+    ] = None,
+    known_at: Annotated[
+        datetime | None,
+        Query(description="Knowledge instant with UTC offset, not in the future (default: now)."),
+    ] = None,
 ) -> CustomerGraph:
+    try:
+        point = AsOf.resolve(valid_at, known_at, now=datetime.now(UTC))
+    except ValueError as exc:
+        raise Problem(422, str(exc)) from None
     rows = await request.app.state.graph_reader.run(
         "party.graph",
         institution_id=str(principal.institution_id),
         party_key=customer_id,
+        limit=GRAPH_LIMIT,
+        **point.params(),
     )
     if not rows or rows[0].get("party") is None:
         raise Problem(404, "Customer not found in the graph (it may not be projected yet).")
@@ -171,18 +217,25 @@ async def customer_graph(
         node = _neighbour_node(entry)
         nodes.setdefault(node.id, node)
         rel = entry["rel"].lower()
+        via = entry.get("via")
         edges.append(
             GraphEdge(
-                id=f"{rel}:{party['party_key']}:{node.id}",
+                id=f"{rel}:{via or party['party_key']}:{node.id}",
                 source=centre,
                 target=node.id,
                 kind=rel,
                 role=entry.get("role"),
+                valid_from=_native(entry.get("valid_from")),
+                valid_to=_native(entry.get("valid_to")),
+                via=via,
             )
         )
     return CustomerGraph(
         customer_id=party["party_key"],
         synthetic=bool(party.get("synthetic")),
+        valid_at=point.valid_at,
+        known_at=point.known_at,
+        truncated=rows[0]["total"] > len(rows[0]["neighbours"]),
         nodes=list(nodes.values()),
         edges=edges,
     )

@@ -17,6 +17,10 @@ export type CustomerGraph = {
      */
     edges: Array<GraphEdge>;
     /**
+     * Known At
+     */
+    known_at: string;
+    /**
      * Nodes
      */
     nodes: Array<GraphNode>;
@@ -24,6 +28,14 @@ export type CustomerGraph = {
      * Synthetic
      */
     synthetic: boolean;
+    /**
+     * Truncated
+     */
+    truncated: boolean;
+    /**
+     * Valid At
+     */
+    valid_at: string;
 };
 
 /**
@@ -112,12 +124,28 @@ export type GraphEdge = {
      * Target
      */
     target: string;
+    /**
+     * Valid From
+     */
+    valid_from?: string | null;
+    /**
+     * Valid To
+     */
+    valid_to?: string | null;
+    /**
+     * Via
+     */
+    via?: string | null;
 };
 
 /**
  * GraphNode
  */
 export type GraphNode = {
+    /**
+     * Amount Minor
+     */
+    amount_minor?: number | null;
     /**
      * Currency
      */
@@ -150,6 +178,10 @@ export type GraphNode = {
      * Status
      */
     status?: string | null;
+    /**
+     * Verification Status
+     */
+    verification_status?: string | null;
 };
 
 /**
@@ -613,7 +645,20 @@ export type GetCustomerGraphData = {
          */
         customer_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Valid At
+         *
+         * Business date (default: today, UTC).
+         */
+        valid_at?: string | null;
+        /**
+         * Known At
+         *
+         * Knowledge instant with UTC offset, not in the future (default: now).
+         */
+        known_at?: string | null;
+    };
     url: '/api/v1/customers/{customer_id}/graph';
 };
 
