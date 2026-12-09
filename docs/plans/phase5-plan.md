@@ -297,6 +297,48 @@ scenarios; flag off 404. e2e + axe.
 - R4 No optimizer: equal weights with caps (water-filling) over the top ranked candidates, so the
   result is explainable and stable; no return maximization.
 
+## 5D in detail (owner standing approval 2026-12-09: build, test and merge 5C, 5D, 5E in turn)
+Requirement WEALTH-05; handbook §18.7 steps 2-5 and §18.8; acceptance §18.12 "Education".
+
+Scope:
+- Migration 0017: `education_content` (neutral topic cards, versioned, four-eyes approval like
+  the policies, seed v1 `seed_illustrative`), `knowledge_form` (two equivalent illustrative forms
+  A and B, one question per topic: inflation, compounding, diversification, volatility,
+  liquidity, fees, loss), `knowledge_attempt` (pre or post, answers, answered / correct / total,
+  scored server-side), `education_session` (which approved content versions were covered),
+  `wealth_choice` (the customer's documented voluntary choice, no-action included),
+  `education_preference` (opt-out / opt-in, newest wins), `sim_truth.education_truth`.
+  All insert-only except the content governance columns.
+- `app/education/` (pure metrics + API): knowledge score = 100 x correct / answered, null when
+  nothing was answered (missing is never zero) and flagged incomplete when answered < total;
+  awareness gain = post minus pre in percentage points over **paired** customers only, with
+  paired N, pre-only and post-only counts; interest transitions first -> latest per customer and
+  sector (not interested 0, unsure 1, interested 2) from 5C feedback; informed-choice rate =
+  customers with a complete understanding check before a documented voluntary choice / customers
+  with education and a recorded choice, where no action, keep saving, defer and decline all
+  count. Choice mix is descriptive; nothing targets more investment.
+- Opt-out: no new sessions or attempts while opted out (409), offered content is empty, and the
+  customer still can record a choice. Opting back in is a new row. No automated contact exists.
+- API: `GET /customers/{id}/wealth/education`, `POST .../education/sessions`,
+  `POST .../education/attempts`, `POST .../education/preference`, `POST/GET .../wealth/choices`,
+  `GET /wealth/education/content`, drafts and four-eyes approval, `GET /wealth/awareness`
+  (aggregate over the caller's own scope: RM their customers, manager their branch, compliance
+  all with a stated purpose; cells under 5 customers suppressed; labelled "associations in
+  synthetic data, not evidence that education caused any change").
+- Simulator `dev.py sim education`: sessions, pre/post attempts (some incomplete, some with no
+  post), opt-outs, choices with no-action; ground truth kept apart.
+- Web: Wealth tab "Education and choices" (opt-out banner, record session, record pre/post
+  check, record choice); "Awareness" page with metrics and suppression.
+
+Plan choices (owner may flag):
+- E1 Forms A/B and topic cards are written by me, plain language, labelled illustrative and not
+  validated; equivalence of A and B is asserted, not tested on people.
+- E2 Investment itself is not a 5D choice: "discuss with an adviser" is recorded, and any
+  investment goes through the 5E plan and adviser review.
+- E3 Minimum cell size 5 for the dashboard (illustrative), RM-level aggregates allowed because
+  they only cover the RM's own customers.
+- E4 No causal analysis: no experiments or randomisation in 5D; the dashboard says so.
+
 ## 5D-5E outline (planned in detail at the start of each)
 - 5C: explicit interest (interested / unsure / not interested) updates the graph, not
   suitability; instrument comparison table with fees, liquidity, look-through exposure; allocation
