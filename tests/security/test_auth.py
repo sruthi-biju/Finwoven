@@ -50,7 +50,12 @@ async def test_login_success_sets_secure_cookie_and_returns_csrf(
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["user"]["username"] == user["username"]
-    assert body["user"]["permissions"] == ["action:propose", "customer:read", "insight:review"]
+    assert body["user"]["permissions"] == [
+        "action:propose",
+        "customer:read",
+        "insight:review",
+        "wealth:write",
+    ]
     assert len(body["csrf_token"]) == 64
     cookie = r.headers["set-cookie"]
     assert cookie.startswith(f"{SECURE_COOKIE_NAME}=")

@@ -278,3 +278,33 @@ def test_inputs_allowlist_has_no_demographic_parameters() -> None:
     for cls in (Fact, Goal, Consent, Questionnaire):
         fields = set(inspect.signature(cls).parameters)
         assert not {f for f in fields if any(w in f for w in forbidden) and f != "label"}
+
+
+def test_policy_thresholds_validation() -> None:
+    import copy
+
+    from pydantic import ValidationError
+
+    from app.suitability.policy import seed_thresholds, validate_thresholds
+
+    seed = seed_thresholds()
+    assert Policy.from_thresholds(seed).families["pre_ipo"].research_only
+    cases = []
+    missing = copy.deepcopy(SEED_POLICY)
+    del missing["families"]["ipo"]
+    cases.append(missing)
+    pre = copy.deepcopy(SEED_POLICY)
+    pre["families"]["pre_ipo"]["research_only"] = False
+    cases.append(pre)
+    inverted = copy.deepcopy(SEED_POLICY)
+    inverted["capacity_high_reserve_months"] = "3"
+    cases.append(inverted)
+    budget = copy.deepcopy(SEED_POLICY)
+    budget["loss_budget_share_bps"]["high"] = 100
+    cases.append(budget)
+    extra = copy.deepcopy(SEED_POLICY)
+    extra["gender_weight"] = 1
+    cases.append(extra)
+    for bad in cases:
+        with pytest.raises((ValidationError, ValueError)):
+            validate_thresholds(bad)

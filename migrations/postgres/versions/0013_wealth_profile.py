@@ -13,6 +13,8 @@
 - suitability_policy: versioned thresholds with four-eyes approval by compliance (as rule_set);
   seed v1 is "seed_illustrative" (uncalibrated, approved by nobody).
 - suitability_result: insert-only snapshots of each evaluation with its cutoff and input versions.
+- wealth_request: idempotency keys of wealth writes (per user), so a retried request returns the
+  first answer instead of writing a second version.
 
 These facts are entered by people through the API (or loaded by the simulator), so unlike the
 ingested core facts the app role may insert versions and close the current one (system_to only).
@@ -55,6 +57,7 @@ TABLES = (
     "questionnaire_response",
     "suitability_policy",
     "suitability_result",
+    "wealth_request",
 )
 VERSIONED = ("wealth_consent", "investor_fact", "investor_goal", "questionnaire_response")
 
@@ -198,6 +201,16 @@ def upgrade() -> None:
         );
         CREATE INDEX suitability_result_party ON suitability_result
             (institution_id, party_id, computed_at);
+
+        CREATE TABLE wealth_request (
+            institution_id  uuid NOT NULL REFERENCES institution (institution_id),
+            user_id         uuid NOT NULL REFERENCES app_user (user_id),
+            idempotency_key text NOT NULL CHECK (idempotency_key ~ '^[A-Za-z0-9._:-]{{8,100}}$'),
+            request_hash    text NOT NULL CHECK (length(request_hash) = 64),
+            response        jsonb NOT NULL,
+            created_at      timestamptz NOT NULL DEFAULT now(),
+            PRIMARY KEY (institution_id, user_id, idempotency_key)
+        );
         """
     )
     for table in TABLES:
@@ -216,7 +229,9 @@ def upgrade() -> None:
     op.execute(
         f"""
         GRANT SELECT ON {", ".join(TABLES)} TO finwoven_app, finwoven_worker;
-        GRANT INSERT ON {versioned}, suitability_policy, suitability_result TO finwoven_app;
+        GRANT INSERT ON {versioned}, suitability_policy, suitability_result, wealth_request
+            TO finwoven_app;
+        GRANT DELETE ON wealth_request TO finwoven_worker;
         GRANT UPDATE (system_to) ON {versioned} TO finwoven_app;
         GRANT UPDATE (status, approval_basis, approved_at, approved_by, approval_note,
                       retired_at) ON suitability_policy TO finwoven_app;
