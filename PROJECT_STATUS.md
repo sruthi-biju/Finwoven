@@ -15,7 +15,7 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 | S3-S6 | Opportunity candidates with eligibility and blocks; churn attention tiers with unknowns and alternatives; explicit, inferred and unknown needs; next best action with "no action" always present | implemented, tested locally |
 | S7 | Migration 0009 snapshots, insights, evidence, refresh queue; worker refresh on party.changed and daily; insights, evidence and need review API (ADR-040, ADR-041) | implemented, tested locally |
 | S8 | Scenario matrix on loaded simulations (default rates plus a labelled complaint-stress scenario), stale cutoff, replay, demographic invariance | implemented, tested locally |
-| S9 | Runbook section 9, status, ADR-038..041 (proposed), PR | this handoff |
+| S9 | Runbook section 9, status, ADR-038..041 (accepted 2026-12-09), PR | this handoff |
 
 "Tested locally" means the cloud sandbox (PostgreSQL 16, no Neo4j). CI results go here once the
 PR's checks finish. Not yet run on the owner's Windows device.
@@ -187,11 +187,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Review and merge the Phase 3 PR (after CI); accept or change ADR-038..041 and, still open,
-  ADR-029..036 (and ADR-037 in PR 5).
+- Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
-- Explicit go-ahead before Phase 4.
+- Phase 4 go-ahead given by the owner 2026-12-09, to start once the Phase 3 checks pass.
 - Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
   FX rate source, optional dataset derivation (runbook section 7).
