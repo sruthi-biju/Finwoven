@@ -879,6 +879,57 @@ export type DependencyStatus = {
 };
 
 /**
+ * Dossier
+ */
+export type Dossier = {
+    assumptions: ProjectionSection;
+    /**
+     * Disclaimer
+     */
+    disclaimer: string;
+    events: EventSection;
+    /**
+     * Flags
+     */
+    flags: Array<string>;
+    forecasts: ProjectionSection;
+    historical: HistoricalSection;
+    /**
+     * Inputs
+     */
+    inputs: {
+        [key: string]: unknown;
+    };
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Policy
+     */
+    policy: {
+        [key: string]: unknown;
+    };
+    /**
+     * Sector Key
+     */
+    sector_key: string;
+    sentiment: SentimentSection;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+    /**
+     * Valid At
+     */
+    valid_at: string;
+};
+
+/**
  * DraftIn
  */
 export type DraftIn = {
@@ -896,6 +947,95 @@ export type DraftIn = {
     thresholds: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * EventOut
+ */
+export type EventOut = {
+    /**
+     * Effective On
+     */
+    effective_on: string | null;
+    /**
+     * Event Key
+     */
+    event_key: string;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    impact: Impact;
+    /**
+     * In Force
+     */
+    in_force: boolean;
+    /**
+     * Ingested At
+     */
+    ingested_at: string;
+    /**
+     * Issuer Key
+     */
+    issuer_key: string | null;
+    /**
+     * Material
+     */
+    material: boolean;
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Review
+     */
+    review: 'approved' | 'rejected' | 'awaiting_review' | 'not_required';
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Stage
+     */
+    stage: string;
+    /**
+     * Stages
+     */
+    stages: Array<StageStep>;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Usable
+     */
+    usable: boolean;
+    /**
+     * Version Id
+     */
+    version_id: number;
+};
+
+/**
+ * EventSection
+ */
+export type EventSection = {
+    /**
+     * Awaiting Review
+     */
+    awaiting_review: number;
+    /**
+     * Items
+     */
+    items: Array<EventOut>;
+    /**
+     * Status
+     */
+    status: 'ok' | 'stale' | 'blocked' | 'empty' | 'suppressed' | 'none';
 };
 
 /**
@@ -1491,6 +1631,36 @@ export type GraphPointOut = {
 };
 
 /**
+ * Growth
+ */
+export type Growth = {
+    /**
+     * From Period End
+     */
+    from_period_end?: string | null;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * To Period End
+     */
+    to_period_end?: string | null;
+    /**
+     * Value Bps
+     */
+    value_bps: number | null;
+    /**
+     * Years
+     */
+    years?: string | null;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -1498,6 +1668,20 @@ export type HttpValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * HistoricalSection
+ */
+export type HistoricalSection = {
+    /**
+     * Series
+     */
+    series: Array<Series>;
+    /**
+     * Status
+     */
+    status: 'ok' | 'stale' | 'blocked' | 'empty' | 'suppressed' | 'none';
 };
 
 /**
@@ -1552,6 +1736,36 @@ export type IdentityCase = {
      * Status
      */
     status: 'open' | 'approved' | 'rejected' | 'applied';
+};
+
+/**
+ * Impact
+ */
+export type Impact = {
+    /**
+     * Confidence
+     */
+    confidence: string;
+    /**
+     * Counterevidence
+     */
+    counterevidence: string | null;
+    /**
+     * Direction
+     */
+    direction: string;
+    /**
+     * Horizon
+     */
+    horizon: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Mechanism
+     */
+    mechanism: string | null;
 };
 
 /**
@@ -1800,6 +2014,44 @@ export type Merge = {
      */
     split_at: string | null;
     survivor: PartyRef;
+};
+
+/**
+ * MetricPoint
+ */
+export type MetricPoint = {
+    /**
+     * Period End
+     */
+    period_end: string;
+    /**
+     * Period Start
+     */
+    period_start: string;
+    /**
+     * Released On
+     */
+    released_on: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+    /**
+     * Usable
+     */
+    usable: boolean;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Version Id
+     */
+    version_id: number;
 };
 
 /**
@@ -2075,6 +2327,85 @@ export type Profile = {
 };
 
 /**
+ * Projection
+ */
+export type Projection = {
+    /**
+     * Assumptions
+     */
+    assumptions: string | null;
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Geography
+     */
+    geography: string;
+    /**
+     * Issued At
+     */
+    issued_at: string;
+    /**
+     * Kind
+     */
+    kind: 'forecast' | 'assumption';
+    /**
+     * Method
+     */
+    method: string | null;
+    /**
+     * Metric Name
+     */
+    metric_name: string;
+    realized: Realized | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Stale
+     */
+    stale: boolean;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+    /**
+     * Target End
+     */
+    target_end: string;
+    /**
+     * Target Start
+     */
+    target_start: string;
+    /**
+     * Unit
+     */
+    unit: string;
+    /**
+     * Usable
+     */
+    usable: boolean;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Value High
+     */
+    value_high: string | null;
+    /**
+     * Value Low
+     */
+    value_low: string | null;
+    /**
+     * Version Id
+     */
+    version_id: number;
+};
+
+/**
  * ProjectionLag
  */
 export type ProjectionLag = {
@@ -2096,6 +2427,20 @@ export type ProjectionLag = {
      * Applied events measured (most recent first)
      */
     window_events: number;
+};
+
+/**
+ * ProjectionSection
+ */
+export type ProjectionSection = {
+    /**
+     * Items
+     */
+    items: Array<Projection>;
+    /**
+     * Status
+     */
+    status: 'ok' | 'stale' | 'blocked' | 'empty' | 'suppressed' | 'none';
 };
 
 /**
@@ -2330,6 +2675,20 @@ export type Ready = {
 };
 
 /**
+ * Realized
+ */
+export type Realized = {
+    /**
+     * Actual
+     */
+    actual: string | null;
+    /**
+     * Error
+     */
+    error: string | null;
+};
+
+/**
  * RelationshipManager
  */
 export type RelationshipManager = {
@@ -2396,17 +2755,63 @@ export type ResponseOut = {
 };
 
 /**
- * ReviewIn
+ * ReviewItem
  */
-export type ReviewIn = {
+export type ReviewItem = {
+    /**
+     * Event Key
+     */
+    event_key: string;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Sector Key
+     */
+    sector_key: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Stage
+     */
+    stage: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Version Id
+     */
+    version_id: number;
+};
+
+/**
+ * ReviewOut
+ */
+export type ReviewOut = {
     /**
      * Decision
      */
-    decision: 'confirm' | 'dismiss';
+    decision: string;
     /**
-     * Note
+     * Review Id
      */
-    note?: string | null;
+    review_id: number;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string;
+    /**
+     * Version Id
+     */
+    version_id: number;
 };
 
 /**
@@ -2461,6 +2866,153 @@ export type RuleSet = {
      * Version
      */
     version: number;
+};
+
+/**
+ * SectorSummary
+ */
+export type SectorSummary = {
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Flags
+     */
+    flags: Array<string>;
+    /**
+     * Issuers
+     */
+    issuers: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Parent Key
+     */
+    parent_key: string | null;
+    /**
+     * Refreshed At
+     */
+    refreshed_at: string | null;
+    /**
+     * Sector Key
+     */
+    sector_key: string;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+};
+
+/**
+ * SentimentSection
+ */
+export type SentimentSection = {
+    /**
+     * Classified
+     */
+    classified?: number | null;
+    /**
+     * Distinct Sources
+     */
+    distinct_sources?: number | null;
+    /**
+     * Index Bps
+     */
+    index_bps?: number | null;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Language Coverage Bps
+     */
+    language_coverage_bps?: number | null;
+    /**
+     * Languages
+     */
+    languages?: Array<string>;
+    /**
+     * Minimum Sample
+     */
+    minimum_sample?: number | null;
+    /**
+     * Negative
+     */
+    negative?: number | null;
+    /**
+     * Neutral
+     */
+    neutral?: number | null;
+    /**
+     * Positive
+     */
+    positive?: number | null;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Spam Removed
+     */
+    spam_removed?: number | null;
+    /**
+     * Status
+     */
+    status: 'ok' | 'stale' | 'blocked' | 'empty' | 'suppressed' | 'none';
+    /**
+     * Synthetic
+     */
+    synthetic?: boolean | null;
+    /**
+     * Unclassified
+     */
+    unclassified?: number | null;
+    /**
+     * Window End
+     */
+    window_end?: string | null;
+    /**
+     * Window Start
+     */
+    window_start?: string | null;
+};
+
+/**
+ * Series
+ */
+export type Series = {
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Definition
+     */
+    definition: string;
+    /**
+     * Geography
+     */
+    geography: string;
+    growth: Growth;
+    /**
+     * Metric Name
+     */
+    metric_name: string;
+    /**
+     * Points
+     */
+    points: Array<MetricPoint>;
+    /**
+     * Stale
+     */
+    stale: boolean;
+    /**
+     * Unit
+     */
+    unit: string;
 };
 
 /**
@@ -2522,6 +3074,66 @@ export type SnapshotInfo = {
      * Valid At
      */
     valid_at: string;
+};
+
+/**
+ * SourceOut
+ */
+export type SourceOut = {
+    /**
+     * Accepted
+     */
+    accepted: number;
+    /**
+     * Duplicates
+     */
+    duplicates: number;
+    /**
+     * Excerpts Allowed
+     */
+    excerpts_allowed: boolean;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rejected
+     */
+    rejected: number;
+    /**
+     * Rights Note
+     */
+    rights_note: string;
+    /**
+     * Source Key
+     */
+    source_key: string;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+    /**
+     * Verified At
+     */
+    verified_at: string | null;
+};
+
+/**
+ * StageStep
+ */
+export type StageStep = {
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Stage
+     */
+    stage: string;
 };
 
 /**
@@ -2832,6 +3444,34 @@ export type WriteOut = {
      * Version Id
      */
     version_id: number;
+};
+
+/**
+ * ReviewIn
+ */
+export type AppApiInsightsReviewIn = {
+    /**
+     * Decision
+     */
+    decision: 'confirm' | 'dismiss';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * ReviewIn
+ */
+export type AppMarketIntelligenceApiReviewIn = {
+    /**
+     * Decision
+     */
+    decision: 'approved' | 'rejected';
+    /**
+     * Note
+     */
+    note?: string | null;
 };
 
 export type ListActionsData = {
@@ -5916,7 +6556,7 @@ export type SplitMergeResponses = {
 export type SplitMergeResponse = SplitMergeResponses[keyof SplitMergeResponses];
 
 export type ReviewInsightData = {
-    body: ReviewIn;
+    body: AppApiInsightsReviewIn;
     path: {
         /**
          * Insight Id
@@ -6095,6 +6735,246 @@ export type GetPortfolioResponses = {
 };
 
 export type GetPortfolioResponse = GetPortfolioResponses[keyof GetPortfolioResponses];
+
+export type ReviewMarketEventData = {
+    body: AppMarketIntelligenceApiReviewIn;
+    path: {
+        /**
+         * Version Id
+         */
+        version_id: number;
+    };
+    query?: never;
+    url: '/api/v1/research/events/{version_id}/review';
+};
+
+export type ReviewMarketEventErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ReviewMarketEventError = ReviewMarketEventErrors[keyof ReviewMarketEventErrors];
+
+export type ReviewMarketEventResponses = {
+    /**
+     * Successful Response
+     */
+    201: ReviewOut;
+};
+
+export type ReviewMarketEventResponse = ReviewMarketEventResponses[keyof ReviewMarketEventResponses];
+
+export type ListResearchReviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/research/review';
+};
+
+export type ListResearchReviewErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListResearchReviewError = ListResearchReviewErrors[keyof ListResearchReviewErrors];
+
+export type ListResearchReviewResponses = {
+    /**
+     * Response Listresearchreview
+     *
+     * Successful Response
+     */
+    200: Array<ReviewItem>;
+};
+
+export type ListResearchReviewResponse = ListResearchReviewResponses[keyof ListResearchReviewResponses];
+
+export type ListResearchSourcesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/research/sources';
+};
+
+export type ListResearchSourcesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListResearchSourcesError = ListResearchSourcesErrors[keyof ListResearchSourcesErrors];
+
+export type ListResearchSourcesResponses = {
+    /**
+     * Response Listresearchsources
+     *
+     * Successful Response
+     */
+    200: Array<SourceOut>;
+};
+
+export type ListResearchSourcesResponse = ListResearchSourcesResponses[keyof ListResearchSourcesResponses];
 
 export type ListRuleSetsData = {
     body?: never;
@@ -6352,6 +7232,162 @@ export type ApproveRuleSetResponses = {
 };
 
 export type ApproveRuleSetResponse = ApproveRuleSetResponses[keyof ApproveRuleSetResponses];
+
+export type ListSectorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sectors';
+};
+
+export type ListSectorsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListSectorsError = ListSectorsErrors[keyof ListSectorsErrors];
+
+export type ListSectorsResponses = {
+    /**
+     * Response Listsectors
+     *
+     * Successful Response
+     */
+    200: Array<SectorSummary>;
+};
+
+export type ListSectorsResponse = ListSectorsResponses[keyof ListSectorsResponses];
+
+export type GetSectorDossierData = {
+    body?: never;
+    path: {
+        /**
+         * Sector Key
+         */
+        sector_key: string;
+    };
+    query?: {
+        /**
+         * Valid At
+         */
+        valid_at?: string | null;
+        /**
+         * Known At
+         */
+        known_at?: string | null;
+    };
+    url: '/api/v1/sectors/{sector_key}/dossier';
+};
+
+export type GetSectorDossierErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetSectorDossierError = GetSectorDossierErrors[keyof GetSectorDossierErrors];
+
+export type GetSectorDossierResponses = {
+    /**
+     * Successful Response
+     */
+    200: Dossier;
+};
+
+export type GetSectorDossierResponse = GetSectorDossierResponses[keyof GetSectorDossierResponses];
 
 export type ListToolsData = {
     body?: never;

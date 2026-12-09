@@ -1,14 +1,31 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A (investor profile and readiness
-gates) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next; owner gave the go
-2026-12-09. 5B-5E not started (one PR and owner approval per sub-phase). Phase 4 merged 2026-12-09 (PR 7,
-merge b684546; CI green on ubuntu, windows-2025 and windows-user). Phase 3 merged (PR 6),
-Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1). Not production-ready.
+Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged 2026-12-09 (PR 9, merge
+7a92064, CI green). 5B (sector research, dated events, aggregate sentiment) IMPLEMENTED on branch
+claude/project-thread-lm6ot4, PR to main next; owner gave the go 2026-12-09. 5C-5E not started
+(one PR and owner approval per sub-phase). Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4),
+Phase 1 (PR 3), Phase 0 (PR 1). Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 5A slices (plan: docs/plans/phase5-plan.md) - behind FINWOVEN_FEATURE_WEALTH
+## Phase 5B slices (plan: docs/plans/phase5-plan.md, "5B in detail") - behind FINWOVEN_FEATURE_WEALTH
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0014: research sources (rights, verification), delivery log, sectors and subsectors, issuers, instruments (catalog only), bitemporal metric versions (historical / forecast / assumption), market event versions with stages, insert-only compliance reviews, aggregate sentiment windows (no customer columns), dossier cache | implemented, applied to dev and test DBs |
+| S2 | Worker-side loader (`app/market_intelligence/loader.py`): rejects unregistered or unverified sources, excerpts the rights forbid, conflicting redeliveries, forecasts without assumptions, unmapped sectors; duplicates are idempotent; corrections supersede | implemented, tested |
+| S3 | Dossier (`dossier.py`): output CAGR in basis points (Decimal, labelled not an investor return), forecasts with realized error, proposed policy never in force, review state per material event, sentiment index suppressed under the minimum sample, stale and blocked flags; replay at any (valid_at, known_at) | implemented, 9 unit tests |
+| S4 | API (`/api/v1/sectors`, `/sectors/{key}/dossier`, `/research/review`, `/research/events/{id}/review`, `/research/sources`), `research:review` for compliance, daily dossier refresh in the worker, synthetic feed `python -m finwoven_sim research` (run by dev.py seed when the flag is on) | implemented, 3 integration tests; contract fuzz runs with wealth on |
+| S5 | Web: Sector research hub (sector list with flags, dossier with as-of replay, historical / forecasts / assumptions, events with stages and review state, sentiment card) and Research review page for compliance; nav links only when the flag is on | implemented; e2e + axe pass locally with the flag on; screenshots light and dark |
+| S6 | Full suite with the flag off (376 passed, 20 skipped for no local Neo4j), local fuzz (only health/ready fails, no local Neo4j), docs, ADR-052..055 proposed | done locally; CI next |
+
+Fixed while building 5B: the review queue lists only the latest stage of each event (an earlier
+stage answers 409), and the wealth profile and readiness routes now refuse machine clients
+before validating dates (the fuzzer found a 422 where 403 was due).
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0014), then with
+`FINWOVEN_FEATURE_WEALTH=true` in .env `uv run --project backend python -m finwoven_sim research`
+(runbook section 12).
+
+## Phase 5A slices (plan: docs/plans/phase5-plan.md) - MERGED (PR 9)
 | Slice | What | State |
 |---|---|---|
 | S1 | Migration 0013: wealth consent, investor facts, goals, questionnaire versions and responses (bitemporal), suitability policy (four eyes) and results, idempotency keys, simulator ground truth | implemented, tested locally |
@@ -227,7 +244,8 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Phase 5A: review and merge the 5A PR; decide ADR-048..051 (proposed). 5B starts only after.
+- Phase 5B: review and merge the 5B PR; decide ADR-052..055 (proposed). 5C starts only after.
+- ADR-048..051 (Phase 5A) still proposed.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
@@ -237,6 +255,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   FX rate source, optional dataset derivation (runbook section 7).
 
 ## Known gaps and risks
+- Wealth 5B: all research is a synthetic fixture (no live feeds, no real prices, news or
+  sentiment). Thresholds (sentiment minimum 50, stale after 400 / 180 / 14 days) are illustrative.
+  Sector growth is output growth, never an investor return. Instruments are a catalog only;
+  matching and scenarios come in 5C/5D. Research e2e runs only when the flag is on.
 - Wealth 5A: questionnaire and thresholds are illustrative (owner decision); readiness is a
   discussion gate, not advice. Simulated fact-finds mark expenses and surplus as declared, so
   simulated customers stay "review required" until an RM verifies them. Holdings outside the
@@ -273,10 +295,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Phase 5B (sectors, research, aggregate sentiment) after the owner approves and merges the 5A PR.
+Phase 5C (interest feedback and instrument matching) after the owner approves and merges the 5B PR.
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5A PR to main).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5B PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)

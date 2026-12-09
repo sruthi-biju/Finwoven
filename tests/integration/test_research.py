@@ -154,7 +154,13 @@ async def test_dossier_replay_policy_review_sentiment(
     compliance = make_user(inst, "compliance")
     h = await _login(wealth_client, compliance)
     queue = (await wealth_client.get("/api/v1/research/review")).json()
+    # Only the latest stage of each event is queued; an earlier stage is history.
+    assert len({q["event_key"] for q in queue}) == len(queue)
     item = next(q for q in queue if q["event_key"] == "renewables-policy-1")
+    assert item["stage"] == "enacted"
+    earlier = f"/api/v1/research/events/{proposed['version_id']}/review"
+    r = await wealth_client.post(earlier, json={"decision": "approved"}, headers=h)
+    assert r.status_code == 409, r.text
     url = f"/api/v1/research/events/{item['version_id']}/review"
     r = await wealth_client.post(url, json={"decision": "approved", "note": "ok"}, headers=h)
     assert r.status_code == 201, r.text

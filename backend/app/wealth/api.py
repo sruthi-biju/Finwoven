@@ -432,6 +432,8 @@ async def get_profile(
     valid_at: Annotated[date | None, Query()] = None,
     known_at: Annotated[datetime | None, Query()] = None,
 ) -> WealthProfile:
+    # Refuse machine clients before validating the as-of point, so they always get 403.
+    _no_machines(caller.principal)
     point = resolve_point(valid_at, known_at)
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
@@ -733,6 +735,8 @@ async def evaluate_readiness(
 ) -> Readiness:
     """Run the readiness gates at (valid_at, known_at) and store the result with the versions it
     used. Missing, stale, unverified or disputed inputs make it abstain (REVIEW_REQUIRED)."""
+    # Refuse machine clients before validating the as-of point, so they always get 403.
+    _no_machines(caller.principal)
     point = resolve_point(valid_at, known_at)
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:

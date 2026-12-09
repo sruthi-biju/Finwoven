@@ -307,6 +307,11 @@ async def review_queue(request: Request, principal: Reviewer) -> list[ReviewItem
                     "   SELECT 1 FROM market_event_review v"
                     "   WHERE v.institution_id = e.institution_id"
                     "     AND v.event_version_id = e.version_id)"
+                    # Only the latest stage of each event is reviewed; earlier stages are history.
+                    " AND NOT EXISTS (SELECT 1 FROM market_event_version n"
+                    "   WHERE n.institution_id = e.institution_id"
+                    "   AND n.event_key = e.event_key AND n.system_to IS NULL"
+                    "   AND (n.published_at, n.version_id) > (e.published_at, e.version_id))"
                     " ORDER BY e.published_at DESC LIMIT 200"
                 )
             )
@@ -344,6 +349,20 @@ async def review_event(
             raise Problem(400, "Only material events are reviewed.")
         if ev.system_to is not None:
             raise Problem(409, "This version has been replaced; review the current one.")
+        later = (
+            await conn.execute(
+                text(
+                    "SELECT EXISTS (SELECT 1 FROM market_event_version n"
+                    "   WHERE n.institution_id = e.institution_id"
+                    "   AND n.event_key = e.event_key AND n.system_to IS NULL"
+                    "   AND (n.published_at, n.version_id) > (e.published_at, e.version_id))"
+                    " FROM market_event_version e WHERE e.version_id = :id"
+                ),
+                {"id": version_id},
+            )
+        ).scalar_one()
+        if later:
+            raise Problem(409, "A later stage of this event exists; review that one.")
         try:
             async with conn.begin_nested():
                 row = (
