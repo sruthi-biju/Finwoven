@@ -1,4 +1,4 @@
-"""Model gateway spend ledger (ADR-048, decision D18; owner request 2026-12-09).
+"""Model gateway spend ledger (ADR-052, decision D18; owner request 2026-12-09).
 
 - llm_usage: one row per call to the optional model gateway: model id, purpose (assistant or the
   connection check), status (reserved, settled, failed, refused_cap), the worst-case reservation
@@ -7,8 +7,8 @@
 - Installation-wide (one key, one credit), like job_lease: no institution_id and no RLS. The app
   role inserts, reads, and may only update the settlement columns; nobody deletes.
 
-Revision ID: 0013
-Revises: 0012
+Revision ID: 0014
+Revises: 0013
 Create Date: 2026-12-09
 """
 
@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from alembic import op
 
-revision = "0013"
-down_revision = "0012"
+revision = "0014"
+down_revision = "0013"
 branch_labels = None
 depends_on = None
 

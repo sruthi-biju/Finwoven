@@ -386,7 +386,7 @@ else, rotate it in the gateway first and use the new one.
    uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
    ```
 
-   `migrate` adds the spend ledger (0013).
+   `migrate` adds the spend ledger (0014).
 
 2. Open `.env` in Notepad (`notepad .env`) and add or edit these lines. Copy the new lines from
    `.env.example` if they are missing:

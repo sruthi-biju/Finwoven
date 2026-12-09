@@ -1,4 +1,4 @@
-"""A small JSON-over-HTTPS client for an OpenAI-compatible model gateway (ADR-048).
+"""A small JSON-over-HTTPS client for an OpenAI-compatible model gateway (ADR-052).
 
 Standard library only (urllib in a worker thread), so the optional model gateway adds no runtime
 dependency. TLS uses the system certificate store (on Windows that includes a company's root

@@ -1,4 +1,4 @@
-"""The one configurable LLM adapter (handbook §9; ADR-044, ADR-048; decision D18).
+"""The one configurable LLM adapter (handbook §9; ADR-044, ADR-052; decision D18).
 
 Two implementations:
 - `DisabledAdapter` (the default): no model; the assistant answers with the deterministic composer.

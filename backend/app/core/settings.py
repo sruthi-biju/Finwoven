@@ -82,7 +82,7 @@ class Settings(BaseSettings):
 
     feature_wealth: bool = False
     feature_social: bool = False
-    # Optional OpenAI-compatible model gateway (ADR-048, decision D18). Off by default; the key
+    # Optional OpenAI-compatible model gateway (ADR-052, decision D18). Off by default; the key
     # lives only in the git-ignored .env and is never logged, returned or put in a prompt.
     llm_enabled: bool = False
     llm_base_url: str = ""

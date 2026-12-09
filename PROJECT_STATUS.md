@@ -9,14 +9,14 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 ## Optional AI model gateway (owner request 2026-12-09, branch claude/project-thread-is7izh)
 | Item | State |
 |---|---|
-| OpenAI-compatible adapter, off by default, rewords verified statements only (ADR-048 proposed) | implemented, tested locally (fake gateway) |
-| Spend ledger, migration 0013, hard cap with stop | implemented, tested locally |
+| OpenAI-compatible adapter, off by default, rewords verified statements only (ADR-052 proposed) | implemented, tested locally (fake gateway) |
+| Spend ledger, migration 0014, hard cap with stop | implemented, tested locally |
 | `dev.py llm-check [--models]`, `GET /api/v1/assistant/status`, Ask tab badge | implemented, tested locally |
 | Runbook section 11 (PowerShell setup, key only in .env) | written |
 | Owner's gateway: base URL, prices, live `llm-check` on the work laptop | pending owner |
 
 D18: model chosen (azure/genailab-maas-gpt-4.1-mini), credit USD 25; base URL and prices pending.
-Device upgrade: `dev.py migrate` (0013).
+Device upgrade: `dev.py migrate` (0014).
 
 ## Phase 4 slices (plan: docs/plans/phase4-plan.md)
 | Slice | What | State |
@@ -223,7 +223,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
 - Phase 4 go-ahead given by the owner 2026-12-09, to start once the Phase 3 checks pass.
-- Still open from planning: code licence, LLM gateway base URL and prices (D18; model and credit chosen, ADR-048 proposed),
+- Still open from planning: code licence, LLM gateway base URL and prices (D18; model and credit chosen, ADR-052 proposed),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
   FX rate source, optional dataset derivation (runbook section 7).
 

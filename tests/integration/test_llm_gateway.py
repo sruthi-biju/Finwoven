@@ -1,4 +1,4 @@
-"""Optional model gateway end to end (ADR-048) on PostgreSQL: the spend ledger never lets
+"""Optional model gateway end to end (ADR-052) on PostgreSQL: the spend ledger never lets
 concurrent calls pass the cap, the assistant rewords only verified statements and records the
 model (never the key) in the audit log, and the status endpoint shows state and model only.
 The gateway is a fake on 127.0.0.1; nothing calls the network."""

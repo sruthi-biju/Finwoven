@@ -1,4 +1,4 @@
-"""Spend ceiling for the optional model gateway (ADR-048).
+"""Spend ceiling for the optional model gateway (ADR-052).
 
 Every call first *reserves* its worst-case cost (estimated input tokens plus the output token
 limit, at the configured prices) under a PostgreSQL advisory lock, so concurrent calls can never
@@ -79,7 +79,7 @@ class SpendLedger(Protocol):
 
 
 class PgSpendLedger:
-    """The ledger in PostgreSQL (table llm_usage, migration 0013)."""
+    """The ledger in PostgreSQL (table llm_usage, migration 0014)."""
 
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine

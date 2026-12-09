@@ -1,4 +1,4 @@
-"""`dev.py llm-check`: check the optional model gateway (ADR-048) with one tiny prompt.
+"""`dev.py llm-check`: check the optional model gateway (ADR-052) with one tiny prompt.
 
 - `llm-check --models` lists the gateway's model ids (GET /models). It needs only
   FINWOVEN_LLM_BASE_URL and FINWOVEN_LLM_API_KEY, spends nothing, and works while disabled, so it

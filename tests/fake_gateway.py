@@ -1,4 +1,4 @@
-"""A fake OpenAI-compatible model gateway for tests (ADR-048). Test double only: it listens on
+"""A fake OpenAI-compatible model gateway for tests (ADR-052). Test double only: it listens on
 127.0.0.1, answers /models, /model/info and /chat/completions from Python callables, and records
 every request so tests can check what would have left the machine. Nothing calls the network."""
 

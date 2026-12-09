@@ -1,4 +1,4 @@
-"""Optional model gateway (ADR-048): the model only rewords verified statements, numbers and ids
+"""Optional model gateway (ADR-052): the model only rewords verified statements, numbers and ids
 cannot change, notes are never sent, the key never leaves the Authorization header, and the spend
 cap stops calls. Uses a fake gateway on 127.0.0.1; nothing calls the network."""
 
