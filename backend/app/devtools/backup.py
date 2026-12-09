@@ -62,7 +62,7 @@ def _neo4j_admin(settings: Settings) -> list[str]:
     if cmd is None:
         raise BackupError("neo4j-admin not found: set FINWOVEN_NEO4J_HOME (the install does)")
     # The Linux package keeps the store owned by the neo4j user (scripts/linux/install.sh).
-    if not IS_WINDOWS and Path("/var/lib/neo4j").exists() and os.geteuid() != 0:
+    if sys.platform != "win32" and Path("/var/lib/neo4j").exists() and os.geteuid() != 0:
         pairs = [f"{k}={v}" for k, v in _neo4j_vars(settings).items()]
         return ["sudo", "-n", "-u", "neo4j", "env", *pairs, cmd]
     return [cmd]
