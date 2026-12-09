@@ -5,6 +5,16 @@ export type ClientOptions = {
 };
 
 /**
+ * ApprovalIn
+ */
+export type ApprovalIn = {
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * CustomerGraph
  */
 export type CustomerGraph = {
@@ -98,6 +108,26 @@ export type DependencyStatus = {
      * Ok
      */
     ok: boolean;
+};
+
+/**
+ * DraftIn
+ */
+export type DraftIn = {
+    /**
+     * Engine
+     */
+    engine: 'opportunity' | 'churn' | 'needs' | 'next_best_action';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Thresholds
+     */
+    thresholds: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -395,6 +425,60 @@ export type Ready = {
      * Status
      */
     status: 'ready';
+};
+
+/**
+ * RuleSet
+ */
+export type RuleSet = {
+    /**
+     * Approval Basis
+     *
+     * seed_illustrative = the demo seed's uncalibrated v1; nobody approved it
+     */
+    approval_basis: 'reviewer' | 'seed_illustrative' | null;
+    /**
+     * Approval Note
+     */
+    approval_note: string | null;
+    /**
+     * Approved At
+     */
+    approved_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Engine
+     */
+    engine: 'opportunity' | 'churn' | 'needs' | 'next_best_action';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Retired At
+     */
+    retired_at: string | null;
+    /**
+     * Rule Set Id
+     */
+    rule_set_id: number;
+    /**
+     * Status
+     */
+    status: 'draft' | 'approved' | 'retired';
+    /**
+     * Thresholds
+     */
+    thresholds: {
+        [key: string]: unknown;
+    };
+    /**
+     * Version
+     */
+    version: number;
 };
 
 /**
@@ -1235,3 +1319,260 @@ export type SplitMergeResponses = {
 };
 
 export type SplitMergeResponse = SplitMergeResponses[keyof SplitMergeResponses];
+
+export type ListRuleSetsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Engine
+         */
+        engine?: 'opportunity' | 'churn' | 'needs' | 'next_best_action' | null;
+    };
+    url: '/api/v1/rule-sets';
+};
+
+export type ListRuleSetsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListRuleSetsError = ListRuleSetsErrors[keyof ListRuleSetsErrors];
+
+export type ListRuleSetsResponses = {
+    /**
+     * Response Listrulesets
+     *
+     * Successful Response
+     */
+    200: Array<RuleSet>;
+};
+
+export type ListRuleSetsResponse = ListRuleSetsResponses[keyof ListRuleSetsResponses];
+
+export type CreateRuleSetDraftData = {
+    body: DraftIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/rule-sets';
+};
+
+export type CreateRuleSetDraftErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CreateRuleSetDraftError = CreateRuleSetDraftErrors[keyof CreateRuleSetDraftErrors];
+
+export type CreateRuleSetDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: RuleSet;
+};
+
+export type CreateRuleSetDraftResponse = CreateRuleSetDraftResponses[keyof CreateRuleSetDraftResponses];
+
+export type ApproveRuleSetData = {
+    body: ApprovalIn;
+    path: {
+        /**
+         * Rule Set Id
+         */
+        rule_set_id: number;
+    };
+    query?: never;
+    url: '/api/v1/rule-sets/{rule_set_id}/approve';
+};
+
+export type ApproveRuleSetErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ApproveRuleSetError = ApproveRuleSetErrors[keyof ApproveRuleSetErrors];
+
+export type ApproveRuleSetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RuleSet;
+};
+
+export type ApproveRuleSetResponse = ApproveRuleSetResponses[keyof ApproveRuleSetResponses];

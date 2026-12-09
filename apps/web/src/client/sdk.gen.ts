@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
+import type { ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -91,3 +91,32 @@ export const listMerges = <ThrowOnError extends boolean = false>(options?: Optio
  * Split
  */
 export const splitMerge = <ThrowOnError extends boolean = false>(options: Options<SplitMergeData, ThrowOnError>): RequestResult<SplitMergeResponses, SplitMergeErrors, ThrowOnError> => (options.client ?? client).post<SplitMergeResponses, SplitMergeErrors, ThrowOnError>({ url: '/api/v1/identity/merges/{merge_id}/split', ...options });
+
+/**
+ * List Rule Sets
+ */
+export const listRuleSets = <ThrowOnError extends boolean = false>(options?: Options<ListRuleSetsData, ThrowOnError>): RequestResult<ListRuleSetsResponses, ListRuleSetsErrors, ThrowOnError> => (options?.client ?? client).get<ListRuleSetsResponses, ListRuleSetsErrors, ThrowOnError>({ url: '/api/v1/rule-sets', ...options });
+
+/**
+ * Create Draft
+ */
+export const createRuleSetDraft = <ThrowOnError extends boolean = false>(options: Options<CreateRuleSetDraftData, ThrowOnError>): RequestResult<CreateRuleSetDraftResponses, CreateRuleSetDraftErrors, ThrowOnError> => (options.client ?? client).post<CreateRuleSetDraftResponses, CreateRuleSetDraftErrors, ThrowOnError>({
+    url: '/api/v1/rule-sets',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Approve
+ */
+export const approveRuleSet = <ThrowOnError extends boolean = false>(options: Options<ApproveRuleSetData, ThrowOnError>): RequestResult<ApproveRuleSetResponses, ApproveRuleSetErrors, ThrowOnError> => (options.client ?? client).post<ApproveRuleSetResponses, ApproveRuleSetErrors, ThrowOnError>({
+    url: '/api/v1/rule-sets/{rule_set_id}/approve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

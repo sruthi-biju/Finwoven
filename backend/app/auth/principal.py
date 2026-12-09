@@ -12,14 +12,34 @@ from typing import Final, Literal
 from uuid import UUID
 
 Role = Literal["rm", "manager", "compliance", "admin"]
-Permission = Literal["customer:read", "audit:read", "identity:review", "pipeline:read"]
+Permission = Literal[
+    "customer:read",
+    "audit:read",
+    "identity:review",
+    "pipeline:read",
+    "rules:read",
+    "rules:write",
+    "rules:approve",
+]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
     "rm": frozenset({"customer:read"}),
     "manager": frozenset({"customer:read"}),
     # Identity decisions sit with compliance, not relationship managers (separation of duties).
-    "compliance": frozenset({"customer:read", "audit:read", "identity:review", "pipeline:read"}),
-    "admin": frozenset({"audit:read", "pipeline:read"}),
+    # Rule versions: admin or compliance may draft; only compliance approves, and never its own
+    # draft (four eyes, enforced in the database too).
+    "compliance": frozenset(
+        {
+            "customer:read",
+            "audit:read",
+            "identity:review",
+            "pipeline:read",
+            "rules:read",
+            "rules:write",
+            "rules:approve",
+        }
+    ),
+    "admin": frozenset({"audit:read", "pipeline:read", "rules:read", "rules:write"}),
 }
 MACHINE_SCOPES: Final[frozenset[str]] = frozenset({"customer:read", "health:read"})
 
