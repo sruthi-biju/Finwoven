@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     neo4j_retry_seconds: float = Field(default=5.0, ge=0, le=60)
     neo4j_home: str = ""  # Neo4j install folder (bin/neo4j-admin), set by the install scripts
     java_home: str = ""  # the Java 21 Neo4j runs on
+    neo4j_conf: str = ""  # the neo4j.conf the service uses (offline neo4j-admin needs it)
 
     session_secret: SecretStr = SecretStr("")
     session_idle_minutes: int = Field(default=30, ge=1, le=240)

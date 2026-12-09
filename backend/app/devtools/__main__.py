@@ -40,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915 - one 
     p.add_argument("--with-neo4j", action="store_true")
     p.add_argument("--database")
     p = sub.add_parser("neo4j-running")
+    sub.add_parser("reset-dev")
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -90,6 +91,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0915 - one 
         from app.devtools import backup
 
         return 0 if backup.neo4j_running(get_settings()) else 1
+    if args.command == "reset-dev":
+        from app.devtools import reset
+
+        return reset.run()
     if args.command == "openapi":
         from app.devtools import openapi
 

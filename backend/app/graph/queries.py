@@ -243,6 +243,13 @@ _WRITE: dict[str, str] = {
         DETACH DELETE n
         RETURN count(*) AS deleted
     """,
+    # reset-dev: delete every institution's projected nodes (migration records have none).
+    "reset.delete_projection_batch": """
+        MATCH (n) WHERE n.institution_id IS NOT NULL
+        WITH n LIMIT $batch
+        DETACH DELETE n
+        RETURN count(*) AS deleted
+    """,
     "test.cleanup_institution": """
         MATCH (n {institution_id: $institution_id}) DETACH DELETE n
     """,

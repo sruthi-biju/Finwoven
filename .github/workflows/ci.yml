@@ -67,7 +67,7 @@ jobs:
       - name: Seed synthetic customers
         run: uv run --project backend --locked python scripts/dev.py seed --scale tiny
 
-      - name: Restore drill (backup, restore + graph rebuild, offline Neo4j dump and load)
+      - name: Restore drill (backup, restore + graph rebuild, offline Neo4j dump/load, reset)
         run: |
           dev() { uv run --project backend --locked python scripts/dev.py "$@"; }
           wait_bolt() {
@@ -83,6 +83,8 @@ jobs:
           sudo systemctl start neo4j
           wait_bolt
           dev graph-rebuild --all --check-only
+          dev reset-dev --yes
+          dev seed --scale tiny
 
       - name: Install the Playwright browser
         working-directory: apps/web
