@@ -232,7 +232,7 @@ jobs:
           uv run --project backend --locked python scripts/dev.py reconcile
 
       - name: Integration tests against the user-mode services
-        run: uv run --project backend --locked python scripts/dev.py test -- -q -p no:cacheprovider ../tests/integration
+        run: uv run --project backend --locked python scripts/dev.py test ../tests/integration -q -p no:cacheprovider
 
       - name: Stop, start again, status
         run: |
