@@ -153,12 +153,21 @@ async def customer_insights(
     ] = None,
 ) -> CustomerInsights:
     now = datetime.now(UTC)
-    if known_at is not None and known_at.tzinfo is None:
-        raise Problem(422, "known_at must include a UTC offset")
-    at = (known_at or now).astimezone(UTC)
-    if at > now:
-        raise Problem(422, "known_at is in the future")
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        # Unknown customer first (404), then the time checks (422): the same answer whatever
+        # time is asked for a customer this caller cannot see.
+        exists = (
+            await conn.execute(
+                text("SELECT 1 FROM party WHERE party_key = :key"), {"key": customer_id}
+            )
+        ).first()
+        if exists is None:
+            raise Problem(404, "Customer not found.")
+        if known_at is not None and known_at.tzinfo is None:
+            raise Problem(422, "known_at must include a UTC offset")
+        at = (known_at or now).astimezone(UTC)
+        if at > now:
+            raise Problem(422, "known_at is in the future")
         s = (
             await conn.execute(
                 text(

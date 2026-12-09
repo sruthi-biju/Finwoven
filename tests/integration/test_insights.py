@@ -219,9 +219,36 @@ async def test_api_insights_evidence_and_review(
     await _login(app_client, make_user(other, "rm"))
     assert (await app_client.get(f"/api/v1/customers/{key}/insights")).status_code == 404
     assert (await app_client.get(f"/api/v1/evidence/{need['insight_id']}")).status_code == 404
+    # ... whatever time is asked (404 before the time checks).
+    future = await app_client.get(
+        f"/api/v1/customers/{key}/insights", params={"known_at": "2999-01-01T00:00:00Z"}
+    )
+    assert future.status_code == 404
 
     audit = migrator.execute(
         "SELECT action FROM audit_event WHERE institution_id = %s AND target_type = 'insight'",
         (inst,),
     ).fetchall()
     assert audit == [("insight.need.confirmed",)]
+
+
+async def test_party_changed_for_unknown_party_is_poison(
+    worker_engine: AsyncEngine, make_institution: Callable[[str], uuid.UUID]
+) -> None:
+    """A party.changed event naming a missing or malformed party can never succeed, so the
+    insight queueing step reports it as poison (quarantine), not as a retryable error."""
+    from worker.outbox import _queue_insights
+    from worker.projector import OutboxEvent, PoisonEventError
+
+    inst = make_institution("insights-poison")
+    for payload in ({"party_id": "not-a-uuid"}, {"party_id": str(uuid.uuid4())}, {}):
+        event = OutboxEvent(
+            outbox_id=0,
+            event_id=uuid.uuid4(),
+            institution_id=inst,
+            event_type="party.changed",
+            payload=payload,
+            attempts=0,
+        )
+        with pytest.raises(PoisonEventError):
+            await _queue_insights(worker_engine, event)

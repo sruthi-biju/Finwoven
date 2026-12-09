@@ -147,6 +147,22 @@ async def _quarantine(engine: AsyncEngine, event: OutboxEvent, owner: str, error
         )
 
 
+async def _queue_insights(engine: AsyncEngine, event: OutboxEvent) -> None:
+    """Queue the party's insight refresh. A malformed or unknown party is a poison event (it
+    can never succeed), not a transient error to retry."""
+    try:
+        party_id = uuid.UUID(str(event.payload["party_id"]))
+    except KeyError, ValueError, TypeError:
+        raise PoisonEventError("invalid payload: party_id") from None
+    async with tenant_transaction(engine, event.institution_id) as conn:
+        found = (
+            await conn.execute(text("SELECT 1 FROM party WHERE party_id = :p"), {"p": party_id})
+        ).first()
+        if found is None:
+            raise PoisonEventError("party not found in the canonical model")
+        await insights.enqueue(conn, event.institution_id, party_id, "party_changed")
+
+
 async def process_batch(
     engine: AsyncEngine, driver: AsyncDriver, settings: Settings, owner: str
 ) -> BatchResult:
@@ -158,13 +174,7 @@ async def process_batch(
             if event.event_type == "party.changed":
                 # Queue the party's insights first: PostgreSQL only, so a Neo4j outage that
                 # delays the projection does not delay insights. Idempotent upsert.
-                async with engine.begin() as conn:
-                    await insights.enqueue(
-                        conn,
-                        event.institution_id,
-                        uuid.UUID(str(event.payload["party_id"])),
-                        "party_changed",
-                    )
+                await _queue_insights(engine, event)
             if event.event_type in CANONICAL_EVENTS:
                 applied = await identity_events.apply(settings, event)
             else:
