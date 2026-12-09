@@ -1,7 +1,7 @@
 # Project status
 Last updated: 2026-12-09
 Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A (investor profile and readiness
-gates) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next; owner gave the go
+gates) MERGED (PR 9, 7a92064); owner gave the go
 2026-12-09. 5B-5E not started (one PR and owner approval per sub-phase). Phase 4 merged 2026-12-09 (PR 7,
 merge b684546; CI green on ubuntu, windows-2025 and windows-user). Phase 3 merged (PR 6),
 Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1). Not production-ready.
@@ -23,6 +23,18 @@ Device upgrade: `python scripts/dev.py migrate` (0013), `python scripts/dev.py s
 set `FINWOVEN_FEATURE_WEALTH=true` in .env to try it, then `python -m finwoven_sim wealth`
 (runbook section 11). With the flag off nothing changes for core.
 
+## Optional AI model gateway (owner request 2026-12-09, PR 8, branch claude/project-thread-is7izh)
+| Item | State |
+|---|---|
+| OpenAI-compatible adapter, off by default, rewords verified statements only (ADR-052 proposed) | implemented, tested locally (fake gateway) |
+| Spend ledger, migration 0014, hard cap with stop | implemented, tested locally |
+| `dev.py llm-check [--models]`, `GET /api/v1/assistant/status`, Ask tab badge | implemented, tested locally |
+| Runbook section 12 (PowerShell setup, key only in .env) | written |
+| Owner's gateway: base URL, prices, live `llm-check` on the work laptop | pending owner |
+
+D18: model chosen (azure/genailab-maas-gpt-4.1-mini), credit USD 25; prices pending (base URL given by owner; stays in their .env only).
+Device upgrade: `dev.py migrate` (0014).
+
 ## Phase 4 slices (plan: docs/plans/phase4-plan.md) - MERGED (PR 7)
 | Slice | What | State |
 |---|---|---|
@@ -37,10 +49,10 @@ set `FINWOVEN_FEATURE_WEALTH=true` in .env to try it, then `python -m finwoven_s
 | S11 | Scope matrix security test over every customer surface; audited CSV export (plan choice C4) | implemented, tested locally |
 | S12 | Runbook section 10, ADR-042..047 proposed, PR 7, CI | done; CI green, merged 2026-12-09 |
 
-Phase 4 follow-ups: the owner decides ADR-042..047 (proposed); D18 (LLM provider) open.
+Phase 4 follow-ups: the owner decides ADR-042..047 (proposed); D18 (LLM gateway) see the section above.
 "Tested locally" rows above were also verified by CI on PR 7 (with Neo4j, including the API
-contract fuzz tests, which found and fixed undocumented 400/422 responses before the merge). D18 (LLM provider, model, budget)
-stays open: nothing is enabled. Device upgrade for this phase: `python scripts/dev.py migrate`
+contract fuzz tests, which found and fixed undocumented 400/422 responses before the merge).
+The LLM gateway stays off by default. Device upgrade for this phase: `python scripts/dev.py migrate`
 (0010-0012) then restart.
 
 Finding to report with the PR: the simulator posts mandatory debits even when they overdraw
@@ -232,7 +244,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
 - Phase 4 go-ahead given by the owner 2026-12-09, to start once the Phase 3 checks pass.
-- Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
+- Still open from planning: code licence, LLM gateway prices (D18; model and credit chosen, ADR-052 proposed),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
   FX rate source, optional dataset derivation (runbook section 7).
 

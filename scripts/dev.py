@@ -647,6 +647,11 @@ def cmd_reconcile(args: argparse.Namespace) -> int:
     return devtools("reconcile", *extra, *(["--json"] if args.json else []))
 
 
+def cmd_llm_check(args: argparse.Namespace) -> int:
+    """Check the optional model gateway with one tiny prompt (or list its models)."""
+    return devtools("llm-check", *(["--models"] if args.models else []))
+
+
 def cmd_contracts(args: argparse.Namespace) -> int:
     """Source data contracts -> docs/contracts/contracts.schema.json (JSON Schema)."""
     return devtools("contracts", *(["--check"] if args.check else []))
@@ -937,6 +942,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--institution-id", help="default: the demo institution")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_reconcile)
+    p = sub.add_parser(
+        "llm-check", help="check the optional AI model gateway (one tiny prompt; key never shown)"
+    )
+    p.add_argument("--models", action="store_true", help="only list the gateway's model ids")
+    p.set_defaults(func=cmd_llm_check)
     p = sub.add_parser(
         "graph-rebuild", help="rebuild the Neo4j projection from PostgreSQL and check counts"
     )

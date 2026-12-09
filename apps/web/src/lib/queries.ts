@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import {
+  assistantStatus,
   getCustomerInsights,
   getCustomerOverview,
   getPortfolio,
@@ -54,5 +55,17 @@ export function useInsights(customerId: string) {
       if (!result.data) throw new Error(problemMessage(result.error, "Could not load insights."))
       return result.data
     },
+  })
+}
+
+export function useAssistantStatus() {
+  return useQuery({
+    queryKey: ["assistant-status"],
+    queryFn: async () => {
+      const result = await assistantStatus()
+      if (!result.data) throw new Error(problemMessage(result.error, "Could not load the assistant status."))
+      return result.data
+    },
+    staleTime: 60_000,
   })
 }
