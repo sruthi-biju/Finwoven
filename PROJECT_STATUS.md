@@ -141,3 +141,12 @@ cross-references, with review queue) and bitemporal history queries.
 ## Session handoff
 Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 1 PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 7 for Phase 1).
+
+## No-admin Windows setup (separate PR from main, ADR-037 proposed)
+- Implemented: `scripts/windows/install-user.ps1` (no elevation; zips under
+  %LOCALAPPDATA%\finwoven-tools), user-mode start/stop/status, runbook section 2b, CI job
+  windows-user (install under a basic-user token, then doctor, migrate, seed tiny, reconcile,
+  integration tests, stop/start).
+- Verified: pending the windows-user CI run; then the owner's work laptop run.
+- Not verifiable here: AppLocker/WDAC or proxy rules on a specific managed laptop; the scripts
+  report them with the site or folder to ask IT about.

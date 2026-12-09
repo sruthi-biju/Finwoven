@@ -165,3 +165,86 @@ jobs:
           .\scripts\windows\status.ps1
           Get-ChildItem C:\finwoven-tools\neo4j-community-*\logs\*.log -ErrorAction SilentlyContinue |
             ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_ -Tail 80 }
+
+  windows-user:
+    # The no-administrator setup (install-user.ps1): PostgreSQL and Neo4j as user processes.
+    # The install runs under a basic-user (non-elevated) token via runas /trustlevel.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Stop the runner's preinstalled PostgreSQL (frees port 5432)
+        run: |
+          Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue |
+            Where-Object Status -eq 'Running' | Stop-Service -Force
+
+      - name: Install without administrator rights (install-user.ps1, basic-user token)
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'install-user.log'
+          $done = Join-Path $env:RUNNER_TEMP 'install-user.exit'
+          $wrapper = Join-Path $env:RUNNER_TEMP 'run-install-user.ps1'
+          $script = Join-Path $env:GITHUB_WORKSPACE 'scripts\windows\install-user.ps1'
+          @"
+          `$env:Path = '$($env:Path -replace "'", "''")'
+          `$code = 1
+          try {
+            `$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            "elevated: `$admin" | Out-File -FilePath '$log' -Encoding utf8
+            & '$script' -SkipUv *>> '$log'
+            `$code = 0
+          } catch { (`$_ | Out-String) | Out-File -Append -FilePath '$log' -Encoding utf8 }
+          Set-Content -Path '$done' -Value `$code
+          "@ | Set-Content -Path $wrapper -Encoding utf8
+          runas /trustlevel:0x20000 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wrapper"
+          $deadline = (Get-Date).AddMinutes(40)
+          while (-not (Test-Path $done)) {
+            if ((Get-Date) -gt $deadline) { Get-Content $log -ErrorAction SilentlyContinue; throw 'install-user.ps1 did not finish' }
+            Start-Sleep -Seconds 10
+          }
+          Get-Content $log
+          if ((Get-Content $log -TotalCount 1) -ne 'elevated: False') { throw 'the install did not run without elevation' }
+          if ((Get-Content $done).Trim() -ne '0') { throw 'install-user.ps1 failed' }
+          Add-Content $env:GITHUB_PATH (Join-Path $env:LOCALAPPDATA 'finwoven-tools\node-v26.14.0-win-x64')
+
+      - name: Doctor, databases, seed, reconcile
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --version
+          uv run --project backend --locked python scripts/dev.py doctor --require-services
+          uv run --project backend --locked python scripts/dev.py init-db
+          uv run --project backend --locked python scripts/dev.py migrate
+          uv run --project backend --locked python scripts/dev.py migrate --database finwoven_test --skip-neo4j
+          uv run --project backend --locked python scripts/dev.py seed-users
+          uv run --project backend --locked python scripts/dev.py seed --scale tiny
+          uv run --project backend --locked python scripts/dev.py reconcile
+
+      - name: Integration tests against the user-mode services
+        run: uv run --project backend --locked python scripts/dev.py test -- -q -p no:cacheprovider ../tests/integration
+
+      - name: Stop, start again, status
+        run: |
+          .\scripts\windows\stop-services.ps1
+          .\scripts\windows\status.ps1
+          .\scripts\windows\start-services.ps1
+          .\scripts\windows\status.ps1
+          uv run --project backend --locked python scripts/dev.py doctor --require-services
+
+      - name: Logs (on failure)
+        if: failure()
+        run: |
+          Get-Content (Join-Path $env:RUNNER_TEMP 'install-user.log') -ErrorAction SilentlyContinue
+          Get-ChildItem (Join-Path $env:LOCALAPPDATA 'finwoven-tools') -Recurse -Include *.log -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_ -Tail 80 }
