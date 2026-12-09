@@ -1249,6 +1249,9 @@
             "title": "Participants",
             "type": "integer"
           },
+          "plans": {
+            "$ref": "#/components/schemas/PlanOutcomesOut"
+          },
           "scope": {
             "title": "Scope",
             "type": "string"
@@ -1263,6 +1266,7 @@
           "knowledge",
           "interest_transitions",
           "informed_choice",
+          "plans",
           "disclaimer"
         ],
         "title": "AwarenessOut",
@@ -5562,6 +5566,196 @@
           "outcomes"
         ],
         "title": "PlanOut",
+        "type": "object"
+      },
+      "PlanOutcomesOut": {
+        "properties": {
+          "accepted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted"
+          },
+          "approval_rate_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Approved among plans an adviser decided",
+            "title": "Approval Rate Bps"
+          },
+          "approved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved"
+          },
+          "approved_uptake_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Approved plans the customer accepted (not proof of suitability)",
+            "title": "Approved Uptake Bps"
+          },
+          "cancelled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled"
+          },
+          "complaint": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complaint"
+          },
+          "complaint_rate_bps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complaint Rate Bps"
+          },
+          "declined": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declined"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          },
+          "no_action": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Action"
+          },
+          "plans": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plans"
+          },
+          "rejected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected"
+          },
+          "submitted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted"
+          },
+          "with_outcome": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Outcome"
+          },
+          "withdrawn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn"
+          }
+        },
+        "required": [
+          "plans",
+          "draft",
+          "submitted",
+          "approved",
+          "rejected",
+          "withdrawn",
+          "approval_rate_bps",
+          "with_outcome",
+          "accepted",
+          "declined",
+          "no_action",
+          "cancelled",
+          "complaint",
+          "approved_uptake_bps",
+          "complaint_rate_bps"
+        ],
+        "title": "PlanOutcomesOut",
         "type": "object"
       },
       "PolicyDraftIn": {

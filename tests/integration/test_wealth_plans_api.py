@@ -145,6 +145,9 @@ async def test_plan_review_and_outcome_flow(
         ).fetchall()
     }
     assert {"wealth.plan.submitted", "wealth.plan.approved"} <= actions
+    # One plan is below the minimum cell: the awareness report hides the plan counts.
+    report = (await wealth_client.get("/api/v1/wealth/awareness")).json()
+    assert report["plans"]["plans"] is None and report["plans"]["accepted"] is None
 
 
 async def test_stale_plan_is_blocked_and_rebuild_withdraws(

@@ -48,6 +48,10 @@ class Choice:
     at: datetime
 
 
+PLAN_STATUSES = ("draft", "submitted", "approved", "rejected", "withdrawn")
+PLAN_OUTCOMES = ("accepted", "declined", "no_action", "cancelled", "complaint")
+
+
 def score_bps(correct: int, answered: int) -> int | None:
     """Knowledge score in basis points of 100 (10000 = 100 points), or None if unanswered."""
     if answered == 0:
@@ -170,6 +174,35 @@ def informed_choice(
         "numerator": len(informed),
         "rate_bps": score_bps(len(informed), len(latest)),
         "choice_mix": {k: mix.get(k, 0) for k in CHOICES},
+    }
+
+
+def plan_outcomes(
+    plans: list[tuple[int, str]], outcomes: list[tuple[int, str, datetime]]
+) -> dict[str, Any]:
+    """Plan review and customer outcomes (5E): counts by status, the approval rate among
+    decided plans, and, by each plan's latest outcome, uptake of approved plans, declines, no
+    action, cancellations and complaints. Uptake of an approved plan is not proof that the plan
+    was suitable or that it caused anything."""
+    status = dict(plans)
+    latest: dict[int, tuple[datetime, str]] = {}
+    for pid, outcome, at in outcomes:
+        if pid in status and (pid not in latest or at >= latest[pid][0]):
+            latest[pid] = (at, outcome)
+    counts = {k: sum(1 for s in status.values() if s == k) for k in PLAN_STATUSES}
+    decided = counts["approved"] + counts["rejected"]
+    final = {k: sum(1 for _, o in latest.values() if o == k) for k in PLAN_OUTCOMES}
+    accepted_approved = sum(
+        1 for pid, (_, o) in latest.items() if o == "accepted" and status[pid] == "approved"
+    )
+    return {
+        "plans": len(status),
+        **counts,
+        "approval_rate_bps": score_bps(counts["approved"], decided),
+        "with_outcome": len(latest),
+        **final,
+        "approved_uptake_bps": score_bps(accepted_approved, counts["approved"]),
+        "complaint_rate_bps": score_bps(final["complaint"], len(latest)),
     }
 
 

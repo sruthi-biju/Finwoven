@@ -69,3 +69,29 @@ def test_questions_are_deterministic_and_never_push() -> None:
         missed_topics=["fees", "unknown"],
         interests={"tech": "unsure", "bank": "interested"},
     )
+
+
+def test_plan_outcomes_use_latest_outcome_per_plan() -> None:
+    from app.education import metrics as m
+
+    t = NOW
+    report = m.plan_outcomes(
+        [(1, "approved"), (2, "approved"), (3, "rejected"), (4, "submitted"), (5, "withdrawn")],
+        [
+            (1, "declined", t),
+            (1, "accepted", t + timedelta(days=1)),
+            (2, "complaint", t),
+            (3, "no_action", t),
+            (99, "accepted", t),  # not a visible plan: ignored
+        ],
+    )
+    assert report["plans"] == 5 and report["approved"] == 2 and report["rejected"] == 1
+    assert report["approval_rate_bps"] == 6667
+    assert report["with_outcome"] == 3
+    assert (report["accepted"], report["declined"], report["complaint"]) == (1, 0, 1)
+    assert report["approved_uptake_bps"] == 5000
+    assert report["complaint_rate_bps"] == 3333
+    empty = m.plan_outcomes([], [])
+    assert empty["approval_rate_bps"] is None and empty["approved_uptake_bps"] is None
+    hidden = m.suppress(report, n=report["plans"], min_cell=10)
+    assert hidden["plans"] is None and hidden["approved_uptake_bps"] is None

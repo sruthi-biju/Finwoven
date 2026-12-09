@@ -683,6 +683,7 @@ export type AwarenessOut = {
      * Participants
      */
     participants: number;
+    plans: PlanOutcomesOut;
     /**
      * Scope
      */
@@ -3120,6 +3121,76 @@ export type PlanOut = {
      * Supersedes
      */
     supersedes: number | null;
+};
+
+/**
+ * PlanOutcomesOut
+ */
+export type PlanOutcomesOut = {
+    /**
+     * Accepted
+     */
+    accepted: number | null;
+    /**
+     * Approval Rate Bps
+     *
+     * Approved among plans an adviser decided
+     */
+    approval_rate_bps: number | null;
+    /**
+     * Approved
+     */
+    approved: number | null;
+    /**
+     * Approved Uptake Bps
+     *
+     * Approved plans the customer accepted (not proof of suitability)
+     */
+    approved_uptake_bps: number | null;
+    /**
+     * Cancelled
+     */
+    cancelled: number | null;
+    /**
+     * Complaint
+     */
+    complaint: number | null;
+    /**
+     * Complaint Rate Bps
+     */
+    complaint_rate_bps: number | null;
+    /**
+     * Declined
+     */
+    declined: number | null;
+    /**
+     * Draft
+     */
+    draft: number | null;
+    /**
+     * No Action
+     */
+    no_action: number | null;
+    /**
+     * Plans
+     */
+    plans: number | null;
+    /**
+     * Rejected
+     */
+    rejected: number | null;
+    /**
+     * Submitted
+     */
+    submitted: number | null;
+    /**
+     * With Outcome
+     */
+    with_outcome: number | null;
+    /**
+     * Withdrawn
+     */
+    withdrawn: number | null;
 };
 
 /**
