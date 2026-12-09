@@ -334,6 +334,36 @@ then open in the same browser:
 The attention flag is a tier for review, not a probability. Synthetic results say nothing about
 how the rules would perform on real customers.
 
+## 10. Phase 4: Customer 360, graph explorer, action queue, assistant
+
+Upgrading a device that ran Phase 3 (PowerShell, not Command Prompt, in the Finwoven folder):
+
+```powershell
+git pull
+uv sync --locked --project backend
+.\scripts\windows\start-services.ps1
+uv run --project backend python scripts\dev.py migrate
+uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
+uv run --project backend python scripts\dev.py seed-users
+uv run --project backend python scripts\dev.py demo
+```
+
+- `migrate` adds user scope (0010), the action queue (0011) and the assistant gap log (0012).
+- `seed-users` links `rm.demo` to the synthetic RM with the most customers and `manager.demo`
+  to that RM's branch. Each sees only those customers.
+- Sign in at http://127.0.0.1:8000 and try:
+  - `rm.demo`: Portfolio, Customers (search, filters, paging, Export CSV), a customer's
+    Overview, Insights and actions (Add to queue, Record no action), Graph (point in time,
+    compare, lenses, table) and Ask (the assistant answers from records with citations, and
+    declines predictions, advice and actions).
+  - `manager.demo`: Action queue "Needs my approval" (sales follow-ups) and Team.
+  - `compliance.demo`: choose a purpose at the top before opening customers; Identity review,
+    Rule sets, Assistant gaps.
+  - `admin.demo`: System health (with pipeline), Rule sets, Assistant gaps; no customer data.
+- The assistant uses no language model (decision D18 open). Questions it cannot answer with an
+  approved tool appear in Assistant gaps with personal details removed and are deleted after
+  FINWOVEN_ASSISTANT_GAP_RETENTION_DAYS (default 180).
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and

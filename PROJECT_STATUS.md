@@ -15,14 +15,13 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 | S7 | Action queue (migration 0011): idempotent proposals, four-eyes sales approval, outcomes, feedback, SSE + polling | implemented, tested locally |
 | S8 | Typed tools `/api/v1/tools` with bounds, rate limit, audit | implemented, tested locally |
 | S9 | Assistant `POST /api/v1/assistant/query`: deterministic routing, citations, abstention; LLM adapter disabled (D18 open) | implemented, tested locally |
-| S9b | Assistant gap log (owner request 2026-12-09, migration 0012): redacted unanswerable questions, `GET /api/v1/assistant/gaps` grouped for admin/compliance, worker retention purge (180 days default) | backend implemented and tested locally; web page NOT built yet |
+| S9b | Assistant gap log (owner request 2026-12-09, migration 0012): redacted unanswerable questions, `GET /api/v1/assistant/gaps` grouped for admin/compliance, worker retention purge (180 days default) | implemented, tested locally (Assistant gaps page for admin and compliance) |
 | S10 | Team summary `GET /api/v1/actions/team`; Team, Identity review, Rule sets pages; pipeline health card | implemented, tested locally |
 | S11 | Scope matrix security test over every customer surface; audited CSV export (plan choice C4) | implemented, tested locally |
-| S12 | Runbook section 10, DECISIONS ADRs (proposed), PR, CI | not started |
+| S12 | Runbook section 10, ADR-042..047 proposed, PR, CI | docs done; PR and CI next |
 
-Next steps when resuming: (1) web page for the gap log (nav "Assistant gaps", admin and
-compliance) plus e2e/axe; (2) full pytest + web checks; (3) S12 docs, ADRs as proposed, open the
-Phase 4 PR and get CI green; (4) ask the owner before merging. D18 (LLM provider, model, budget)
+Next steps when resuming: (1) open the Phase 4 PR if not open yet and get CI green (ubuntu,
+windows-2025, windows-user); (2) ask the owner before merging; (3) owner decides ADR-042..047. D18 (LLM provider, model, budget)
 stays open: nothing is enabled. Device upgrade for this phase: `python scripts/dev.py migrate`
 (0010-0012) then restart.
 
