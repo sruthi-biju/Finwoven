@@ -77,7 +77,7 @@ class FeatureSet:
         return {
             name: {
                 "status": f.status,
-                "value": _jsonable(f.value),
+                "value": jsonable(f.value),
                 "window": [f.window[0].isoformat(), f.window[1].isoformat()] if f.window else None,
                 "sources": list(f.sources),
                 "note": f.note,
@@ -86,11 +86,11 @@ class FeatureSet:
         }
 
 
-def _jsonable(value: Any) -> Any:
+def jsonable(value: Any) -> Any:
     if isinstance(value, dict):
-        return {str(k): _jsonable(v) for k, v in value.items()}
+        return {str(k): jsonable(v) for k, v in value.items()}
     if isinstance(value, list | tuple | set | frozenset):
-        items = [_jsonable(v) for v in value]
+        items = [jsonable(v) for v in value]
         return sorted(items, key=str) if isinstance(value, set | frozenset) else items
     if isinstance(value, date):
         return value.isoformat()
