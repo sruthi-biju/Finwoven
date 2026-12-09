@@ -318,3 +318,64 @@ async def test_action_stream_respects_scope(
     await _login(app_client, make_user(inst, "admin"))
     r = await app_client.get("/api/v1/actions/stream", params={"max_seconds": 1})
     assert r.status_code == 403
+
+
+async def test_team_summary_counts_branch_only(
+    app_client: AsyncClient,
+    computed: uuid.UUID,
+    migrator: psycopg.Connection,
+    make_user: Callable[..., dict[str, object]],
+    rm_of: Callable[[uuid.UUID, str], tuple[str, str]],
+) -> None:
+    inst = computed
+    found = _action_insight(migrator, inst, "no_action")
+    assert found is not None
+    insight_id, key, _ = found
+    rm_key, branch = rm_of(inst, key)
+    rm = make_user(inst, "rm", rm_key=rm_key)
+    manager = make_user(inst, "manager", branch_code=branch)
+    elsewhere = make_user(inst, "manager", branch_code="BR-NOWHERE")
+    compliance = make_user(inst, "compliance")
+
+    csrf = await _login(app_client, rm)
+    r = await app_client.post(
+        "/api/v1/actions",
+        json={"insight_id": insight_id},
+        headers={"x-csrf-token": csrf, "Idempotency-Key": "team-noaction-0001"},
+    )
+    assert r.status_code == 201, r.text
+    action_id = r.json()["action_id"]
+    r = await app_client.post(
+        f"/api/v1/actions/{action_id}/feedback",
+        json={"feedback": "useful", "reason": "accurate"},
+        headers={"x-csrf-token": csrf},
+    )
+    assert r.status_code == 200, r.text
+    # Relationship managers do not see team figures.
+    assert (await app_client.get("/api/v1/actions/team")).status_code == 403
+
+    await _login(app_client, manager)
+    r = await app_client.get("/api/v1/actions/team", params={"window_days": 30})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["window_days"] == 30
+    mine = [m for m in body["members"] if m["user_name"] == "Synthetic rm"]
+    assert len(mine) == 1
+    assert mine[0]["closed_in_window"] == 1
+    assert mine[0]["outcomes"] == {"no_action_chosen": 1}
+    assert mine[0]["useful"] == 1 and mine[0]["not_useful"] == 0
+    assert body["outcomes"]["no_action_chosen"] >= 1
+    assert "not measure performance" in body["note"]
+    assert (
+        await app_client.get("/api/v1/actions/team", params={"window_days": 0})
+    ).status_code == 422
+
+    # A manager of another branch sees none of it.
+    await _login(app_client, elsewhere)
+    r = await app_client.get("/api/v1/actions/team")
+    assert r.status_code == 200
+    assert r.json()["members"] == [] and r.json()["outcomes"] == {}
+
+    # Compliance has no approval role here.
+    await _login(app_client, compliance)
+    assert (await app_client.get("/api/v1/actions/team")).status_code == 403

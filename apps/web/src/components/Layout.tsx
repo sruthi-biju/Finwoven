@@ -3,6 +3,8 @@ import {
   Activity,
   LayoutDashboard,
   ListChecks,
+  Scale,
+  UsersRound,
   LogOut,
   Moon,
   Network,
@@ -33,7 +35,9 @@ const NAV: NavItem[] = [
   { to: "/portfolio", label: "Portfolio", icon: LayoutDashboard, roles: ["rm", "manager", "compliance"] },
   { to: "/customers", label: "Customers", icon: Users, roles: ["rm", "manager", "compliance"] },
   { to: "/actions", label: "Action queue", icon: ListChecks, roles: ["rm", "manager", "compliance"] },
+  { to: "/team", label: "Team", icon: UsersRound, roles: ["manager"] },
   { to: "/identity", label: "Identity review", icon: ShieldCheck, roles: ["compliance"] },
+  { to: "/rules", label: "Rule sets", icon: Scale, roles: ["compliance", "admin"] },
   { to: "/health", label: "System health", icon: Activity, roles: ["rm", "manager", "compliance", "admin"] },
 ]
 

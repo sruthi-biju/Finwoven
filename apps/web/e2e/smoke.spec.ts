@@ -41,12 +41,12 @@ async function expectNoAxeViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
 }
 
-async function signIn(page: Page, username = "rm.demo") {
+async function signIn(page: Page, username = "rm.demo", home: RegExp = /portfolio/i) {
   await page.goto("/login")
   await page.getByLabel("Username").fill(username)
   await page.getByLabel("Password").fill(demoPassword(username))
   await page.getByRole("button", { name: "Sign in" }).click()
-  await expect(page.getByRole("heading", { name: /Portfolio/, level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: home, level: 1 })).toBeVisible()
 }
 
 test("login page is accessible and rejects a wrong password", async ({ page }) => {
@@ -168,4 +168,38 @@ test("assistant answers from cited records and declines predictions", async ({ p
   await page.getByLabel("Question").fill("Will this customer leave next month?")
   await page.getByRole("button", { name: "Ask", exact: true }).click()
   await expect(page.getByText("I cannot predict what a customer will do.", { exact: false })).toBeVisible()
+})
+
+test("manager team, compliance identity and rule review, operator pipeline", async ({ page }) => {
+  await signIn(page, "manager.demo")
+  await page.getByRole("link", { name: "Team", exact: true }).first().click()
+  await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible()
+  await expect(page.getByRole("radio", { name: "90 days" })).toHaveAttribute("aria-checked", "true")
+  await page.getByRole("radio", { name: "30 days" }).click()
+  await expect(page).toHaveURL(/window=30/)
+  await expect(page.getByText(/not measure performance/).or(page.getByText("No follow-ups yet"))).toBeVisible()
+  await expectNoAxeViolations(page)
+  // Relationship managers and managers have no identity or rule screens.
+  await expect(page.getByRole("link", { name: "Identity review" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Sign out" }).click()
+
+  await signIn(page, "compliance.demo")
+  await page.getByRole("link", { name: "Identity review" }).first().click()
+  await expect(page.getByRole("heading", { name: "Identity review", level: 1 })).toBeVisible()
+  await expect(page.getByTestId("identity-cases").or(page.getByText("No cases"))).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole("tab", { name: "Merges" }).click()
+  await expect(page.getByTestId("merge-table").or(page.getByText("No merges"))).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole("link", { name: "Rule sets" }).first().click()
+  await expect(page.getByRole("heading", { name: "Rule sets", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Churn attention" })).toBeVisible()
+  await expect(page.getByText("Illustrative seed").first()).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole("button", { name: "Sign out" }).click()
+
+  await signIn(page, "admin.demo", /System health/)
+  await expect(page.getByTestId("pipeline-health")).toBeVisible()
+  await expectNoAxeViolations(page)
+  await expect(page.getByRole("link", { name: "Customers" })).toHaveCount(0)
 })

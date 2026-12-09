@@ -36,7 +36,7 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(new Date(value))
 }
 
-const WORDS: Record<string, string> = { crm: "CRM", rm: "RM", nba: "Next best action" }
+const WORDS: Record<string, string> = { crm: "CRM", rm: "RM", nba: "Next best action", dob: "Date of birth" }
 
 export function humanize(code: string | null | undefined): string {
   if (!code) return "—"

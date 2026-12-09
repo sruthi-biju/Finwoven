@@ -1,11 +1,63 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { healthLive, healthReady, type DependencyStatus } from "../client"
+import { healthLive, healthReady, type DependencyStatus, type PipelineHealth } from "../client"
+import { ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
 import { Badge } from "../components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { useAuth } from "../lib/auth"
+import { formatDateTime } from "../lib/format"
+import { usePipelineHealth } from "../lib/governance"
 import { HEALTH_LABEL, healthState } from "../lib/health"
 
+function seconds(v: number | null | undefined): string {
+  if (v === null || v === undefined) return "—"
+  if (v < 1) return `${String(Math.round(v * 1000))} ms`
+  if (v < 120) return `${v.toFixed(1)} s`
+  return `${String(Math.round(v / 60))} min`
+}
+
+const PIPELINE_LABEL: Record<PipelineHealth["status"], string> = {
+  ok: "Graph projection up to date",
+  lagging: "Graph projection lagging",
+  stalled: "Graph projection stalled: the worker is not running",
+}
+
+function Pipeline() {
+  const health = usePipelineHealth(true)
+  if (health.isError) return <ErrorState message={health.error.message} />
+  if (health.isPending) return <LoadingBlock label="Loading pipeline health" rows={2} />
+  const p = health.data
+  const tone = p.status === "ok" ? "success" : p.status === "lagging" ? "warning" : "attention"
+  return (
+    <Section title="Pipeline" description={PIPELINE_LABEL[p.status]}>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="pipeline-health" data-status={p.status}>
+        <StatCard label="Pending events" value={p.pending_events} hint={`Oldest ${seconds(p.oldest_pending_seconds)}`} tone={tone} />
+        <StatCard label="Quarantined" value={p.quarantined_events} hint="Events that failed and need an operator" tone={p.quarantined_events > 0 ? "attention" : "success"} />
+        <StatCard
+          label="Projection lag p50 / p95"
+          value={`${seconds(p.projection_lag.p50_seconds)} / ${seconds(p.projection_lag.p95_seconds)}`}
+          hint={`Last ${String(p.projection_lag.window_events)} applied events`}
+          tone="info"
+        />
+        <StatCard label="Identity cases waiting" value={p.identity_cases_waiting} hint="Open, or approved and not yet applied" />
+      </div>
+      <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+        <dt className="text-muted-foreground">Worker</dt>
+        <dd>
+          <Badge variant="outline" className={p.worker_alive ? "border-success/40 text-success" : "border-destructive/40 text-destructive"}>
+            {p.worker_alive ? "Running" : "Not running"}
+          </Badge>
+          <span className="ml-2 text-xs text-muted-foreground">heartbeat {formatDateTime(p.worker_heartbeat_at)}</span>
+        </dd>
+        <dt className="text-muted-foreground">Last applied</dt>
+        <dd>{formatDateTime(p.last_applied_at)}</dd>
+      </dl>
+    </Section>
+  )
+}
+
 export function HealthPage() {
+  const { user } = useAuth()
+  const canSeePipeline = user?.permissions.includes("pipeline:read") ?? false
   const live = useQuery({
     queryKey: ["health", "live"],
     queryFn: async () => (await healthLive()).response?.ok ?? false,
@@ -23,29 +75,21 @@ export function HealthPage() {
   const state = healthState(ready.data, live.data)
 
   return (
-    <section aria-labelledby="health-title" className="grid gap-4">
-      <h1 id="health-title" className="text-xl font-semibold">
-        System health
-      </h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <span data-testid="health-state" data-state={state}>
-              {HEALTH_LABEL[state]}
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="grid gap-2" aria-label="Dependencies">
-            {(ready.data?.checks ?? []).map((c) => (
-              <li key={c.name} className="flex items-center gap-2">
-                <span className="w-28">{c.name}</span>
-                <Badge variant={c.ok ? "secondary" : "destructive"}>{c.ok ? "up" : "down"}</Badge>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-    </section>
+    <div className="grid gap-6">
+      <PageHeader id="health-title" title="System health" description="Local services this instance depends on. Refreshes every 15 seconds." />
+      <Section title="Services" description={undefined} actions={<span data-testid="health-state" data-state={state} className="text-sm font-medium">{HEALTH_LABEL[state]}</span>}>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Dependencies">
+          {(ready.data?.checks ?? []).map((c) => (
+            <li key={c.name} className="flex items-center justify-between rounded-lg border px-3 py-2">
+              <span className="text-sm">{c.name}</span>
+              <Badge variant="outline" className={c.ok ? "border-success/40 text-success" : "border-destructive/40 text-destructive"}>
+                {c.ok ? "Up" : "Down"}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      {canSeePipeline && <Pipeline />}
+    </div>
   )
 }

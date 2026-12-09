@@ -11,8 +11,11 @@ import { CustomerOverviewTab } from "./pages/CustomerOverviewTab"
 import { CustomerPage } from "./pages/CustomerPage"
 import { CustomersListPage } from "./pages/CustomersListPage"
 import { HealthPage } from "./pages/HealthPage"
+import { IdentityPage } from "./pages/IdentityPage"
 import { LoginPage } from "./pages/LoginPage"
 import { PortfolioPage } from "./pages/PortfolioPage"
+import { RulesPage } from "./pages/RulesPage"
+import { TeamPage } from "./pages/TeamPage"
 
 function RequireAuth() {
   const { user, loading } = useAuth()
@@ -62,6 +65,9 @@ const router = createBrowserRouter([
                   { path: "ask", element: <CustomerAskTab /> },
                 ],
               },
+              { path: "/team", element: <TeamPage /> },
+              { path: "/identity", element: <IdentityPage /> },
+              { path: "/rules", element: <RulesPage /> },
               { path: "/health", element: <HealthPage /> },
             ],
           },

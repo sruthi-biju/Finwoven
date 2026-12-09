@@ -1800,6 +1800,94 @@ export type SuggestedAction = {
 };
 
 /**
+ * TeamMember
+ */
+export type TeamMember = {
+    /**
+     * Awaiting Approval
+     *
+     * Sales follow-ups they proposed, not yet reviewed
+     */
+    awaiting_approval: number;
+    /**
+     * Closed In Window
+     */
+    closed_in_window: number;
+    /**
+     * Not Useful
+     */
+    not_useful: number;
+    /**
+     * Open
+     */
+    open: number;
+    /**
+     * Outcomes
+     *
+     * Closed in the window, by recorded outcome
+     */
+    outcomes: {
+        [key: string]: number;
+    };
+    /**
+     * Overdue
+     *
+     * Open with a due date before today (UTC)
+     */
+    overdue: number;
+    /**
+     * Useful
+     *
+     * Feedback on follow-ups created in the window
+     */
+    useful: number;
+    /**
+     * User Name
+     */
+    user_name: string;
+};
+
+/**
+ * TeamSummary
+ */
+export type TeamSummary = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Feedback Given
+     */
+    feedback_given: number;
+    /**
+     * Members
+     */
+    members: Array<TeamMember>;
+    /**
+     * Note
+     *
+     * What these counts are and are not
+     */
+    note: string;
+    /**
+     * Outcomes
+     *
+     * Whole team, closed in the window
+     */
+    outcomes: {
+        [key: string]: number;
+    };
+    /**
+     * Useful
+     */
+    useful: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
  * ToolInfo
  */
 export type ToolInfo = {
@@ -2175,6 +2263,74 @@ export type StreamActionsResponses = {
      */
     200: unknown;
 };
+
+export type GetTeamSummaryData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window Days
+         */
+        window_days?: number;
+    };
+    url: '/api/v1/actions/team';
+};
+
+export type GetTeamSummaryErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetTeamSummaryError = GetTeamSummaryErrors[keyof GetTeamSummaryErrors];
+
+export type GetTeamSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamSummary;
+};
+
+export type GetTeamSummaryResponse = GetTeamSummaryResponses[keyof GetTeamSummaryResponses];
 
 export type GetActionData = {
     body?: never;

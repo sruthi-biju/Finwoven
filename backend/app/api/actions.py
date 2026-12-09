@@ -334,6 +334,108 @@ async def list_actions(
     )
 
 
+class TeamMember(BaseModel):
+    user_name: str
+    open: int
+    overdue: int = Field(description="Open with a due date before today (UTC)")
+    awaiting_approval: int = Field(description="Sales follow-ups they proposed, not yet reviewed")
+    closed_in_window: int
+    outcomes: dict[str, int] = Field(description="Closed in the window, by recorded outcome")
+    useful: int = Field(description="Feedback on follow-ups created in the window")
+    not_useful: int
+
+
+class TeamSummary(BaseModel):
+    window_days: int
+    as_of: datetime
+    members: list[TeamMember]
+    outcomes: dict[str, int] = Field(description="Whole team, closed in the window")
+    feedback_given: int
+    useful: int
+    note: str = Field(description="What these counts are and are not")
+
+
+_TEAM_SQL = """
+    SELECT a.user_id, a.display_name AS user_name,
+           count(*) FILTER (WHERE t.status = 'open') AS open,
+           count(*) FILTER (WHERE t.status = 'open' AND t.due_on < (now() AT TIME ZONE 'UTC')::date)
+               AS overdue,
+           count(*) FILTER (WHERE t.status = 'pending_approval') AS awaiting,
+           count(*) FILTER (WHERE t.closed_at >= now() - make_interval(days => :days)
+                            AND t.status IN ('done', 'cancelled')) AS closed,
+           count(*) FILTER (WHERE t.feedback = 'useful'
+                            AND t.created_at >= now() - make_interval(days => :days)) AS useful,
+           count(*) FILTER (WHERE t.feedback = 'not_useful'
+                            AND t.created_at >= now() - make_interval(days => :days)) AS not_useful
+    FROM action_task t
+    JOIN app_user a ON a.user_id = t.assigned_to
+    WHERE {pred}
+    GROUP BY a.user_id, a.display_name
+    ORDER BY a.display_name, a.user_id
+"""
+_TEAM_OUTCOMES_SQL = """
+    SELECT t.assigned_to AS user_id, t.outcome, count(*) AS n
+    FROM action_task t
+    JOIN app_user a ON a.user_id = t.assigned_to
+    WHERE {pred} AND t.status IN ('done', 'cancelled')
+      AND t.closed_at >= now() - make_interval(days => :days)
+    GROUP BY t.assigned_to, t.outcome
+"""
+
+
+@router.get(
+    "/team",
+    response_model=TeamSummary,
+    operation_id="getTeamSummary",
+    responses=problem_responses(401, 403, 422),
+)
+async def team_summary(
+    request: Request,
+    principal: Approver,
+    window_days: Annotated[int, Query(ge=1, le=365)] = 90,
+) -> TeamSummary:
+    """Branch workload and recorded outcomes for a manager, over today's branch scope. Counts
+    of what people recorded; not a measure of performance or of customer benefit."""
+    async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        scope = await resolve(conn, principal, None)
+        pred, params = scope.predicate("t.party_id")
+        q = {**params, "days": window_days}
+        rows = (await conn.execute(text(_TEAM_SQL.format(pred=pred)), q)).all()
+        outcome_rows = (await conn.execute(text(_TEAM_OUTCOMES_SQL.format(pred=pred)), q)).all()
+        now = (await conn.execute(text("SELECT now()"))).scalar_one()
+    by_user: dict[Any, dict[str, int]] = {}
+    team: dict[str, int] = {}
+    for r in outcome_rows:
+        by_user.setdefault(r.user_id, {})[r.outcome] = int(r.n)
+        team[r.outcome] = team.get(r.outcome, 0) + int(r.n)
+    members = [
+        TeamMember(
+            user_name=r.user_name,
+            open=int(r.open),
+            overdue=int(r.overdue),
+            awaiting_approval=int(r.awaiting),
+            closed_in_window=int(r.closed),
+            outcomes=by_user.get(r.user_id, {}),
+            useful=int(r.useful),
+            not_useful=int(r.not_useful),
+        )
+        for r in rows
+    ]
+    useful = sum(m.useful for m in members)
+    return TeamSummary(
+        window_days=window_days,
+        as_of=now,
+        members=members,
+        outcomes=team,
+        feedback_given=useful + sum(m.not_useful for m in members),
+        useful=useful,
+        note=(
+            "Counts of follow-ups people recorded for customers of your branch today. They do"
+            " not measure performance, customer benefit or whether an insight caused an outcome."
+        ),
+    )
+
+
 @router.post(
     "",
     response_model=ActionOut,
