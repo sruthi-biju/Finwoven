@@ -111,6 +111,7 @@ def redact(question: str, customer_key: str, name_tokens: set[str]) -> tuple[str
 def question_key(redacted: str) -> str:
     """Grouping key: lower case, letters and placeholders only, single spaces."""
     key = re.sub(r"[^a-z\[\] ]+", " ", redacted.lower())
+    key = re.sub(r"\b(this|the|that|my) (customer|client)\b", "[customer]", key)
     return re.sub(r"\s+", " ", key).strip()[:MAX_STORED] or "[redacted]"
 
 

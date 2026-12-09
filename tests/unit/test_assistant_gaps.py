@@ -31,7 +31,9 @@ def test_redaction_keeps_ordinary_lowercase_questions_and_caps_length() -> None:
 def test_question_key_groups_wordings() -> None:
     a, _ = redact("Mortgage rate history for CIF0000012?", "CIF0000012", set())
     b, _ = redact("mortgage rate history for CIF0000077!!", "CIF0000077", set())
-    assert question_key(a) == question_key(b) == "mortgage rate history for [customer]"
+    c, _ = redact("Mortgage rate history for this customer", "CIF0000012", set())
+    assert question_key(a) == question_key(b) == question_key(c)
+    assert question_key(a) == "mortgage rate history for [customer]"
 
 
 def test_nearest_tools_by_shared_words() -> None:

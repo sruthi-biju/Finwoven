@@ -5,6 +5,7 @@ import {
   decideIdentityCase,
   getPipelineHealth,
   getTeamSummary,
+  listAssistantGaps,
   listIdentityCases,
   listMerges,
   listRuleSets,
@@ -160,5 +161,17 @@ export function thresholdRows(rule: RuleSet, approved: RuleSet | undefined): Thr
     const value = mine.get(key) ?? "—"
     const was = base ? (base.get(key) ?? "—") : null
     return { key, value, approved: was, changed: was !== null && was !== value }
+  })
+}
+
+export function useAssistantGaps(windowDays: number) {
+  return useQuery({
+    queryKey: ["assistant-gaps", windowDays],
+    queryFn: async () => {
+      const result = await listAssistantGaps({ query: { window_days: windowDays } })
+      if (!result.data) throw new Error(problemMessage(result.error, "Could not load the gap log."))
+      return result.data
+    },
+    placeholderData: keepPreviousData,
   })
 }

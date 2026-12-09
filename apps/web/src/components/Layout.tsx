@@ -6,6 +6,7 @@ import {
   Scale,
   UsersRound,
   LogOut,
+  MessageSquareDashed,
   Moon,
   Network,
   ShieldCheck,
@@ -38,6 +39,7 @@ const NAV: NavItem[] = [
   { to: "/team", label: "Team", icon: UsersRound, roles: ["manager"] },
   { to: "/identity", label: "Identity review", icon: ShieldCheck, roles: ["compliance"] },
   { to: "/rules", label: "Rule sets", icon: Scale, roles: ["compliance", "admin"] },
+  { to: "/assistant-gaps", label: "Assistant gaps", icon: MessageSquareDashed, roles: ["compliance", "admin"] },
   { to: "/health", label: "System health", icon: Activity, roles: ["rm", "manager", "compliance", "admin"] },
 ]
 
