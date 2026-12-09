@@ -4,6 +4,7 @@ identity only through CIF or verified cross-references, idempotent re-run, outbo
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
 
 import psycopg
 import pytest
@@ -32,7 +33,7 @@ RULE_KIND = {
 
 
 @pytest.fixture(scope="module")
-def loaded(settings: Settings, migrated_db: str) -> uuid.UUID:
+def loaded(settings: Settings, migrated_db: str) -> Iterator[uuid.UUID]:
     inst = uuid.uuid4()
     with psycopg.connect(settings.pg_conninfo("migrator"), autocommit=True) as conn:
         conn.execute(
@@ -45,7 +46,15 @@ def loaded(settings: Settings, migrated_db: str) -> uuid.UUID:
     store(settings, inst, simulate(5, "tiny", params=params))
     with psycopg.connect(settings.pg_conninfo("worker"), autocommit=True) as conn:
         load(conn, inst)
-    return inst
+    yield inst
+    # The outbox is shared by every test institution; take this module's events out of the
+    # queue so worker tests that claim batches only see their own.
+    with psycopg.connect(settings.pg_conninfo("migrator"), autocommit=True) as conn:
+        conn.execute(
+            "UPDATE outbox_event SET processed_at = now() WHERE institution_id = %s"
+            " AND processed_at IS NULL",
+            (inst,),
+        )
 
 
 def test_every_record_is_decided(migrator: psycopg.Connection, loaded: uuid.UUID) -> None:
