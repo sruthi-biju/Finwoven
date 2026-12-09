@@ -466,3 +466,56 @@ async def test_policy_four_eyes_and_replay_uses_policy_then_in_force(
     assert replay["families"]["equity_funds"]["status"] == "READY"
     # RMs do not see or change policies.
     assert (await wealth_client.get("/api/v1/wealth/policies")).status_code == 403
+
+
+def _comparable(out: dict[str, Any]) -> dict[str, Any]:
+    keep = ("overall", "willingness", "capacity", "knowledge", "families", "unknowns", "notes")
+    return {k: out[k] for k in keep} | {"goals": [g["horizon"] for g in out["goals"]]}
+
+
+async def test_readiness_is_invariant_to_personal_attributes(
+    wealth_client: AsyncClient,
+    world: dict[str, Any],
+    migrator: psycopg.Connection,
+    make_user: Callable[..., dict[str, object]],
+) -> None:
+    """Same consent, finances, goals and answers give the same gates for two customers whose
+    names, segments, tenure and (hashed) birth dates differ, and for one customer after those
+    attributes change. Gender, age and education are not stored at all (handbook §18)."""
+    inst = world["inst"]
+    other = migrator.execute(
+        "SELECT p.party_key FROM party p JOIN rm_assignment a ON a.party_id = p.party_id"
+        " AND a.system_to IS NULL AND a.valid_to IS NULL"
+        " WHERE p.institution_id = %s AND p.party_kind = 'person' AND p.party_key <> %s"
+        " AND NOT EXISTS (SELECT 1 FROM party_merge m WHERE m.merged_party_id = p.party_id"
+        "                 AND m.system_to IS NULL)"
+        " ORDER BY p.party_key LIMIT 1",
+        (inst, world["key"]),
+    ).fetchone()
+    assert other is not None
+    results = []
+    for key in (world["key"], other[0]):
+        # Each customer's own RM records the identical fact-find.
+        rm_key = migrator.execute(
+            "SELECT r.rm_key FROM rm_assignment a JOIN relationship_manager r USING"
+            " (institution_id, rm_id) JOIN party p USING (institution_id, party_id)"
+            " WHERE p.institution_id = %s AND p.party_key = %s AND a.system_to IS NULL"
+            " AND a.valid_to IS NULL",
+            (inst, key),
+        ).fetchone()
+        assert rm_key is not None
+        rm_h = await _login(wealth_client, make_user(inst, "rm", rm_key=rm_key[0]))
+        await _complete_profile(wealth_client, rm_h, f"/api/v1/customers/{key}/wealth")
+        r = await wealth_client.post(f"/api/v1/customers/{key}/wealth/readiness", headers=rm_h)
+        assert r.status_code == 201, r.text
+        results.append(_comparable(r.json()))
+    assert results[0] == results[1]
+
+    migrator.execute(
+        "UPDATE party SET display_name = 'Changed Name (synthetic)', segment = 'mass',"
+        " customer_since = DATE '2001-01-01' WHERE institution_id = %s AND party_key = %s",
+        (inst, world["key"]),
+    )
+    h = await _login(wealth_client, world["rm"])
+    r = await wealth_client.post(f"/api/v1/customers/{world['key']}/wealth/readiness", headers=h)
+    assert _comparable(r.json()) == results[0]

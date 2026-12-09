@@ -2697,6 +2697,12 @@ export type UserView = {
      */
     display_name: string;
     /**
+     * Features
+     *
+     * Optional modules switched on for this deployment
+     */
+    features?: Array<'wealth'>;
+    /**
      * Permissions
      */
     permissions: Array<string>;

@@ -4730,6 +4730,15 @@
             "title": "Display Name",
             "type": "string"
           },
+          "features": {
+            "description": "Optional modules switched on for this deployment",
+            "items": {
+              "const": "wealth",
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
           "permissions": {
             "items": {
               "type": "string"

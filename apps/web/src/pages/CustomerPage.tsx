@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useParams } from "react-router"
 import { AttentionBadge, ErrorState, LoadingBlock } from "../components/common"
 import { Badge } from "../components/ui/badge"
 import { formatDate, humanize } from "../lib/format"
+import { useAuth } from "../lib/auth"
 import { useInsights, useOverview } from "../lib/queries"
 import { cn } from "../lib/utils"
 
@@ -13,6 +14,8 @@ const TABS = [
   ["graph", "Relationship graph"],
   ["ask", "Ask"],
 ] as const
+// Shown only when the deployment switches the wealth module on (FINWOVEN_FEATURE_WEALTH).
+const WEALTH_TAB = ["wealth", "Wealth"] as const
 
 export function useCustomerId(): string {
   const { customerId } = useParams()
@@ -24,6 +27,8 @@ export function CustomerPage() {
   const overview = useOverview(customerId)
   const insights = useInsights(customerId)
   const p = overview.data?.profile
+  const { user } = useAuth()
+  const tabs = user?.features?.includes("wealth") ? [...TABS, WEALTH_TAB] : TABS
 
   return (
     <>
@@ -64,7 +69,7 @@ export function CustomerPage() {
             </div>
           </header>
           <nav aria-label="Customer sections" className="mb-5 flex gap-1 border-b">
-            {TABS.map(([to, label]) => (
+            {tabs.map(([to, label]) => (
               <NavLink
                 key={to}
                 to={to}
