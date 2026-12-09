@@ -283,6 +283,22 @@ def _alternatives(fs: FeatureSet, signals: list[Reason]) -> list[Reason]:
                 (),
             )
         )
+    if "balance_outflow" in codes:
+        alt.append(
+            Reason(
+                "one_off_payment",
+                "A large one-off payment can lower balances without any intent to leave",
+                (),
+            )
+        )
+    if signals and not alt:
+        alt.append(
+            Reason(
+                "cause_not_established",
+                "The data does not establish a cause; ask the customer rather than assume",
+                (),
+            )
+        )
     return alt
 
 

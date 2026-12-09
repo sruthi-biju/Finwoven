@@ -215,6 +215,18 @@ def test_serious_complaint_and_closure() -> None:
     assert {a.code for a in r.alternatives} == {"consolidation"}
 
 
+def test_flag_always_has_an_alternative_explanation() -> None:
+    closed = Feature(
+        "closed_accounts",
+        "known",
+        [{"account": "A9", "type": "credit_card", "closed_on": V}],
+        sources=("account:A9",),
+    )
+    r = e.churn(fs(closed_accounts=closed), ChurnRules(watch_signals=1))
+    assert r.tier == "watch"
+    assert [a.code for a in r.alternatives] == ["cause_not_established"]
+
+
 # --------------------------------------------------------------------------- needs
 def test_explicit_and_inferred_needs_stay_separate() -> None:
     mat = Feature(
