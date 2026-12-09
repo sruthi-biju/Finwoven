@@ -18,6 +18,7 @@ from finwoven_sim.params import SimParams, hand_set_provenance
 from finwoven_sim.store import store
 
 pytestmark = pytest.mark.integration
+IDENTITY_PURPOSE = {"X-Finwoven-Purpose": "identity_review"}
 
 IDENTITY_RATES = {
     "unverified_xref": 0.25,
@@ -227,8 +228,32 @@ async def test_merge_hides_duplicate_and_split_restores_it(
     with psycopg.connect(settings.pg_conninfo("worker"), autocommit=True) as conn:
         result = apply_case(conn, inst, case_id)
     assert len(result.changed_parties) == 2
-    keys = [c["customer_id"] for c in (await app_client.get("/api/v1/customers")).json()]
+    keys = [
+        c["customer_id"]
+        for c in (
+            await app_client.get(
+                "/api/v1/customers", headers=IDENTITY_PURPOSE, params={"limit": 100}
+            )
+        ).json()["items"]
+    ]
     assert survivor in keys and merged not in keys
+    # Customer 360 of the survivor includes the merged duplicate's accounts, each once (CORE-03).
+    merged_accounts = {
+        k
+        for (k,) in migrator.execute(
+            "SELECT a.account_key FROM account_holder h JOIN account a USING (institution_id,"
+            " account_id) JOIN party p ON p.party_id = h.party_id WHERE p.party_key = %s"
+            " AND h.institution_id = %s AND h.system_to IS NULL AND h.valid_from <= current_date"
+            " AND (h.valid_to IS NULL OR h.valid_to > current_date)"
+            " AND (a.closed_on IS NULL OR a.closed_on > current_date)",
+            (merged, inst),
+        ).fetchall()
+    }
+    view = (
+        await app_client.get(f"/api/v1/customers/{survivor}/overview", headers=IDENTITY_PURPOSE)
+    ).json()
+    listed = [a["account_id"] for a in view["accounts"]]
+    assert merged_accounts <= set(listed) and len(listed) == len(set(listed))
     merges = (await app_client.get("/api/v1/identity/merges")).json()
     merge = next(m for m in merges if m["merged"]["customer_id"] == merged)
     assert merge["survivor"]["customer_id"] == survivor and merge["split_at"] is None
@@ -241,7 +266,14 @@ async def test_merge_hides_duplicate_and_split_restores_it(
         split = split_merge(conn, inst, merge["merge_id"], uuid.UUID(str(reviewer["user_id"])))
         assert not split.noop
         assert split_merge(conn, inst, merge["merge_id"], uuid.UUID(str(reviewer["user_id"]))).noop
-    keys = [c["customer_id"] for c in (await app_client.get("/api/v1/customers")).json()]
+    keys = [
+        c["customer_id"]
+        for c in (
+            await app_client.get(
+                "/api/v1/customers", headers=IDENTITY_PURPOSE, params={"limit": 100}
+            )
+        ).json()["items"]
+    ]
     assert merged in keys
     lineage = migrator.execute(
         "SELECT system_to IS NOT NULL, split_by FROM party_merge WHERE merge_id = %s",

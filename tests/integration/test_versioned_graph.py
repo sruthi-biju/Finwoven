@@ -194,11 +194,14 @@ async def test_historical_graph_api(
     _write_salary_history(settings, inst, party_id)
     _enqueue(migrator, inst, party_id)
     await _drain(settings, driver)
-    rm = make_user(inst, "rm")
+    reader = make_user(inst, "compliance")  # sees every customer, with a stated purpose
     r = await app_client.post(
-        "/api/v1/auth/login", json={"username": rm["username"], "password": rm["password"]}
+        "/api/v1/auth/login",
+        json={"username": reader["username"], "password": reader["password"]},
     )
     assert r.status_code == 200
+    csrf = str(r.json()["csrf_token"])
+    app_client.headers["X-Finwoven-Purpose"] = "audit_review"
 
     url = f"/api/v1/customers/{key}/graph"
     r = await app_client.get(
@@ -208,6 +211,11 @@ async def test_historical_graph_api(
     body = r.json()
     assert body["valid_at"] == "2026-06-20" and body["known_at"].startswith("2026-07-20T00:00:00")
     assert body["truncated"] is False
+    # Every queued change for this customer has been drained into the graph.
+    assert body["freshness"]["status"] == "current"
+    assert body["freshness"]["pending_events"] == 0
+    assert body["freshness"]["last_applied_at"] is not None
+    assert len(body["nodes"]) <= 301 and len(body["edges"]) <= 300  # documented caps
     facts = [
         n
         for n in body["nodes"]
@@ -223,20 +231,81 @@ async def test_historical_graph_api(
     facts = [n for n in r.json()["nodes"] if n["label"] == "monthly salary credit"]
     assert [f["amount_minor"] for f in facts] == [12 * LAKH]
 
+    # Compare the two knowledge instants: the salary correction shows up as a change.
+    r = await app_client.post(
+        f"{url}/compare",
+        json={
+            "before": {"valid_at": "2026-06-20", "known_at": "2026-06-20T00:00:00Z"},
+            "after": {"valid_at": "2026-06-20", "known_at": "2026-07-20T00:00:00Z"},
+        },
+        headers={"x-csrf-token": csrf},
+    )
+    assert r.status_code == 200, r.text
+    diff = r.json()
+    before_amounts = {n["amount_minor"] for n in diff["removed_nodes"]} | {
+        c["changes"]["amount_minor"][0]
+        for c in diff["changed_nodes"]
+        if "amount_minor" in c["changes"]
+    }
+    after_amounts = {n["amount_minor"] for n in diff["added_nodes"]} | {
+        c["changes"]["amount_minor"][1]
+        for c in diff["changed_nodes"]
+        if "amount_minor" in c["changes"]
+    }
+    assert 12 * LAKH in before_amounts and 18 * LAKH in after_amounts
+    r = await app_client.post(  # the same point twice: nothing changed
+        f"{url}/compare",
+        json={
+            "before": {"valid_at": "2026-06-20", "known_at": "2026-07-20T00:00:00Z"},
+            "after": {"valid_at": "2026-06-20", "known_at": "2026-07-20T00:00:00Z"},
+        },
+        headers={"x-csrf-token": csrf},
+    )
+    same = r.json()
+    assert not any(
+        same[k]
+        for k in (
+            "added_nodes",
+            "removed_nodes",
+            "changed_nodes",
+            "added_edges",
+            "removed_edges",
+            "changed_edges",
+        )
+    )
+    r = await app_client.post(
+        f"{url}/compare",
+        json={"before": {"known_at": "2999-01-01T00:00:00Z"}},
+        headers={"x-csrf-token": csrf},
+    )
+    assert r.status_code == 422
+    r = await app_client.post(
+        f"{url}/compare",
+        json={"before": {}, "cypher": "MATCH (n) RETURN n"},
+        headers={"x-csrf-token": csrf},
+    )
+    assert r.status_code == 422  # unknown fields are refused; no query text is accepted
+
     for bad in ("2026-06-20T00:00:00", "2999-01-01T00:00:00Z"):  # no offset; future
         r = await app_client.get(url, params={"known_at": bad})
         assert r.status_code == 422, bad
         assert r.headers["content-type"].startswith("application/problem+json")
 
     # Today's authorization applies: another institution's user cannot read the history.
-    other = make_user(make_institution("vg-other"), "rm")
-    await app_client.post(
+    other = make_user(make_institution("vg-other"), "compliance")
+    lo = await app_client.post(
         "/api/v1/auth/login", json={"username": other["username"], "password": other["password"]}
     )
     r = await app_client.get(
         url, params={"valid_at": "2026-06-20", "known_at": "2026-07-20T00:00:00Z"}
     )
     assert r.status_code == 404
+    r = await app_client.post(
+        f"{url}/compare",
+        json={"before": {"known_at": "2026-06-20T00:00:00Z"}},
+        headers={"x-csrf-token": str(lo.json()["csrf_token"])},
+    )
+    assert r.status_code == 404  # today's scope applies to comparisons too
 
 
 async def test_merge_expands_only_while_in_force(

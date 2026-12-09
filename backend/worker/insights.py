@@ -158,7 +158,8 @@ async def enqueue_daily(
         institutions = [institution_id]
     else:
         async with engine.begin() as conn:
-            rows = (await conn.execute(text("SELECT institution_id FROM institution"))).all()
+            # Ids only, through a narrow definer function: RLS hides institution rows.
+            rows = (await conn.execute(text("SELECT * FROM worker_institution_ids()"))).all()
         institutions = [r[0] for r in rows]
     queued = 0
     for inst in institutions:

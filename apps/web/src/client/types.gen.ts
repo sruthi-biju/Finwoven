@@ -5,6 +5,445 @@ export type ClientOptions = {
 };
 
 /**
+ * AccountHolding
+ */
+export type AccountHolding = {
+    /**
+     * Account Id
+     */
+    account_id: string;
+    /**
+     * Account Type
+     */
+    account_type: string;
+    /**
+     * Balance As Of
+     */
+    balance_as_of: string | null;
+    /**
+     * Balance Minor
+     */
+    balance_minor: number | null;
+    /**
+     * Counted In Totals
+     */
+    counted_in_totals: boolean;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Joint
+     */
+    joint: boolean;
+    /**
+     * Maturity Date
+     */
+    maturity_date?: string | null;
+    /**
+     * Opened On
+     */
+    opened_on: string;
+    /**
+     * Owners
+     */
+    owners: number;
+    /**
+     * Product Code
+     */
+    product_code: string;
+    /**
+     * Rate Bps
+     */
+    rate_bps?: number | null;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
+ * ActionDetail
+ */
+export type ActionDetail = {
+    /**
+     * Action Id
+     */
+    action_id: number;
+    /**
+     * Action Kind
+     */
+    action_kind: string;
+    /**
+     * Assigned To Name
+     */
+    assigned_to_name: string;
+    /**
+     * Can Close
+     *
+     * The caller may record its outcome now
+     */
+    can_close: boolean;
+    /**
+     * Can Review
+     *
+     * The caller may approve or reject it now
+     */
+    can_review: boolean;
+    /**
+     * Channel
+     */
+    channel: string | null;
+    /**
+     * Closed At
+     */
+    closed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string;
+    /**
+     * Created By Name
+     */
+    created_by_name: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Customer Name
+     */
+    customer_name: string;
+    /**
+     * Due On
+     */
+    due_on: string | null;
+    /**
+     * Events
+     */
+    events: Array<ActionEvent>;
+    /**
+     * Feedback
+     */
+    feedback: string | null;
+    /**
+     * Feedback Reason
+     */
+    feedback_reason: string | null;
+    /**
+     * Insight Id
+     */
+    insight_id: number;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Outcome
+     */
+    outcome: string | null;
+    /**
+     * Outcome Note
+     */
+    outcome_note: string | null;
+    /**
+     * Purpose
+     */
+    purpose: 'service' | 'sales' | 'none';
+    /**
+     * Review Note
+     */
+    review_note: string | null;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+    /**
+     * Reviewed By Name
+     */
+    reviewed_by_name: string | null;
+    /**
+     * Status
+     */
+    status: 'pending_approval' | 'open' | 'rejected' | 'done' | 'cancelled';
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * ActionEvent
+ */
+export type ActionEvent = {
+    /**
+     * Actor Name
+     */
+    actor_name: string;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Event
+     */
+    event: string;
+    /**
+     * Event Id
+     */
+    event_id: number;
+    /**
+     * Occurred At
+     */
+    occurred_at: string;
+};
+
+/**
+ * ActionIn
+ */
+export type ActionIn = {
+    /**
+     * Channel
+     *
+     * Sales follow-ups: one of the channels the customer consented to
+     */
+    channel?: 'email' | 'phone' | 'sms' | 'app' | 'branch' | null;
+    /**
+     * Due On
+     */
+    due_on?: string | null;
+    /**
+     * Insight Id
+     *
+     * A next-best-action insight
+     */
+    insight_id: number;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * ActionOut
+ */
+export type ActionOut = {
+    /**
+     * Action Id
+     */
+    action_id: number;
+    /**
+     * Action Kind
+     */
+    action_kind: string;
+    /**
+     * Assigned To Name
+     */
+    assigned_to_name: string;
+    /**
+     * Can Close
+     *
+     * The caller may record its outcome now
+     */
+    can_close: boolean;
+    /**
+     * Can Review
+     *
+     * The caller may approve or reject it now
+     */
+    can_review: boolean;
+    /**
+     * Channel
+     */
+    channel: string | null;
+    /**
+     * Closed At
+     */
+    closed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string;
+    /**
+     * Created By Name
+     */
+    created_by_name: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Customer Name
+     */
+    customer_name: string;
+    /**
+     * Due On
+     */
+    due_on: string | null;
+    /**
+     * Feedback
+     */
+    feedback: string | null;
+    /**
+     * Feedback Reason
+     */
+    feedback_reason: string | null;
+    /**
+     * Insight Id
+     */
+    insight_id: number;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Outcome
+     */
+    outcome: string | null;
+    /**
+     * Outcome Note
+     */
+    outcome_note: string | null;
+    /**
+     * Purpose
+     */
+    purpose: 'service' | 'sales' | 'none';
+    /**
+     * Review Note
+     */
+    review_note: string | null;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+    /**
+     * Reviewed By Name
+     */
+    reviewed_by_name: string | null;
+    /**
+     * Status
+     */
+    status: 'pending_approval' | 'open' | 'rejected' | 'done' | 'cancelled';
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * ActionPage
+ */
+export type ActionPage = {
+    /**
+     * Items
+     */
+    items: Array<ActionOut>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * ActionReviewIn
+ */
+export type ActionReviewIn = {
+    /**
+     * Decision
+     */
+    decision: 'approve' | 'reject';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * Answer
+ */
+export type Answer = {
+    /**
+     * Abstained
+     */
+    abstained: boolean;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Cutoff
+     */
+    cutoff: string | null;
+    /**
+     * Dropped Claims
+     *
+     * Claims removed by the citation check
+     */
+    dropped_claims?: number;
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Facts
+     */
+    facts: Array<Claim>;
+    /**
+     * Freshness
+     */
+    freshness: {
+        [key: string]: unknown;
+    };
+    /**
+     * Inferences
+     */
+    inferences: Array<Inference>;
+    /**
+     * Limitations
+     */
+    limitations: Array<string>;
+    /**
+     * Mode
+     */
+    mode: 'deterministic' | 'llm';
+    /**
+     * Question Intents
+     */
+    question_intents: Array<string>;
+    suggested_action: SuggestedAction | null;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Tools Used
+     */
+    tools_used: Array<string>;
+};
+
+/**
  * ApprovalIn
  */
 export type ApprovalIn = {
@@ -12,6 +451,168 @@ export type ApprovalIn = {
      * Note
      */
     note?: string | null;
+};
+
+/**
+ * AttentionCounts
+ */
+export type AttentionCounts = {
+    /**
+     * Attention
+     */
+    attention: number;
+    /**
+     * None
+     */
+    none: number;
+    /**
+     * Not Computed
+     */
+    not_computed: number;
+    /**
+     * Unknown
+     */
+    unknown: number;
+    /**
+     * Watch
+     */
+    watch: number;
+};
+
+/**
+ * CardHolding
+ */
+export type CardHolding = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Card Type
+     */
+    card_type: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Last4
+     */
+    last4: string;
+    /**
+     * Minimum Due Minor
+     */
+    minimum_due_minor: number | null;
+    /**
+     * Paid In Full
+     */
+    paid_in_full: boolean | null;
+    /**
+     * Product Code
+     */
+    product_code: string;
+    /**
+     * Statement Balance Minor
+     */
+    statement_balance_minor: number | null;
+    /**
+     * Statement Period End
+     */
+    statement_period_end: string | null;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
+ * Check
+ */
+export type Check = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+};
+
+/**
+ * Claim
+ */
+export type Claim = {
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Untrusted
+     *
+     * Quotes text a person wrote; not verified
+     */
+    untrusted?: boolean;
+};
+
+/**
+ * CloseIn
+ */
+export type CloseIn = {
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Outcome
+     */
+    outcome: 'completed' | 'customer_declined' | 'no_action_chosen' | 'not_reachable' | 'no_longer_relevant';
+};
+
+/**
+ * CurrencyTotals
+ */
+export type CurrencyTotals = {
+    /**
+     * Card Balances Minor
+     */
+    card_balances_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Deposits Joint Minor
+     */
+    deposits_joint_minor: number;
+    /**
+     * Deposits Minor
+     */
+    deposits_minor: number;
+    /**
+     * Deposits Sole Minor
+     */
+    deposits_sole_minor: number;
+    /**
+     * Insurance Cover Minor
+     */
+    insurance_cover_minor: number;
+    /**
+     * Investments Cost Minor
+     */
+    investments_cost_minor: number;
+    /**
+     * Loans Outstanding Minor
+     */
+    loans_outstanding_minor: number;
 };
 
 /**
@@ -26,6 +627,7 @@ export type CustomerGraph = {
      * Edges
      */
     edges: Array<GraphEdge>;
+    freshness: GraphFreshness;
     /**
      * Known At
      */
@@ -77,9 +679,35 @@ export type CustomerInsights = {
 };
 
 /**
+ * CustomerPage
+ */
+export type CustomerPage = {
+    /**
+     * Items
+     */
+    items: Array<CustomerSummary>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * CustomerSummary
  */
 export type CustomerSummary = {
+    /**
+     * Attention
+     */
+    attention?: string | null;
     /**
      * Customer Id
      */
@@ -89,17 +717,37 @@ export type CustomerSummary = {
      */
     display_name: string;
     /**
+     * Eligible Candidates
+     */
+    eligible_candidates?: number;
+    /**
      * Kind
      */
     kind: string;
+    /**
+     * Open Needs
+     */
+    open_needs?: number;
     /**
      * Product Count
      */
     product_count: number;
     /**
+     * Rm Id
+     */
+    rm_id?: string | null;
+    /**
+     * Rm Name
+     */
+    rm_name?: string | null;
+    /**
      * Segment
      */
     segment: string | null;
+    /**
+     * Service Actions
+     */
+    service_actions?: number;
     /**
      * Status
      */
@@ -179,6 +827,172 @@ export type Evidence = {
 };
 
 /**
+ * FeedbackIn
+ */
+export type FeedbackIn = {
+    /**
+     * Feedback
+     */
+    feedback: 'useful' | 'not_useful';
+    /**
+     * Reason
+     */
+    reason?: 'accurate' | 'already_known' | 'wrong_data' | 'not_relevant' | 'bad_timing' | 'other' | null;
+};
+
+/**
+ * Freshness
+ */
+export type Freshness = {
+    /**
+     * Latest
+     */
+    latest: string | null;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Stale
+     */
+    stale: boolean;
+};
+
+/**
+ * GapGroup
+ */
+export type GapGroup = {
+    /**
+     * Asked
+     */
+    asked: number;
+    /**
+     * First Asked
+     */
+    first_asked: string;
+    /**
+     * Last Asked
+     */
+    last_asked: string;
+    /**
+     * Nearest Tools
+     *
+     * Approved tools sharing the most words
+     */
+    nearest_tools: Array<string>;
+    /**
+     * People
+     *
+     * Distinct people who asked it
+     */
+    people: number;
+    /**
+     * Question
+     *
+     * Most recent wording, with personal details removed
+     */
+    question: string;
+    /**
+     * Roles
+     */
+    roles: Array<string>;
+};
+
+/**
+ * GapReport
+ */
+export type GapReport = {
+    /**
+     * Groups
+     */
+    groups: Array<GapGroup>;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
+ * GraphChange
+ */
+export type GraphChange = {
+    /**
+     * Changes
+     *
+     * field -> [before, after]
+     */
+    changes: {
+        [key: string]: Array<unknown>;
+    };
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * GraphCompareIn
+ */
+export type GraphCompareIn = {
+    after?: GraphPoint;
+    before: GraphPoint;
+};
+
+/**
+ * GraphDiff
+ */
+export type GraphDiff = {
+    /**
+     * Added Edges
+     */
+    added_edges: Array<GraphEdge>;
+    /**
+     * Added Nodes
+     */
+    added_nodes: Array<GraphNode>;
+    after: GraphPointOut;
+    before: GraphPointOut;
+    /**
+     * Changed Edges
+     */
+    changed_edges: Array<GraphChange>;
+    /**
+     * Changed Nodes
+     */
+    changed_nodes: Array<GraphChange>;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Removed Edges
+     */
+    removed_edges: Array<GraphEdge>;
+    /**
+     * Removed Nodes
+     */
+    removed_nodes: Array<GraphNode>;
+    /**
+     * Truncated
+     *
+     * Either side hit the size cap; the diff may be partial
+     */
+    truncated: boolean;
+};
+
+/**
  * GraphEdge
  */
 export type GraphEdge = {
@@ -214,6 +1028,34 @@ export type GraphEdge = {
      * Via
      */
     via?: string | null;
+};
+
+/**
+ * GraphFreshness
+ *
+ * How current the graph projection is for this customer (handbook §5: expose lag).
+ */
+export type GraphFreshness = {
+    /**
+     * Last Applied At
+     *
+     * Last change applied for this customer; null if the graph has it only from a full rebuild or load
+     */
+    last_applied_at: string | null;
+    /**
+     * Oldest Pending Seconds
+     */
+    oldest_pending_seconds: number | null;
+    /**
+     * Pending Events
+     */
+    pending_events: number;
+    /**
+     * Status
+     *
+     * current: every change to this customer is in the graph; pending: some are still queued; quarantined: a change could not be applied and needs an operator
+     */
+    status: 'current' | 'pending' | 'quarantined';
 };
 
 /**
@@ -253,6 +1095,10 @@ export type GraphNode = {
      */
     product_type?: string | null;
     /**
+     * Severity
+     */
+    severity?: string | null;
+    /**
      * Status
      */
     status?: string | null;
@@ -260,6 +1106,34 @@ export type GraphNode = {
      * Verification Status
      */
     verification_status?: string | null;
+};
+
+/**
+ * GraphPoint
+ */
+export type GraphPoint = {
+    /**
+     * Known At
+     */
+    known_at?: string | null;
+    /**
+     * Valid At
+     */
+    valid_at?: string | null;
+};
+
+/**
+ * GraphPointOut
+ */
+export type GraphPointOut = {
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Valid At
+     */
+    valid_at: string;
 };
 
 /**
@@ -327,6 +1201,32 @@ export type IdentityCase = {
 };
 
 /**
+ * Inference
+ */
+export type Inference = {
+    /**
+     * Basis
+     *
+     * Which rule or calculation produced it
+     */
+    basis: string;
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Untrusted
+     *
+     * Quotes text a person wrote; not verified
+     */
+    untrusted?: boolean;
+};
+
+/**
  * InsightOut
  */
 export type InsightOut = {
@@ -367,6 +1267,82 @@ export type InsightOut = {
 };
 
 /**
+ * InsurancePolicy
+ */
+export type InsurancePolicy = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    /**
+     * Policy Id
+     */
+    policy_id: string;
+    /**
+     * Policy Type
+     */
+    policy_type: string;
+    /**
+     * Premium Frequency
+     */
+    premium_frequency: string;
+    /**
+     * Premium Minor
+     */
+    premium_minor: number;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Sum Assured Minor
+     */
+    sum_assured_minor: number;
+};
+
+/**
+ * InvestmentHolding
+ */
+export type InvestmentHolding = {
+    /**
+     * Cost Basis Minor
+     */
+    cost_basis_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Held Since
+     */
+    held_since: string;
+    /**
+     * Holding Id
+     */
+    holding_id: string;
+    /**
+     * Instrument Ref
+     */
+    instrument_ref: string;
+    /**
+     * Instrument Type
+     */
+    instrument_type: string;
+    /**
+     * Units
+     */
+    units: string;
+};
+
+/**
  * Live
  */
 export type Live = {
@@ -374,6 +1350,64 @@ export type Live = {
      * Status
      */
     status: 'ok';
+};
+
+/**
+ * LoanHolding
+ */
+export type LoanHolding = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Disbursed On
+     */
+    disbursed_on: string;
+    /**
+     * Installment Minor
+     */
+    installment_minor: number;
+    /**
+     * Last Paid On
+     */
+    last_paid_on: string | null;
+    /**
+     * Loan Id
+     */
+    loan_id: string;
+    /**
+     * Loan Type
+     */
+    loan_type: string;
+    /**
+     * Next Due
+     */
+    next_due: string | null;
+    /**
+     * Outstanding Principal Minor
+     */
+    outstanding_principal_minor: number;
+    /**
+     * Principal Minor
+     */
+    principal_minor: number;
+    /**
+     * Product Code
+     */
+    product_code: string;
+    /**
+     * Rate Bps
+     */
+    rate_bps: number;
+    /**
+     * Repaid Principal Minor
+     */
+    repaid_principal_minor: number;
+    /**
+     * Tenor Months
+     */
+    tenor_months: number;
 };
 
 /**
@@ -412,6 +1446,57 @@ export type Merge = {
      */
     split_at: string | null;
     survivor: PartyRef;
+};
+
+/**
+ * Overview
+ */
+export type Overview = {
+    /**
+     * Accounts
+     */
+    accounts: Array<AccountHolding>;
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Cards
+     */
+    cards: Array<CardHolding>;
+    /**
+     * Checks
+     */
+    checks: Array<Check>;
+    /**
+     * Freshness
+     */
+    freshness: Array<Freshness>;
+    /**
+     * Insurance
+     */
+    insurance: Array<InsurancePolicy>;
+    /**
+     * Investments
+     */
+    investments: Array<InvestmentHolding>;
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Loans
+     */
+    loans: Array<LoanHolding>;
+    /**
+     * Notes
+     */
+    notes: Array<string>;
+    profile: Profile;
+    /**
+     * Totals
+     */
+    totals: Array<CurrencyTotals>;
 };
 
 /**
@@ -474,6 +1559,84 @@ export type PipelineHealth = {
 };
 
 /**
+ * Portfolio
+ */
+export type Portfolio = {
+    attention: AttentionCounts;
+    /**
+     * Customers
+     */
+    customers: number;
+    /**
+     * Customers With Eligible Candidates
+     */
+    customers_with_eligible_candidates: number;
+    /**
+     * Customers With Service Actions
+     */
+    customers_with_service_actions: number;
+    /**
+     * Newest Snapshot At
+     */
+    newest_snapshot_at: string | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Oldest Snapshot At
+     */
+    oldest_snapshot_at: string | null;
+    /**
+     * Open Needs
+     */
+    open_needs: number;
+    /**
+     * Purpose
+     */
+    purpose: string;
+    /**
+     * Scope
+     */
+    scope: string;
+};
+
+/**
+ * Profile
+ */
+export type Profile = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Customer Since
+     */
+    customer_since: string | null;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    relationship_manager: RelationshipManager | null;
+    /**
+     * Segment
+     */
+    segment: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+};
+
+/**
  * ProjectionLag
  */
 export type ProjectionLag = {
@@ -498,6 +1661,20 @@ export type ProjectionLag = {
 };
 
 /**
+ * Question
+ */
+export type Question = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Question
+     */
+    question: string;
+};
+
+/**
  * Ready
  */
 export type Ready = {
@@ -513,6 +1690,24 @@ export type Ready = {
      * Status
      */
     status: 'ready';
+};
+
+/**
+ * RelationshipManager
+ */
+export type RelationshipManager = {
+    /**
+     * Branch Code
+     */
+    branch_code: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Rm Id
+     */
+    rm_id: string;
 };
 
 /**
@@ -645,6 +1840,170 @@ export type SnapshotInfo = {
 };
 
 /**
+ * SuggestedAction
+ */
+export type SuggestedAction = {
+    /**
+     * Insight Id
+     */
+    insight_id: number;
+    /**
+     * Purpose
+     */
+    purpose: string;
+    /**
+     * Requires Manager Approval
+     */
+    requires_manager_approval: boolean;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * TeamMember
+ */
+export type TeamMember = {
+    /**
+     * Awaiting Approval
+     *
+     * Sales follow-ups they proposed, not yet reviewed
+     */
+    awaiting_approval: number;
+    /**
+     * Closed In Window
+     */
+    closed_in_window: number;
+    /**
+     * Not Useful
+     */
+    not_useful: number;
+    /**
+     * Open
+     */
+    open: number;
+    /**
+     * Outcomes
+     *
+     * Closed in the window, by recorded outcome
+     */
+    outcomes: {
+        [key: string]: number;
+    };
+    /**
+     * Overdue
+     *
+     * Open with a due date before today (UTC)
+     */
+    overdue: number;
+    /**
+     * Useful
+     *
+     * Feedback on follow-ups created in the window
+     */
+    useful: number;
+    /**
+     * User Name
+     */
+    user_name: string;
+};
+
+/**
+ * TeamSummary
+ */
+export type TeamSummary = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Feedback Given
+     */
+    feedback_given: number;
+    /**
+     * Members
+     */
+    members: Array<TeamMember>;
+    /**
+     * Note
+     *
+     * What these counts are and are not
+     */
+    note: string;
+    /**
+     * Outcomes
+     *
+     * Whole team, closed in the window
+     */
+    outcomes: {
+        [key: string]: number;
+    };
+    /**
+     * Useful
+     */
+    useful: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
+ * ToolInfo
+ */
+export type ToolInfo = {
+    /**
+     * Args Schema
+     */
+    args_schema: {
+        [key: string]: unknown;
+    };
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * ToolResult
+ */
+export type ToolResult = {
+    /**
+     * Customer Id
+     */
+    customer_id: string | null;
+    /**
+     * Cutoff
+     *
+     * Knowledge cutoff the data reflects
+     */
+    cutoff: string | null;
+    /**
+     * Data
+     */
+    data: {
+        [key: string]: unknown;
+    };
+    /**
+     * Evidence Ids
+     */
+    evidence_ids: Array<string>;
+    /**
+     * Limitations
+     */
+    limitations?: Array<string>;
+    /**
+     * Tool
+     */
+    tool: string;
+};
+
+/**
  * UserView
  */
 export type UserView = {
@@ -698,6 +2057,773 @@ export type ValidationError = {
     type: string;
 };
 
+export type ListActionsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: Array<'pending_approval' | 'open' | 'rejected' | 'done' | 'cancelled'> | null;
+        /**
+         * Customer Id
+         */
+        customer_id?: string | null;
+        /**
+         * Needs My Review
+         */
+        needs_my_review?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/actions';
+};
+
+export type ListActionsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListActionsError = ListActionsErrors[keyof ListActionsErrors];
+
+export type ListActionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionPage;
+};
+
+export type ListActionsResponse = ListActionsResponses[keyof ListActionsResponses];
+
+export type ProposeActionData = {
+    body: ActionIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the same task
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/actions';
+};
+
+export type ProposeActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ProposeActionError = ProposeActionErrors[keyof ProposeActionErrors];
+
+export type ProposeActionResponses = {
+    /**
+     * Successful Response
+     */
+    201: ActionOut;
+};
+
+export type ProposeActionResponse = ProposeActionResponses[keyof ProposeActionResponses];
+
+export type StreamActionsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'Last-Event-ID'?: string | null;
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * After
+         */
+        after?: number | null;
+        /**
+         * Max Seconds
+         */
+        max_seconds?: number;
+        /**
+         * Purpose
+         *
+         * Compliance purpose (EventSource)
+         */
+        purpose?: string | null;
+    };
+    url: '/api/v1/actions/stream';
+};
+
+export type StreamActionsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type StreamActionsError = StreamActionsErrors[keyof StreamActionsErrors];
+
+export type StreamActionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type GetTeamSummaryData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window Days
+         */
+        window_days?: number;
+    };
+    url: '/api/v1/actions/team';
+};
+
+export type GetTeamSummaryErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetTeamSummaryError = GetTeamSummaryErrors[keyof GetTeamSummaryErrors];
+
+export type GetTeamSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: TeamSummary;
+};
+
+export type GetTeamSummaryResponse = GetTeamSummaryResponses[keyof GetTeamSummaryResponses];
+
+export type GetActionData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}';
+};
+
+export type GetActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetActionError = GetActionErrors[keyof GetActionErrors];
+
+export type GetActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionDetail;
+};
+
+export type GetActionResponse = GetActionResponses[keyof GetActionResponses];
+
+export type CloseActionData = {
+    body: CloseIn;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}/close';
+};
+
+export type CloseActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CloseActionError = CloseActionErrors[keyof CloseActionErrors];
+
+export type CloseActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionOut;
+};
+
+export type CloseActionResponse = CloseActionResponses[keyof CloseActionResponses];
+
+export type ActionFeedbackData = {
+    body: FeedbackIn;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}/feedback';
+};
+
+export type ActionFeedbackErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ActionFeedbackError = ActionFeedbackErrors[keyof ActionFeedbackErrors];
+
+export type ActionFeedbackResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionOut;
+};
+
+export type ActionFeedbackResponse = ActionFeedbackResponses[keyof ActionFeedbackResponses];
+
+export type ReviewActionData = {
+    body: ActionReviewIn;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: number;
+    };
+    query?: never;
+    url: '/api/v1/actions/{action_id}/review';
+};
+
+export type ReviewActionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ReviewActionError = ReviewActionErrors[keyof ReviewActionErrors];
+
+export type ReviewActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionOut;
+};
+
+export type ReviewActionResponse = ReviewActionResponses[keyof ReviewActionResponses];
+
 export type GetPipelineHealthData = {
     body?: never;
     path?: never;
@@ -746,6 +2872,219 @@ export type GetPipelineHealthResponses = {
 };
 
 export type GetPipelineHealthResponse = GetPipelineHealthResponses[keyof GetPipelineHealthResponses];
+
+export type ListAssistantGapsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window Days
+         */
+        window_days?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/assistant/gaps';
+};
+
+export type ListAssistantGapsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListAssistantGapsError = ListAssistantGapsErrors[keyof ListAssistantGapsErrors];
+
+export type ListAssistantGapsResponses = {
+    /**
+     * Successful Response
+     */
+    200: GapReport;
+};
+
+export type ListAssistantGapsResponse = ListAssistantGapsResponses[keyof ListAssistantGapsResponses];
+
+export type AskAssistantData = {
+    body: Question;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/assistant/query';
+};
+
+export type AskAssistantErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type AskAssistantError = AskAssistantErrors[keyof AskAssistantErrors];
+
+export type AskAssistantResponses = {
+    /**
+     * Successful Response
+     */
+    200: Answer;
+};
+
+export type AskAssistantResponse = AskAssistantResponses[keyof AskAssistantResponses];
 
 export type LoginData = {
     body: LoginRequest;
@@ -938,8 +3277,49 @@ export type MeResponse = MeResponses[keyof MeResponses];
 
 export type ListCustomersData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Part of the name or the start of the customer id.
+         */
+        q?: string | null;
+        /**
+         * Kind
+         */
+        kind?: 'person' | 'organization' | null;
+        /**
+         * Attention
+         *
+         * Current attention tier.
+         */
+        attention?: 'attention' | 'watch' | 'unknown' | 'none' | null;
+        /**
+         * Has Service Actions
+         */
+        has_service_actions?: boolean | null;
+        /**
+         * Sort
+         */
+        sort?: 'attention' | 'name' | 'customer_id';
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
     url: '/api/v1/customers';
 };
 
@@ -972,23 +3352,133 @@ export type ListCustomersErrors = {
         type: string;
         [key: string]: unknown;
     };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
 };
 
 export type ListCustomersError = ListCustomersErrors[keyof ListCustomersErrors];
 
 export type ListCustomersResponses = {
     /**
-     * Response Listcustomers
-     *
      * Successful Response
      */
-    200: Array<CustomerSummary>;
+    200: CustomerPage;
 };
 
 export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersResponses];
 
+export type ExportCustomersData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Kind
+         */
+        kind?: 'person' | 'organization' | null;
+        /**
+         * Attention
+         */
+        attention?: 'attention' | 'watch' | 'unknown' | 'none' | null;
+        /**
+         * Has Service Actions
+         */
+        has_service_actions?: boolean | null;
+        /**
+         * Sort
+         */
+        sort?: 'attention' | 'name' | 'customer_id';
+    };
+    url: '/api/v1/customers/export.csv';
+};
+
+export type ExportCustomersErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ExportCustomersError = ExportCustomersErrors[keyof ExportCustomersErrors];
+
+export type ExportCustomersResponses = {
+    /**
+     * The caller's customers as CSV
+     */
+    200: unknown;
+};
+
 export type GetCustomerGraphData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path: {
         /**
          * Customer Id
@@ -1096,8 +3586,134 @@ export type GetCustomerGraphResponses = {
 
 export type GetCustomerGraphResponse = GetCustomerGraphResponses[keyof GetCustomerGraphResponses];
 
+export type CompareCustomerGraphData = {
+    body: GraphCompareIn;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/graph/compare';
+};
+
+export type CompareCustomerGraphErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CompareCustomerGraphError = CompareCustomerGraphErrors[keyof CompareCustomerGraphErrors];
+
+export type CompareCustomerGraphResponses = {
+    /**
+     * Successful Response
+     */
+    200: GraphDiff;
+};
+
+export type CompareCustomerGraphResponse = CompareCustomerGraphResponses[keyof CompareCustomerGraphResponses];
+
 export type GetCustomerInsightsData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path: {
         /**
          * Customer Id
@@ -1185,8 +3801,106 @@ export type GetCustomerInsightsResponses = {
 
 export type GetCustomerInsightsResponse = GetCustomerInsightsResponses[keyof GetCustomerInsightsResponses];
 
+export type GetCustomerOverviewData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/overview';
+};
+
+export type GetCustomerOverviewErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetCustomerOverviewError = GetCustomerOverviewErrors[keyof GetCustomerOverviewErrors];
+
+export type GetCustomerOverviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: Overview;
+};
+
+export type GetCustomerOverviewResponse = GetCustomerOverviewResponses[keyof GetCustomerOverviewResponses];
+
 export type GetInsightEvidenceData = {
     body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
     path: {
         /**
          * Insight Id
@@ -1753,6 +4467,77 @@ export type ReviewInsightResponses = {
 
 export type ReviewInsightResponse = ReviewInsightResponses[keyof ReviewInsightResponses];
 
+export type GetPortfolioData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/portfolio';
+};
+
+export type GetPortfolioErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetPortfolioError = GetPortfolioErrors[keyof GetPortfolioErrors];
+
+export type GetPortfolioResponses = {
+    /**
+     * Successful Response
+     */
+    200: Portfolio;
+};
+
+export type GetPortfolioResponse = GetPortfolioResponses[keyof GetPortfolioResponses];
+
 export type ListRuleSetsData = {
     body?: never;
     path?: never;
@@ -2009,3 +4794,1919 @@ export type ApproveRuleSetResponses = {
 };
 
 export type ApproveRuleSetResponse = ApproveRuleSetResponses[keyof ApproveRuleSetResponses];
+
+export type ListToolsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools';
+};
+
+export type ListToolsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListToolsError = ListToolsErrors[keyof ListToolsErrors];
+
+export type ListToolsResponses = {
+    /**
+     * Response Listtools
+     *
+     * Successful Response
+     */
+    200: Array<ToolInfo>;
+};
+
+export type ListToolsResponse = ListToolsResponses[keyof ListToolsResponses];
+
+export type ToolCompareSnapshotsData = {
+    /**
+     * CompareArgs
+     */
+    body: {
+        /**
+         * Point
+         */
+        after?: {
+            /**
+             * Known At
+             */
+            known_at?: string | null;
+            /**
+             * Valid At
+             */
+            valid_at?: string | null;
+        };
+        /**
+         * Point
+         */
+        before: {
+            /**
+             * Known At
+             */
+            known_at?: string | null;
+            /**
+             * Valid At
+             */
+            valid_at?: string | null;
+        };
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/compare_snapshots';
+};
+
+export type ToolCompareSnapshotsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolCompareSnapshotsError = ToolCompareSnapshotsErrors[keyof ToolCompareSnapshotsErrors];
+
+export type ToolCompareSnapshotsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolCompareSnapshotsResponse = ToolCompareSnapshotsResponses[keyof ToolCompareSnapshotsResponses];
+
+export type ToolGetCustomer360Data = {
+    /**
+     * CustomerArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_customer_360';
+};
+
+export type ToolGetCustomer360Errors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetCustomer360Error = ToolGetCustomer360Errors[keyof ToolGetCustomer360Errors];
+
+export type ToolGetCustomer360Responses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetCustomer360Response = ToolGetCustomer360Responses[keyof ToolGetCustomer360Responses];
+
+export type ToolGetEvidenceData = {
+    /**
+     * EvidenceArgs
+     */
+    body: {
+        /**
+         * Insight Id
+         */
+        insight_id: number;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_evidence';
+};
+
+export type ToolGetEvidenceErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetEvidenceError = ToolGetEvidenceErrors[keyof ToolGetEvidenceErrors];
+
+export type ToolGetEvidenceResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetEvidenceResponse = ToolGetEvidenceResponses[keyof ToolGetEvidenceResponses];
+
+export type ToolGetGraphSnapshotData = {
+    /**
+     * GraphArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+        /**
+         * Known At
+         */
+        known_at?: string | null;
+        /**
+         * Valid At
+         */
+        valid_at?: string | null;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_graph_snapshot';
+};
+
+export type ToolGetGraphSnapshotErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetGraphSnapshotError = ToolGetGraphSnapshotErrors[keyof ToolGetGraphSnapshotErrors];
+
+export type ToolGetGraphSnapshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetGraphSnapshotResponse = ToolGetGraphSnapshotResponses[keyof ToolGetGraphSnapshotResponses];
+
+export type ToolGetNeedsData = {
+    /**
+     * CustomerArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_needs';
+};
+
+export type ToolGetNeedsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetNeedsError = ToolGetNeedsErrors[keyof ToolGetNeedsErrors];
+
+export type ToolGetNeedsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetNeedsResponse = ToolGetNeedsResponses[keyof ToolGetNeedsResponses];
+
+export type ToolGetNextActionsData = {
+    /**
+     * CustomerArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_next_actions';
+};
+
+export type ToolGetNextActionsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetNextActionsError = ToolGetNextActionsErrors[keyof ToolGetNextActionsErrors];
+
+export type ToolGetNextActionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetNextActionsResponse = ToolGetNextActionsResponses[keyof ToolGetNextActionsResponses];
+
+export type ToolGetOpportunitiesData = {
+    /**
+     * CustomerArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_opportunities';
+};
+
+export type ToolGetOpportunitiesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetOpportunitiesError = ToolGetOpportunitiesErrors[keyof ToolGetOpportunitiesErrors];
+
+export type ToolGetOpportunitiesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetOpportunitiesResponse = ToolGetOpportunitiesResponses[keyof ToolGetOpportunitiesResponses];
+
+export type ToolGetRiskIndicatorsData = {
+    /**
+     * CustomerArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_risk_indicators';
+};
+
+export type ToolGetRiskIndicatorsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetRiskIndicatorsError = ToolGetRiskIndicatorsErrors[keyof ToolGetRiskIndicatorsErrors];
+
+export type ToolGetRiskIndicatorsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetRiskIndicatorsResponse = ToolGetRiskIndicatorsResponses[keyof ToolGetRiskIndicatorsResponses];
+
+export type ToolGetTransactionsSummaryData = {
+    /**
+     * SummaryArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+        /**
+         * Months
+         */
+        months?: number;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/get_transactions_summary';
+};
+
+export type ToolGetTransactionsSummaryErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolGetTransactionsSummaryError = ToolGetTransactionsSummaryErrors[keyof ToolGetTransactionsSummaryErrors];
+
+export type ToolGetTransactionsSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolGetTransactionsSummaryResponse = ToolGetTransactionsSummaryResponses[keyof ToolGetTransactionsSummaryResponses];
+
+export type ToolProposeFollowupData = {
+    /**
+     * FollowupArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+        /**
+         * Insight Id
+         */
+        insight_id: number;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/propose_followup';
+};
+
+export type ToolProposeFollowupErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolProposeFollowupError = ToolProposeFollowupErrors[keyof ToolProposeFollowupErrors];
+
+export type ToolProposeFollowupResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolProposeFollowupResponse = ToolProposeFollowupResponses[keyof ToolProposeFollowupResponses];
+
+export type ToolSearchAuthorizedNotesData = {
+    /**
+     * NotesArgs
+     */
+    body: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Query
+         */
+        query: string;
+    };
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/tools/search_authorized_notes';
+};
+
+export type ToolSearchAuthorizedNotesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    429: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    503: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    504: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ToolSearchAuthorizedNotesError = ToolSearchAuthorizedNotesErrors[keyof ToolSearchAuthorizedNotesErrors];
+
+export type ToolSearchAuthorizedNotesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ToolResult;
+};
+
+export type ToolSearchAuthorizedNotesResponse = ToolSearchAuthorizedNotesResponses[keyof ToolSearchAuthorizedNotesResponses];

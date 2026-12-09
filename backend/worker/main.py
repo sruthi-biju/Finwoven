@@ -17,7 +17,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.loop import loop_factory
 from app.core.settings import Settings, assert_synthetic, get_settings
 from app.graph.driver import create_driver
-from worker import insights
+from worker import insights, retention
 from worker.outbox import heartbeat, process_batch
 
 log = get_logger("finwoven.worker")
@@ -60,6 +60,11 @@ async def run(settings: Settings, stop: asyncio.Event, *, owner: str | None = No
                 continue
             if time.monotonic() - last_daily >= DAILY_CHECK_SECONDS:
                 last_daily = time.monotonic()
+                purged = await retention.purge_assistant_gaps(
+                    engine, settings.assistant_gap_retention_days
+                )
+                if purged:
+                    log.info("assistant_gaps_purged", rows=purged)
                 queued = await insights.enqueue_daily(engine)
                 if queued:
                     log.info("insights_daily_queued", parties=queued)

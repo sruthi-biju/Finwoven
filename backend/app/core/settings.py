@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     feature_wealth: bool = False
     feature_social: bool = False
     llm_provider: Literal["disabled"] = "disabled"
+    assistant_gap_retention_days: int = Field(default=180, ge=7, le=3650)
 
     web_dist: Path = REPO_ROOT / "apps" / "web" / "dist"
     serve_web: bool = False

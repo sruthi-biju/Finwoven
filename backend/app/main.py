@@ -7,7 +7,21 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import admin, auth, customers, health, identity, insights, rules
+from app.api import (
+    actions,
+    admin,
+    assistant,
+    auth,
+    customers,
+    health,
+    identity,
+    insights,
+    overview,
+    portfolio,
+    rules,
+    tools,
+)
+from app.assistant.llm import create_adapter
 from app.auth.rate_limit import SlidingWindowLimiter
 from app.core.db import create_engine_for
 from app.core.logging import configure_logging, get_logger
@@ -31,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.pg_engine = create_engine_for(settings, "app")
         app.state.neo4j_driver = create_driver(settings)
         app.state.graph_reader = GraphReader(app.state.neo4j_driver, settings.neo4j_database)
+        app.state.llm_adapter = create_adapter(settings)
         app.state.login_limiter = SlidingWindowLimiter(
             settings.login_max_attempts, settings.login_window_seconds
         )
@@ -60,6 +75,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router)
     app.include_router(rules.router)
     app.include_router(insights.router)
+    app.include_router(portfolio.router)
+    app.include_router(overview.router)
+    app.include_router(actions.router)
+    app.include_router(tools.router)
+    app.include_router(assistant.router)
     if settings.serve_web:
         mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
     return app

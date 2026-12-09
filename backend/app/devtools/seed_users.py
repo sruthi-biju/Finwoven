@@ -35,6 +35,34 @@ def ensure_demo_institution(conn: psycopg.Connection) -> uuid.UUID:
     return DEMO_INSTITUTION_ID
 
 
+def ensure_demo_scope(conn: psycopg.Connection, institution_id: uuid.UUID) -> str | None:
+    """Link the demo RM user to the synthetic RM with the most customers assigned today, and the
+    demo manager to that RM's branch (Phase 4 customer scope). Returns the RM key, or None when
+    no data is loaded yet (`dev.py seed` runs this again after loading)."""
+    row = conn.execute(
+        "SELECT r.rm_key, r.branch_code FROM rm_assignment a"
+        " JOIN relationship_manager r ON r.institution_id = a.institution_id AND r.rm_id = a.rm_id"
+        " WHERE a.institution_id = %s AND a.system_to IS NULL AND a.valid_from <= CURRENT_DATE"
+        "   AND (a.valid_to IS NULL OR a.valid_to > CURRENT_DATE)"
+        " GROUP BY r.rm_key, r.branch_code ORDER BY count(*) DESC, r.rm_key LIMIT 1",
+        (institution_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    rm_key, branch = row
+    conn.execute(
+        "UPDATE app_user SET rm_key = %s WHERE institution_id = %s AND role = 'rm'"
+        " AND username = 'rm.demo'",
+        (rm_key, institution_id),
+    )
+    conn.execute(
+        "UPDATE app_user SET branch_code = %s WHERE institution_id = %s AND role = 'manager'"
+        " AND username = 'manager.demo'",
+        (branch, institution_id),
+    )
+    return str(rm_key)
+
+
 def ensure_default_rule_sets(conn: psycopg.Connection, institution_id: uuid.UUID) -> None:
     """v1 of every engine's rules, marked as the seed's illustrative, uncalibrated values
     (approval_basis seed_illustrative: nobody approved them). Skipped for an engine that already
@@ -96,6 +124,7 @@ def run(
                     ),
                 )
             lines.append(f"{username}\t{password}")
+        linked = ensure_demo_scope(conn, institution_id)
     credentials_file.parent.mkdir(parents=True, exist_ok=True)
     previous = {}
     if credentials_file.exists():
@@ -121,4 +150,8 @@ def run(
         state = "unchanged" if line.endswith("(unchanged)") else "password set"
         print(f"  {line.split(chr(9))[0]}: {state}")
     print(f"passwords: {credentials_file}")
+    if linked:
+        print(f"rm.demo sees the customers of RM {linked}; manager.demo sees that RM's branch")
+    else:
+        print("no customers loaded yet: run `dev.py seed` (it links the demo RM afterwards)")
     return 0
