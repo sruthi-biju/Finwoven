@@ -30,9 +30,9 @@ from typing import Any
 
 import psycopg
 from psycopg import sql
-from psycopg.rows import dict_row
 from pydantic import ValidationError
 
+from app.core import temporal
 from app.identity.matching import PartyKeys, decide
 from app.ingestion import contracts as c
 from app.ingestion.landing import set_scope
@@ -56,6 +56,7 @@ MATCHED_LINK = "identity.matched_link"
 CANDIDATE_MATCH = "identity.candidate_match"
 POSSIBLE_DUPLICATE = "identity.possible_duplicate"
 OVERLAP = "temporal.overlap"
+SUPERSEDED_OTHER = "temporal.superseded_other_record"
 BACKDATED = "temporal.backdated_correction"
 LATE = "timeliness.late_arrival"
 
@@ -259,28 +260,15 @@ class Loader:
 
     def close_current(self, table: str, where: dict[str, Any]) -> list[dict[str, Any]]:
         """End system time of the current version(s) matching `where`; returns them."""
-        cond = sql.SQL(" AND ").join(
-            sql.SQL("{} = {}").format(sql.Identifier(k), sql.Placeholder()) for k in where
-        )
-        cur = self.conn.cursor(row_factory=dict_row)
-        rows = cur.execute(
-            sql.SQL(
-                "UPDATE {} SET system_to = clock_timestamp() WHERE institution_id = %s AND {}"
-                " AND system_to IS NULL RETURNING *"
-            ).format(sql.Identifier(table), cond),
-            (self.inst, *where.values()),
-        ).fetchall()
-        return rows
+        return temporal.close(self.conn, self.inst, table, where, temporal.system_now(self.conn))
 
-    def versioned(self, table: str, where: dict[str, Any], values: dict[str, Any]) -> None:
-        """Supersede the current version matching `where` and insert the new one; an overlap
-        in valid time is refused by the database and reported."""
-        try:
-            with self.conn.transaction():
-                self.close_current(table, where)
-                self.insert(table, values)
-        except psycopg.errors.ExclusionViolation:
-            raise Reject(OVERLAP, {"table": table}) from None
+    def versioned(
+        self, table: str, where: dict[str, Any], values: dict[str, Any], rec: _Record
+    ) -> None:
+        """Record a version of a fact through the temporal service: the source record's own
+        earlier versions are replaced, and inside the new valid interval the new knowledge
+        replaces other records' versions of the same fact (trimmed outside it)."""
+        self._supersede(table, values, rec, record=where)
 
     def terms_version(
         self, table: str, key: dict[str, Any], values: dict[str, Any], rec: _Record
@@ -289,32 +277,49 @@ class Loader:
         business change keeps the old terms as history ending at that date; a correction
         replaces the current version for its original validity."""
         effective = rec.effective_at.date()
+        start = effective
+        prev = self.conn.execute(
+            sql.SQL(
+                "SELECT valid_from FROM {} WHERE institution_id = %s AND {} AND system_to IS NULL"
+                " AND valid_to IS NULL"
+            ).format(
+                sql.Identifier(table),
+                sql.SQL(" AND ").join(
+                    sql.SQL("{} = {}").format(sql.Identifier(k), sql.Placeholder()) for k in key
+                ),
+            ),
+            (self.inst, *key.values()),
+        ).fetchone()
+        if prev is not None and (rec.event_type == "correction" or effective <= prev[0]):
+            start = prev[0]
+        self._supersede(table, {**values, "valid_from": start, "valid_to": None}, rec, record=None)
+
+    def _supersede(
+        self,
+        table: str,
+        values: dict[str, Any],
+        rec: _Record,
+        *,
+        record: dict[str, Any] | None,
+    ) -> None:
         try:
             with self.conn.transaction():
-                old = [r for r in self.close_current(table, key) if r["valid_to"] is None]
-                start = effective
-                if old:
-                    prev = old[0]
-                    if rec.event_type == "correction" or effective <= prev["valid_from"]:
-                        start = prev["valid_from"]
-                    else:
-                        history = {
-                            k: v
-                            for k, v in prev.items()
-                            if k
-                            not in {
-                                "version_id",
-                                "institution_id",
-                                "system_from",
-                                "system_to",
-                                "ingested_at",
-                                "valid_to",
-                            }
-                        }
-                        self.insert(table, {**history, "valid_to": effective})
-                self.insert(table, {**values, "valid_from": start, "valid_to": None})
+                done = temporal.supersede(
+                    self.conn, self.inst, table, values, record=record, insert=self.insert
+                )
         except psycopg.errors.ExclusionViolation:
             raise Reject(OVERLAP, {"table": table}) from None
+        except temporal.TemporalConflict:
+            raise Reject(
+                OVERLAP, {"table": table, "reason": "would replace a verified version"}
+            ) from None
+        if done.replaced and record is not None:
+            self.issue(
+                rec,
+                SUPERSEDED_OTHER,
+                "info",
+                {"table": table, "versions": len(done.replaced), "trimmed": done.trimmed},
+            )
 
     def event(self, table: str, key: dict[str, Any], values: dict[str, Any], rec: _Record) -> None:
         if rec.source_version > 1:
@@ -624,6 +629,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.add(party_id)
 
@@ -644,6 +650,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.add(party_id)
 
@@ -664,6 +671,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.update({subject, obj})
 
@@ -682,6 +690,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.holders.setdefault(account_id, set()).add(party_id)
         self.changed_parties.add(party_id)
@@ -877,6 +886,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
 
     def card_statement(self, rec: _Record, p: c.CardStatementRecord) -> None:
@@ -919,6 +929,7 @@ class Loader:
                 "valid_to": p.valid_to,
                 **rec.prov,
             },
+            rec,
         )
         self.changed_parties.add(party_id)
 

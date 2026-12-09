@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 import psycopg
 
+from app.core import temporal
 from app.ingestion.landing import set_scope
 from app.ingestion.load import LoadResult, load
 
@@ -89,17 +90,20 @@ def apply_case(conn: psycopg.Connection, inst: uuid.UUID, case_id: int) -> Appli
         if reason in LINK_REASONS:
             if candidate is None:
                 raise ValueError(f"identity case {case_id} has no candidate party")
-            conn.execute(
-                "UPDATE party_identifier SET system_to = clock_timestamp()"
-                " WHERE id_source_system = %s AND source_party_key = %s AND system_to IS NULL",
-                (system, key),
+            ts = temporal.system_now(conn)  # one instant: the link is never invisible
+            temporal.close(
+                conn,
+                inst,
+                "party_identifier",
+                {"id_source_system": system, "source_party_key": key},
+                ts,
             )
             conn.execute(
                 "INSERT INTO party_identifier (institution_id, party_id, id_source_system,"
                 " source_party_key, verified, link_method, review_case_id, source_system,"
-                " source_record_id, source_version)"
-                " VALUES (%s, %s, %s, %s, true, 'reviewed', %s, 'xref', %s, 1)",
-                (inst, candidate, system, key, case_id, f"review.case.{case_id}"),
+                " source_record_id, source_version, system_from)"
+                " VALUES (%s, %s, %s, %s, true, 'reviewed', %s, 'xref', %s, 1, %s)",
+                (inst, candidate, system, key, case_id, f"review.case.{case_id}", ts),
             )
             out.changed_parties.add(candidate)
         elif reason == "possible_duplicate":
