@@ -230,7 +230,11 @@ async def test_merge_hides_duplicate_and_split_restores_it(
     assert len(result.changed_parties) == 2
     keys = [
         c["customer_id"]
-        for c in (await app_client.get("/api/v1/customers", headers=IDENTITY_PURPOSE)).json()
+        for c in (
+            await app_client.get(
+                "/api/v1/customers", headers=IDENTITY_PURPOSE, params={"limit": 100}
+            )
+        ).json()["items"]
     ]
     assert survivor in keys and merged not in keys
     merges = (await app_client.get("/api/v1/identity/merges")).json()
@@ -247,7 +251,11 @@ async def test_merge_hides_duplicate_and_split_restores_it(
         assert split_merge(conn, inst, merge["merge_id"], uuid.UUID(str(reviewer["user_id"]))).noop
     keys = [
         c["customer_id"]
-        for c in (await app_client.get("/api/v1/customers", headers=IDENTITY_PURPOSE)).json()
+        for c in (
+            await app_client.get(
+                "/api/v1/customers", headers=IDENTITY_PURPOSE, params={"limit": 100}
+            )
+        ).json()["items"]
     ]
     assert merged in keys
     lineage = migrator.execute(

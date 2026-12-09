@@ -320,3 +320,50 @@ async def test_customer_scope_on_insights_evidence_and_review(
     assert ("user", key_a, "insights", "relationship_service", True) in audit
     assert ("user", key_b, "evidence", "complaint_review", False) in audit
     assert not any(row[1] == key_a and not row[4] for row in audit)  # own, current: not logged
+
+
+async def test_portfolio_and_attention_sort(
+    computed: uuid.UUID,
+    app_client: AsyncClient,
+    migrator: psycopg.Connection,
+    make_user: Callable[..., dict[str, object]],
+) -> None:
+    """The portfolio counts and the attention-sorted list agree with the stored snapshots, and an
+    RM's portfolio covers only their own customers."""
+    inst = computed
+    await _login(app_client, make_user(inst, "compliance"))
+    audit = {"X-Finwoven-Purpose": "audit_review"}
+    whole = (await app_client.get("/api/v1/portfolio", headers=audit)).json()
+    tiers = dict(
+        migrator.execute(
+            "SELECT i.code, count(*) FROM insight i JOIN decision_snapshot s"
+            " ON s.snapshot_id = i.snapshot_id AND s.status = 'current'"
+            " WHERE i.institution_id = %s AND i.kind = 'flag' GROUP BY i.code",
+            (inst,),
+        ).fetchall()
+    )
+    assert whole["scope"] == "institution" and whole["purpose"] == "audit_review"
+    for tier in ("attention", "watch", "unknown", "none"):
+        assert whole["attention"][tier] == tiers.get(tier, 0)
+    assert whole["attention"]["not_computed"] == 0
+    assert "not probabilities" in whole["note"]
+
+    listed = (
+        await app_client.get("/api/v1/customers", headers=audit, params={"limit": 100})
+    ).json()["items"]
+    rank = {"attention": 0, "watch": 1, "unknown": 2, "none": 3, None: 4}
+    order = [rank[c["attention"]] for c in listed]
+    assert order == sorted(order)
+    watch = (
+        await app_client.get(
+            "/api/v1/customers", headers=audit, params={"attention": "watch", "limit": 100}
+        )
+    ).json()
+    assert watch["total"] == tiers.get("watch", 0)
+    assert all(c["attention"] == "watch" for c in watch["items"])
+
+    rm_key = next(c["rm_id"] for c in listed if c["rm_id"])
+    await _login(app_client, make_user(inst, "rm", rm_key=rm_key))
+    mine = (await app_client.get("/api/v1/portfolio")).json()
+    assert mine["scope"] == "rm"
+    assert mine["customers"] == sum(1 for c in listed if c["rm_id"] == rm_key)

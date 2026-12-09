@@ -10,7 +10,7 @@ may see. Relationships and profile facts are historical; node attributes are cur
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request
 from pydantic import BaseModel
@@ -28,8 +28,40 @@ CustomerReader = Annotated[Principal, Depends(require("customer:read"))]
 CustomerId = Annotated[str, Path(pattern=r"^[A-Za-z0-9._:-]{1,64}$")]
 
 
-LIST_SQL = f"""
-    SELECT p.party_key, p.party_kind, p.display_name, p.segment, p.status, p.synthetic,
+# Customers in scope, filtered and sorted, one page. Holdings are counted for the page only.
+# `{where}` and `{order}` are chosen from fixed fragments below, never from input.
+PAGE_SQL = f"""
+    WITH visible AS (
+        SELECT p.party_id, p.party_key, p.party_kind, p.display_name, p.segment, p.status,
+               p.synthetic, cur.tier, cur.open_needs, cur.service_actions, cur.eligible,
+               rm.rm_key, rm.rm_name
+        FROM party p
+        LEFT JOIN LATERAL (
+            SELECT max(i.code) FILTER (WHERE i.kind = 'flag') AS tier,
+                   count(*) FILTER (WHERE i.kind = 'need' AND i.review_status = 'open')
+                       AS open_needs,
+                   count(*) FILTER (WHERE i.kind = 'action'
+                                    AND i.payload->>'purpose' = 'service') AS service_actions,
+                   count(*) FILTER (WHERE i.kind = 'candidate'
+                                    AND i.payload->>'eligibility' = 'eligible') AS eligible
+            FROM decision_snapshot s JOIN insight i
+              ON i.institution_id = s.institution_id AND i.snapshot_id = s.snapshot_id
+            WHERE s.party_id = p.party_id AND s.status = 'current'
+        ) cur ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT r.rm_key, r.display_name AS rm_name FROM rm_assignment a
+            JOIN relationship_manager r ON r.institution_id = a.institution_id
+                                        AND r.rm_id = a.rm_id
+            WHERE a.party_id = p.party_id AND {current_version("a")}
+            LIMIT 1
+        ) rm ON TRUE
+        WHERE p.status <> 'merged' AND {{scope}} AND {{where}}
+    ), page AS (
+        SELECT v.*, count(*) OVER () AS total FROM visible v
+        ORDER BY {{order}}
+        LIMIT :limit OFFSET :offset
+    )
+    SELECT page.*,
            (SELECT count(*) FROM account_holder h
              WHERE h.party_id = ANY(ids.v) AND {current_version("h")})
          + (SELECT count(*) FROM loan l WHERE l.borrower_party_id = ANY(ids.v))
@@ -38,16 +70,26 @@ LIST_SQL = f"""
              WHERE i.policyholder_party_id = ANY(ids.v) AND {current_version("i")})
          + (SELECT count(*) FROM wealth_holding w
              WHERE w.investor_party_id = ANY(ids.v) AND {current_version("w")}) AS n
-    FROM party p
+    FROM page
     -- a survivor of merges counts the merged parties' holdings too (merged parties are hidden)
     CROSS JOIN LATERAL (
-        SELECT array_append(array_agg(m.merged_party_id), p.party_id) AS v
-        FROM party_merge m WHERE m.survivor_party_id = p.party_id AND m.system_to IS NULL
+        SELECT array_append(array_agg(m.merged_party_id), page.party_id) AS v
+        FROM party_merge m WHERE m.survivor_party_id = page.party_id AND m.system_to IS NULL
     ) ids
-    WHERE p.status <> 'merged' AND {{scope}}
-    ORDER BY p.party_kind DESC, p.party_key
-    LIMIT 200
+    ORDER BY {{order}}
 """  # noqa: S608 - constant aliases only
+
+TIER_RANK = (
+    "CASE {a}tier WHEN 'attention' THEN 0 WHEN 'watch' THEN 1 WHEN 'unknown' THEN 2"
+    " WHEN 'none' THEN 3 ELSE 4 END"
+)
+SORTS = {
+    "attention": f"{TIER_RANK.format(a='')}, service_actions DESC, party_key",
+    "name": "lower(display_name), party_key",
+    "customer_id": "party_key",
+}
+Sort = Literal["attention", "name", "customer_id"]
+Tier = Literal["attention", "watch", "unknown", "none"]
 
 # Neo4j label -> API node kind, most specific first.
 NODE_KINDS = (
@@ -72,6 +114,19 @@ class CustomerSummary(BaseModel):
     status: str
     product_count: int
     synthetic: bool
+    attention: str | None = None  # churn attention tier of the current snapshot (not a probability)
+    open_needs: int = 0
+    service_actions: int = 0
+    eligible_candidates: int = 0
+    rm_id: str | None = None
+    rm_name: str | None = None
+
+
+class CustomerPage(BaseModel):
+    items: list[CustomerSummary]
+    total: int
+    limit: int
+    offset: int
 
 
 class GraphNode(BaseModel):
@@ -113,28 +168,86 @@ GRAPH_LIMIT = 300  # neighbours per snapshot; `truncated` says when more exist
 
 @router.get(
     "",
-    response_model=list[CustomerSummary],
+    response_model=CustomerPage,
     operation_id="listCustomers",
-    responses=problem_responses(401, 403),
+    responses=problem_responses(401, 403, 422),
 )
-async def list_customers(request: Request, caller: ScopedReader) -> list[CustomerSummary]:
+async def list_customers(
+    request: Request,
+    caller: ScopedReader,
+    *,
+    q: Annotated[
+        str | None,
+        Query(max_length=64, description="Part of the name or the start of the customer id."),
+    ] = None,
+    kind: Annotated[Literal["person", "organization"] | None, Query()] = None,
+    attention: Annotated[Tier | None, Query(description="Current attention tier.")] = None,
+    has_service_actions: Annotated[bool | None, Query()] = None,
+    sort: Annotated[Sort, Query()] = "attention",
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> CustomerPage:
+    """Customers the caller may see (today's scope), one page at a time."""
+    where = ["TRUE"]
+    params: dict[str, Any] = {"limit": limit, "offset": offset}
+    if q:
+        where.append(
+            "(p.display_name ILIKE :q_like ESCAPE '\\' OR p.party_key ILIKE :q_prefix ESCAPE '\\')"
+        )
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        params |= {"q_like": f"%{escaped}%", "q_prefix": f"{escaped}%"}
+    if kind:
+        where.append("p.party_kind = :kind")
+        params["kind"] = kind
+    if attention:
+        where.append("cur.tier = :tier")
+        params["tier"] = attention
+    if has_service_actions is not None:
+        where.append("(cur.service_actions > 0) = :has_service")
+        params["has_service"] = has_service_actions
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         scope = await resolve(conn, principal, caller.purpose)
-        pred, params = scope.predicate("p.party_id")
-        rows = (await conn.execute(text(LIST_SQL.replace("{scope}", pred)), params)).all()
-    return [
-        CustomerSummary(
-            customer_id=r.party_key,
-            kind=r.party_kind,
-            display_name=r.display_name,
-            segment=r.segment,
-            status=r.status,
-            product_count=r.n,
-            synthetic=r.synthetic,
+        pred, scope_params = scope.predicate("p.party_id")
+        sql = (
+            PAGE_SQL.replace("{scope}", pred)
+            .replace("{where}", " AND ".join(where))
+            .replace("{order}", SORTS[sort])
         )
-        for r in rows
-    ]
+        rows = (await conn.execute(text(sql), params | scope_params)).all()
+        total = rows[0].total if rows else await _count(conn, pred, where, params | scope_params)
+    return CustomerPage(
+        items=[
+            CustomerSummary(
+                customer_id=r.party_key,
+                kind=r.party_kind,
+                display_name=r.display_name,
+                segment=r.segment,
+                status=r.status,
+                product_count=r.n,
+                synthetic=r.synthetic,
+                attention=r.tier,
+                open_needs=r.open_needs or 0,
+                service_actions=r.service_actions or 0,
+                eligible_candidates=r.eligible or 0,
+                rm_id=r.rm_key,
+                rm_name=r.rm_name,
+            )
+            for r in rows
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+async def _count(conn: Any, pred: str, where: list[str], params: dict[str, Any]) -> int:
+    """Total when the page is past the end (no rows to carry the window count)."""
+    sql = PAGE_SQL.split("), page AS (", maxsplit=1)[0].replace(
+        "WITH visible AS (", "SELECT count(*) FROM (", 1
+    )
+    sql = sql.replace("{scope}", pred).replace("{where}", " AND ".join(where)) + ") v"
+    return int((await conn.execute(text(sql), params)).scalar_one())
 
 
 def _native(value: Any) -> Any:

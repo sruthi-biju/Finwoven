@@ -15,6 +15,32 @@ export type ApprovalIn = {
 };
 
 /**
+ * AttentionCounts
+ */
+export type AttentionCounts = {
+    /**
+     * Attention
+     */
+    attention: number;
+    /**
+     * None
+     */
+    none: number;
+    /**
+     * Not Computed
+     */
+    not_computed: number;
+    /**
+     * Unknown
+     */
+    unknown: number;
+    /**
+     * Watch
+     */
+    watch: number;
+};
+
+/**
  * CustomerGraph
  */
 export type CustomerGraph = {
@@ -77,9 +103,35 @@ export type CustomerInsights = {
 };
 
 /**
+ * CustomerPage
+ */
+export type CustomerPage = {
+    /**
+     * Items
+     */
+    items: Array<CustomerSummary>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * CustomerSummary
  */
 export type CustomerSummary = {
+    /**
+     * Attention
+     */
+    attention?: string | null;
     /**
      * Customer Id
      */
@@ -89,17 +141,37 @@ export type CustomerSummary = {
      */
     display_name: string;
     /**
+     * Eligible Candidates
+     */
+    eligible_candidates?: number;
+    /**
      * Kind
      */
     kind: string;
+    /**
+     * Open Needs
+     */
+    open_needs?: number;
     /**
      * Product Count
      */
     product_count: number;
     /**
+     * Rm Id
+     */
+    rm_id?: string | null;
+    /**
+     * Rm Name
+     */
+    rm_name?: string | null;
+    /**
      * Segment
      */
     segment: string | null;
+    /**
+     * Service Actions
+     */
+    service_actions?: number;
     /**
      * Status
      */
@@ -471,6 +543,49 @@ export type PipelineHealth = {
      * Worker Heartbeat At
      */
     worker_heartbeat_at: string | null;
+};
+
+/**
+ * Portfolio
+ */
+export type Portfolio = {
+    attention: AttentionCounts;
+    /**
+     * Customers
+     */
+    customers: number;
+    /**
+     * Customers With Eligible Candidates
+     */
+    customers_with_eligible_candidates: number;
+    /**
+     * Customers With Service Actions
+     */
+    customers_with_service_actions: number;
+    /**
+     * Newest Snapshot At
+     */
+    newest_snapshot_at: string | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Oldest Snapshot At
+     */
+    oldest_snapshot_at: string | null;
+    /**
+     * Open Needs
+     */
+    open_needs: number;
+    /**
+     * Purpose
+     */
+    purpose: string;
+    /**
+     * Scope
+     */
+    scope: string;
 };
 
 /**
@@ -947,7 +1062,40 @@ export type ListCustomersData = {
         'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
     };
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Q
+         *
+         * Part of the name or the start of the customer id.
+         */
+        q?: string | null;
+        /**
+         * Kind
+         */
+        kind?: 'person' | 'organization' | null;
+        /**
+         * Attention
+         *
+         * Current attention tier.
+         */
+        attention?: 'attention' | 'watch' | 'unknown' | 'none' | null;
+        /**
+         * Has Service Actions
+         */
+        has_service_actions?: boolean | null;
+        /**
+         * Sort
+         */
+        sort?: 'attention' | 'name' | 'customer_id';
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
     url: '/api/v1/customers';
 };
 
@@ -981,20 +1129,28 @@ export type ListCustomersErrors = {
         [key: string]: unknown;
     };
     /**
-     * Validation Error
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
      */
-    422: HttpValidationError;
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
 };
 
 export type ListCustomersError = ListCustomersErrors[keyof ListCustomersErrors];
 
 export type ListCustomersResponses = {
     /**
-     * Response Listcustomers
-     *
      * Successful Response
      */
-    200: Array<CustomerSummary>;
+    200: CustomerPage;
 };
 
 export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersResponses];
@@ -1788,6 +1944,77 @@ export type ReviewInsightResponses = {
 };
 
 export type ReviewInsightResponse = ReviewInsightResponses[keyof ReviewInsightResponses];
+
+export type GetPortfolioData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/portfolio';
+};
+
+export type GetPortfolioErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetPortfolioError = GetPortfolioErrors[keyof GetPortfolioErrors];
+
+export type GetPortfolioResponses = {
+    /**
+     * Successful Response
+     */
+    200: Portfolio;
+};
+
+export type GetPortfolioResponse = GetPortfolioResponses[keyof GetPortfolioResponses];
 
 export type ListRuleSetsData = {
     body?: never;

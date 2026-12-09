@@ -52,17 +52,72 @@ async def test_customer_list_is_scoped_and_permissioned(
     # Compliance sees every customer of the institution, only with a stated purpose.
     await _login(app_client, make_user(a, "compliance"))
     assert (await app_client.get("/api/v1/customers")).status_code == 403
-    r = await app_client.get("/api/v1/customers", headers={"X-Finwoven-Purpose": "audit_review"})
+    audit = {"X-Finwoven-Purpose": "audit_review"}
+    r = await app_client.get(
+        "/api/v1/customers", headers=audit, params={"sort": "customer_id", "limit": 100}
+    )
     assert r.status_code == 200
-    body = r.json()
+    page = r.json()
+    body = page["items"]
     expected = migrator.execute(
-        "SELECT party_key FROM party WHERE institution_id = %s ORDER BY party_kind DESC, party_key",
+        "SELECT party_key FROM party WHERE institution_id = %s AND status <> 'merged'"
+        " ORDER BY party_key",
         (a,),
     ).fetchall()
-    assert [c["customer_id"] for c in body] == [k for (k,) in expected][:200]
+    assert [c["customer_id"] for c in body] == [k for (k,) in expected]
+    assert page["total"] == len(expected)
     assert all(c["synthetic"] and c["display_name"].endswith("(synthetic)") for c in body)
     assert {c["kind"] for c in body} == {"person", "organization"}
     assert any(c["product_count"] > 0 for c in body)
+
+    # Paging: pages of 5 cover everything once, in order; past the end is empty with a total.
+    seen: list[str] = []
+    for offset in range(0, page["total"], 5):
+        part = (
+            await app_client.get(
+                "/api/v1/customers",
+                headers=audit,
+                params={"sort": "customer_id", "limit": 5, "offset": offset},
+            )
+        ).json()
+        assert part["total"] == page["total"] and len(part["items"]) <= 5
+        seen += [c["customer_id"] for c in part["items"]]
+    assert seen == [c["customer_id"] for c in body]
+    beyond = (
+        await app_client.get("/api/v1/customers", headers=audit, params={"offset": 10_000})
+    ).json()
+    assert beyond["items"] == [] and beyond["total"] == page["total"]
+
+    # Search by name fragment or id prefix; filters; wildcards are literal.
+    target = body[0]
+    word = target["display_name"].split()[0][1:4]
+    found = (
+        await app_client.get("/api/v1/customers", headers=audit, params={"q": word, "limit": 100})
+    ).json()["items"]
+    assert target["customer_id"] in {c["customer_id"] for c in found}
+    assert all(
+        word.lower() in c["display_name"].lower()
+        or c["customer_id"].lower().startswith(word.lower())
+        for c in found
+    )
+    by_id = (
+        await app_client.get(
+            "/api/v1/customers", headers=audit, params={"q": target["customer_id"]}
+        )
+    ).json()["items"]
+    assert [c["customer_id"] for c in by_id][:1] == [target["customer_id"]]
+    assert (await app_client.get("/api/v1/customers", headers=audit, params={"q": "%"})).json()[
+        "items"
+    ] == []
+    orgs = (
+        await app_client.get(
+            "/api/v1/customers", headers=audit, params={"kind": "organization", "limit": 100}
+        )
+    ).json()["items"]
+    assert orgs and {c["kind"] for c in orgs} == {"organization"}
+    assert (
+        await app_client.get("/api/v1/customers", headers=audit, params={"limit": 101})
+    ).status_code == 422
 
     # An RM sees exactly the customers assigned to their RM record today.
     rm_key, branch = rm_of(a, body[-1]["customer_id"])
@@ -78,19 +133,25 @@ async def test_customer_list_is_scoped_and_permissioned(
         ).fetchall()
     }
     await _login(app_client, make_user(a, "rm", rm_key=rm_key))
-    mine = {c["customer_id"] for c in (await app_client.get("/api/v1/customers")).json()}
+    mine = {
+        c["customer_id"]
+        for c in (await app_client.get("/api/v1/customers", params={"limit": 100})).json()["items"]
+    }
     assert mine == assigned and 0 < len(mine) < len(body)
 
     # A manager sees their branch: at least that RM's customers, never more than everyone.
     await _login(app_client, make_user(a, "manager", branch_code=branch))
-    team = {c["customer_id"] for c in (await app_client.get("/api/v1/customers")).json()}
+    team = {
+        c["customer_id"]
+        for c in (await app_client.get("/api/v1/customers", params={"limit": 100})).json()["items"]
+    }
     assert assigned <= team <= {c["customer_id"] for c in body}
 
     # An RM with no RM record, or another institution's RM, sees nothing.
     await _login(app_client, make_user(a, "rm"))
-    assert (await app_client.get("/api/v1/customers")).json() == []
+    assert (await app_client.get("/api/v1/customers")).json()["items"] == []
     await _login(app_client, make_user(empty, "rm", rm_key=rm_key))
-    assert (await app_client.get("/api/v1/customers")).json() == []
+    assert (await app_client.get("/api/v1/customers")).json()["items"] == []
 
     await _login(app_client, make_user(a, "admin"))  # admin has no customer:read
     assert (await app_client.get("/api/v1/customers")).status_code == 403

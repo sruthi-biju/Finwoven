@@ -16,9 +16,9 @@ export function CustomersPage() {
   const customers = useQuery({
     queryKey: ["customers"],
     queryFn: async () => {
-      const result = await listCustomers()
+      const result = await listCustomers({ query: { limit: 100 } })
       if (!result.data) throw new Error(problemMessage(result.error, "Could not load customers."))
-      return result.data
+      return result.data.items
     },
   })
 
@@ -70,7 +70,7 @@ function CustomerGraphSection({ customerId }: { customerId: string }) {
     queryFn: async () => {
       const result = await getCustomerGraph({ path: { customer_id: customerId } })
       if (!result.data) throw new Error(problemMessage(result.error, "Could not load the graph."))
-      return result.data
+      return result.data.items
     },
   })
   const elements = useMemo(() => (graph.data ? graphElements(graph.data) : []), [graph.data])
