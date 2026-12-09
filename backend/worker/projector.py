@@ -13,9 +13,11 @@ from uuid import UUID
 
 from neo4j import WRITE_ACCESS, AsyncDriver, AsyncManagedTransaction
 from pydantic import BaseModel, ValidationError
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.graph.queries import write_query
-from worker.events import EVENT_TYPES, CustomerUpserted
+from worker.events import EVENT_TYPES, PartyChanged
+from worker.party_state import read_party
 
 
 class PoisonEventError(Exception):
@@ -42,37 +44,60 @@ def parse(event: OutboxEvent) -> BaseModel:
         raise PoisonEventError(f"invalid payload: {exc.error_count()} error(s)") from None
 
 
-async def _apply_customer(
-    tx: AsyncManagedTransaction, event: OutboxEvent, body: CustomerUpserted
+# Holding kinds and the write query that attaches each to its party.
+HOLDINGS = {
+    "accounts": "party.attach_accounts",
+    "loans": "party.attach_loans",
+    "cards": "party.attach_cards",
+    "policies": "party.attach_policies",
+    "holdings": "party.attach_wealth",
+}
+
+
+async def _apply_party(
+    tx: AsyncManagedTransaction, event: OutboxEvent, state: dict[str, Any]
 ) -> None:
-    common = {"institution_id": str(event.institution_id), "event_id": str(event.event_id)}
+    party = state["party"]
+    common = {
+        "institution_id": str(event.institution_id),
+        "event_id": str(event.event_id),
+        "party_id": party["id"],
+    }
     await tx.run(
-        write_query("customer.upsert"),
+        write_query("party.upsert"),
         {
             **common,
-            "customer_id": body.customer_id,
-            "display_name": body.display_name,
-            "segment": body.segment,
+            "party_key": party["key"],
+            "kind": party["kind"],
+            "display_name": party["display_name"],
+            "segment": party["segment"],
+            "status": party["status"],
         },
     )
-    for product in body.products:
+    # Rebuild this party's outgoing relationships from the current canonical state.
+    await tx.run(write_query("party.clear_links"), common)
+    for name, query in HOLDINGS.items():
+        if state[name]:
+            await tx.run(write_query(query), {**common, "items": state[name]})
+    if state["complaints"]:
         await tx.run(
-            write_query("product.upsert"),
-            {
-                **common,
-                "customer_id": body.customer_id,
-                "product_id": product.product_id,
-                "product_type": product.product_type,
-                "currency": product.currency,
-                "opened_on": product.opened_on,
-                "status": product.status,
-            },
+            write_query("party.attach_complaints"), {**common, "items": state["complaints"]}
         )
+    if state["managers"]:
+        await tx.run(write_query("party.attach_managers"), {**common, "items": state["managers"]})
+    if state["relations"]:
+        await tx.run(write_query("party.attach_relations"), {**common, "items": state["relations"]})
 
 
-async def apply(driver: AsyncDriver, database: str, event: OutboxEvent) -> bool:
+async def apply(
+    driver: AsyncDriver, database: str, event: OutboxEvent, engine: AsyncEngine
+) -> bool:
     """Returns True if applied now, False if it had already been applied (duplicate delivery)."""
     body = parse(event)
+    assert isinstance(body, PartyChanged)
+    state = await read_party(engine, event.institution_id, body.party_id)
+    if state is None:
+        raise PoisonEventError("party not found in the canonical model")
 
     async def work(tx: AsyncManagedTransaction) -> bool:
         result = await tx.run(
@@ -86,8 +111,7 @@ async def apply(driver: AsyncDriver, database: str, event: OutboxEvent) -> bool:
         record = await result.single(strict=True)
         if not record["created"]:
             return False
-        if isinstance(body, CustomerUpserted):
-            await _apply_customer(tx, event, body)
+        await _apply_party(tx, event, state)
         return True
 
     async with driver.session(database=database, default_access_mode=WRITE_ACCESS) as session:

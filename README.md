@@ -46,7 +46,8 @@ uv run --project backend python scripts\dev.py init-db
 uv run --project backend python scripts\dev.py migrate
 uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
 uv run --project backend python scripts\dev.py seed-users
-uv run --project backend python scripts\dev.py seed
+uv run --project backend python scripts\dev.py seed          # 1,000 synthetic customers; --scale tiny for 24
+uv run --project backend python scripts\dev.py reconcile     # source reconciliation report
 
 # 4. Demo (builds the web app and serves it from FastAPI) -> open http://127.0.0.1:8000
 uv run --project backend python scripts\dev.py demo

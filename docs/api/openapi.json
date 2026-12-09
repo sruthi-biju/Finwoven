@@ -45,12 +45,27 @@
             "title": "Display Name",
             "type": "string"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
           "product_count": {
             "title": "Product Count",
             "type": "integer"
           },
           "segment": {
-            "title": "Segment",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "status": {
+            "title": "Status",
             "type": "string"
           },
           "synthetic": {
@@ -60,8 +75,10 @@
         },
         "required": [
           "customer_id",
+          "kind",
           "display_name",
           "segment",
+          "status",
           "product_count",
           "synthetic"
         ],
@@ -95,6 +112,17 @@
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
           },
           "source": {
             "title": "Source",
@@ -130,6 +158,17 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
           },
           "kind": {
             "title": "Kind",

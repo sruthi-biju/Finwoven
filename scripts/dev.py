@@ -617,14 +617,30 @@ def cmd_seed(args: argparse.Namespace) -> int:
             "python",
             "-m",
             "finwoven_sim",
+            "lifecycle",
             "--seed",
             str(args.seed),
-            "--count",
-            str(args.count),
-            "--currency",
-            args.currency,
+            "--scale",
+            args.scale,
         ]
     )
+
+
+def cmd_ingest(args: argparse.Namespace) -> int:
+    """Load landed source records into the canonical tables (idempotent)."""
+    extra = ["--institution-id", args.institution_id] if args.institution_id else []
+    return devtools("ingest", *extra)
+
+
+def cmd_reconcile(args: argparse.Namespace) -> int:
+    """Source reconciliation report (and injected-defect detection for simulated data)."""
+    extra = ["--institution-id", args.institution_id] if args.institution_id else []
+    return devtools("reconcile", *extra, *(["--json"] if args.json else []))
+
+
+def cmd_contracts(args: argparse.Namespace) -> int:
+    """Source data contracts -> docs/contracts/contracts.schema.json (JSON Schema)."""
+    return devtools("contracts", *(["--check"] if args.check else []))
 
 
 def cmd_gen_client(args: argparse.Namespace) -> int:
@@ -744,6 +760,12 @@ def verify_steps(ci: bool) -> list[tuple[str, list[str], Path, dict[str, str] | 
             ("tsc", [npm_exe, "run", "typecheck"], WEB, None),
             ("vitest", [npm_exe, "run", "test"], WEB, None),
             (
+                "data contracts are current",
+                [*run, "python", str(ROOT / "scripts" / "dev.py"), "contracts", "--check"],
+                ROOT,
+                None,
+            ),
+            (
                 "generated client is current",
                 [*run, "python", str(ROOT / "scripts" / "dev.py"), "gen-client", "--check"],
                 ROOT,
@@ -825,11 +847,29 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--minutes", type=int, default=5)
     p.set_defaults(func=cmd_token)
 
-    p = sub.add_parser("seed", help="write seeded synthetic customers through the outbox")
+    p = sub.add_parser(
+        "seed",
+        help="simulate synthetic source systems, land and load them (then the worker projects)",
+    )
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--count", type=int, default=1)
-    p.add_argument("--currency", default="INR", help="ISO 4217 code for synthetic products")
+    p.add_argument(
+        "--scale",
+        choices=["tiny", "standard", "benchmark"],
+        default="standard",
+        help="tiny: 24 customers; standard: 1,000; benchmark: 10,000",
+    )
     p.set_defaults(func=cmd_seed)
+
+    p = sub.add_parser("ingest", help="load landed source records into canonical tables")
+    p.add_argument("--institution-id", help="default: the demo institution")
+    p.set_defaults(func=cmd_ingest)
+    p = sub.add_parser("reconcile", help="reconcile canonical data against its sources")
+    p.add_argument("--institution-id", help="default: the demo institution")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_reconcile)
+    p = sub.add_parser("contracts", help="write the source data contracts as JSON Schema")
+    p.add_argument("--check", action="store_true", help="fail if the committed schemas differ")
+    p.set_defaults(func=cmd_contracts)
 
     p = sub.add_parser("gen-client", help="regenerate the OpenAPI spec and the web client")
     p.add_argument("--check", action="store_true", help="fail if the committed client differs")

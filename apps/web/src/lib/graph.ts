@@ -4,6 +4,7 @@ export interface GraphRow {
   id: string
   kind: string
   label: string
+  key: string
   productType: string
   currency: string
   openedOn: string
@@ -16,6 +17,7 @@ export function graphRows(graph: CustomerGraph): GraphRow[] {
     id: n.id,
     kind: n.kind,
     label: n.label,
+    key: n.key ?? "",
     productType: n.product_type ?? "",
     currency: n.currency ?? "",
     openedOn: n.opened_on ?? "",

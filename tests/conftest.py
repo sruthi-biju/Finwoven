@@ -106,6 +106,31 @@ def make_institution(migrator: psycopg.Connection) -> Callable[[str], uuid.UUID]
 
 
 @pytest.fixture
+def seed_institution(
+    settings: Settings, migrator: psycopg.Connection, make_institution: Callable[[str], uuid.UUID]
+) -> Callable[..., uuid.UUID]:
+    """A fresh institution holding a loaded tiny lifecycle simulation (default defect rates).
+    Its party.changed events are marked processed, so each test enqueues only what it needs."""
+    from app.ingestion.load import load
+    from finwoven_sim.lifecycle import simulate
+    from finwoven_sim.store import store
+
+    def _seed(label: str = "seeded", seed: int = 7) -> uuid.UUID:
+        inst = make_institution(label)
+        store(settings, inst, simulate(seed, "tiny"), database=settings.pg_db)
+        with psycopg.connect(settings.pg_conninfo("worker"), autocommit=True) as conn:
+            load(conn, inst)
+        migrator.execute(
+            "UPDATE outbox_event SET processed_at = now() WHERE institution_id = %s"
+            " AND processed_at IS NULL",
+            (inst,),
+        )
+        return inst
+
+    return _seed
+
+
+@pytest.fixture
 async def app_client(settings: Settings, migrated_db: str) -> AsyncIterator[AsyncClient]:
     from app.main import create_app
 

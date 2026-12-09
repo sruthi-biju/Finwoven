@@ -20,6 +20,11 @@ const STYLE: cytoscape.StylesheetJson = [
     },
   },
   { selector: 'node[kind = "customer"]', style: { "background-color": "#e0a458", width: 38, height: 38 } },
+  { selector: 'node[kind = "loan"], node[kind = "card"]', style: { "background-color": "#d07a8f" } },
+  { selector: 'node[kind = "policy"], node[kind = "wealth_holding"]', style: { "background-color": "#5fb3a8" } },
+  { selector: 'node[kind = "complaint"]', style: { "background-color": "#c95a4f", shape: "diamond" } },
+  { selector: 'node[kind = "relationship_manager"]', style: { "background-color": "#7f9cc9", shape: "round-rectangle" } },
+  { selector: 'node[kind = "organization"], node[kind = "person"]', style: { "background-color": "#b9a06a", shape: "hexagon" } },
   { selector: "edge", style: { width: 1.5, "line-color": "#5a5873", "curve-style": "straight" } },
 ]
 

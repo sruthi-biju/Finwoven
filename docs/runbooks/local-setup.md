@@ -72,7 +72,19 @@ uv run --project backend python scripts\dev.py migrate
 uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
 uv run --project backend python scripts\dev.py seed-users
 uv run --project backend python scripts\dev.py seed
+uv run --project backend python scripts\dev.py reconcile
 ```
+
+`seed` simulates the synthetic source systems (1,000 retail and 100 corporate customers over 12
+months, about 250,000 records), lands them and loads them into the canonical tables. Expect a
+few minutes on an 8 GB device. For a quick check use `seed --scale tiny` (24 customers). Running
+`seed` again with the same seed changes nothing; a different `--seed` on the same database is
+refused (reset the dev database first). The worker then projects every changed customer to
+Neo4j when `demo` or `run` starts. `reconcile` prints the source reconciliation report (see
+section 7).
+
+Keep the repository outside OneDrive (or any synced folder): sync clients lock files that uv,
+npm and the databases' tools write, and they upload the git-ignored `.env` and `var\` folder.
 
 `seed-users` writes the demo usernames and passwords to `var\seed-users.txt` (git-ignored).
 
@@ -96,6 +108,50 @@ uv run --project backend python scripts\dev.py verify
 ```powershell
 .\scripts\windows\stop-services.ps1
 ```
+
+## 7. Phase 1: source data, ingestion and reconciliation
+
+Upgrading a device that ran Phase 0 (PowerShell, not Command Prompt, in the Finwoven folder):
+
+```powershell
+git pull
+uv sync --locked --project backend
+.\scripts\windows\start-services.ps1
+uv run --project backend python scripts\dev.py migrate
+uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
+uv run --project backend python scripts\dev.py seed
+uv run --project backend python scripts\dev.py reconcile
+uv run --project backend python scripts\dev.py demo
+```
+
+`migrate` removes the Phase 0 demo customers (PostgreSQL migration 0004 drops
+`synthetic_customer`; Neo4j migration V0003 deletes the old Customer and Product nodes). The
+customer list now shows canonical parties (persons first, then organizations) with their
+current holdings; the graph shows accounts, loans, cards, policies, wealth holdings,
+complaints, the relationship manager and verified corporate relations.
+
+Other commands:
+
+- `dev.py ingest`: load any landed source records that are still waiting (safe to re-run).
+- `dev.py reconcile --json`: the same report as JSON.
+
+Reading the reconciliation report: each check prints PASS or BREAK with examples. With
+simulated data, BREAK lines are expected where the simulator injected defects (for example a
+dropped transaction makes a balance differ). The "injected defects found" table compares what
+ingestion flagged with the simulator's ground truth; `RESULT: PASS` means every break is
+explained by an injected defect and no rule fired without one. This is evidence about the
+pipeline on synthetic data only, not about real bank data.
+
+Optional, owner-run: derive two simulator parameters from the approved public datasets
+(UCI Bank Marketing, CC BY 4.0; IBM AML, CDLA-Sharing-1.0). Download them yourself, put them in
+`var\reference\` (git-ignored, never committed), then:
+
+```powershell
+uv run --project backend python -m finwoven_sim derive --uci var\reference\bank-additional-full.csv --ibm-aml var\reference\HI-Small_Trans.csv
+```
+
+This writes aggregate parameters with their citations to `simulator\finwoven_sim\derived_params.json`;
+until then the simulator uses hand-set values marked as such (docs/data-sources/reference-datasets.md).
 
 ## Troubleshooting
 

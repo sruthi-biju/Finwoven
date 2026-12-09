@@ -52,7 +52,7 @@ async def test_reader_refuses_unlisted_and_write_names() -> None:
     with pytest.raises(PermissionError):
         await reader.run("MATCH (n) DETACH DELETE n")
     with pytest.raises(PermissionError):
-        await reader.run("customer.upsert")
+        await reader.run("party.upsert")
 
 
 @pytest.mark.integration
