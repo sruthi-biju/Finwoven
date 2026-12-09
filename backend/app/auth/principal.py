@@ -20,11 +20,13 @@ Permission = Literal[
     "rules:read",
     "rules:write",
     "rules:approve",
+    "insight:review",
 ]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
-    "rm": frozenset({"customer:read"}),
-    "manager": frozenset({"customer:read"}),
+    # Relationship managers and managers confirm or dismiss a customer's needs (CORE-08).
+    "rm": frozenset({"customer:read", "insight:review"}),
+    "manager": frozenset({"customer:read", "insight:review"}),
     # Identity decisions sit with compliance, not relationship managers (separation of duties).
     # Rule versions: admin or compliance may draft; only compliance approves, and never its own
     # draft (four eyes, enforced in the database too).

@@ -40,13 +40,13 @@ Ratio = Annotated[Decimal, Field(ge=0, le=1, max_digits=6, decimal_places=4)]
 SEED_LABEL: Final = "v1 seed: illustrative, uncalibrated thresholds (synthetic data only)"
 
 
-class _Rules(BaseModel):
+class Rules(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     # Inputs older than this (relative to the cutoff) are stale and block what depends on them.
     stale_after_days: Days = 45
 
 
-class OpportunityRules(_Rules):
+class OpportunityRules(Rules):
     maturity_window_days: Days = 30
     interest_lookback_days: Days = 180
     # Families that put the customer in debt: never suggested to customers showing stress.
@@ -58,7 +58,7 @@ class OpportunityRules(_Rules):
     arrears_grace_days: Annotated[int, Field(ge=0, le=60)] = 5
 
 
-class ChurnRules(_Rules):
+class ChurnRules(Rules):
     window_days: Days = 90
     # Activity decline: transactions in the last window below this share of the previous window.
     activity_drop_ratio: Ratio = Decimal("0.5")
@@ -74,7 +74,7 @@ class ChurnRules(_Rules):
     attention_signals: Annotated[int, Field(ge=1, le=5)] = 2
 
 
-class NeedsRules(_Rules):
+class NeedsRules(Rules):
     interest_lookback_days: Days = 180
     maturity_window_days: Days = 30
     # Verified salary change of at least this share (up or down) between consecutive versions.
@@ -84,7 +84,7 @@ class NeedsRules(_Rules):
     loan_payoff_instalments: Annotated[int, Field(ge=1, le=24)] = 3
 
 
-class NextBestActionRules(_Rules):
+class NextBestActionRules(Rules):
     # Fixed priority order (first = highest). "no_action" is always offered, last by default.
     priority: tuple[ActionKind, ...] = (
         "resolve_complaint",
@@ -98,7 +98,7 @@ class NextBestActionRules(_Rules):
     max_actions: Annotated[int, Field(ge=1, le=20)] = 5
 
 
-RULE_MODELS: Final[dict[str, type[_Rules]]] = {
+RULE_MODELS: Final[dict[str, type[Rules]]] = {
     "opportunity": OpportunityRules,
     "churn": ChurnRules,
     "needs": NeedsRules,
@@ -106,7 +106,7 @@ RULE_MODELS: Final[dict[str, type[_Rules]]] = {
 }
 
 
-def validate_thresholds(engine: str, thresholds: dict[str, object]) -> _Rules:
+def validate_thresholds(engine: str, thresholds: dict[str, object]) -> Rules:
     """Parse thresholds for an engine; raises pydantic.ValidationError on anything unknown."""
     model = RULE_MODELS[engine]
     rules = model.model_validate(thresholds)
@@ -126,7 +126,7 @@ def default_thresholds(engine: str) -> dict[str, object]:
     return result
 
 
-def feature_params(active: dict[str, _Rules]) -> FeatureParams:
+def feature_params(active: dict[str, Rules]) -> FeatureParams:
     """Windows for app.intelligence.features from the approved rule sets of each engine."""
     o = active["opportunity"]
     c = active["churn"]
@@ -152,7 +152,7 @@ def feature_params(active: dict[str, _Rules]) -> FeatureParams:
 class ActiveRules:
     """The approved version of each engine's rules, with ids for evidence records."""
 
-    rules: dict[str, _Rules]
+    rules: dict[str, Rules]
     rule_set_ids: dict[str, int]
     versions: dict[str, int]
 

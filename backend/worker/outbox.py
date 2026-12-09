@@ -8,6 +8,7 @@ is quarantined (never retried automatically) and an audit event is written.
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,7 +20,7 @@ from app.audit.recorder import record
 from app.core.db import tenant_transaction
 from app.core.logging import get_logger
 from app.core.settings import Settings
-from worker import identity_events, projector
+from worker import identity_events, insights, projector
 from worker.events import CANONICAL_EVENTS
 from worker.projector import OutboxEvent, PoisonEventError
 
@@ -154,6 +155,16 @@ async def process_batch(
     result.claimed = len(events)
     for event in events:
         try:
+            if event.event_type == "party.changed":
+                # Queue the party's insights first: PostgreSQL only, so a Neo4j outage that
+                # delays the projection does not delay insights. Idempotent upsert.
+                async with engine.begin() as conn:
+                    await insights.enqueue(
+                        conn,
+                        event.institution_id,
+                        uuid.UUID(str(event.payload["party_id"])),
+                        "party_changed",
+                    )
             if event.event_type in CANONICAL_EVENTS:
                 applied = await identity_events.apply(settings, event)
             else:

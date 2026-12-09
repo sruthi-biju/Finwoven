@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
+import type { ApproveRuleSetData, ApproveRuleSetErrors, ApproveRuleSetResponses, CreateRuleSetDraftData, CreateRuleSetDraftErrors, CreateRuleSetDraftResponses, DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetCustomerInsightsData, GetCustomerInsightsErrors, GetCustomerInsightsResponses, GetInsightEvidenceData, GetInsightEvidenceErrors, GetInsightEvidenceResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, ListRuleSetsData, ListRuleSetsErrors, ListRuleSetsResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, ReviewInsightData, ReviewInsightErrors, ReviewInsightResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -56,6 +56,16 @@ export const listCustomers = <ThrowOnError extends boolean = false>(options?: Op
 export const getCustomerGraph = <ThrowOnError extends boolean = false>(options: Options<GetCustomerGraphData, ThrowOnError>): RequestResult<GetCustomerGraphResponses, GetCustomerGraphErrors, ThrowOnError> => (options.client ?? client).get<GetCustomerGraphResponses, GetCustomerGraphErrors, ThrowOnError>({ url: '/api/v1/customers/{customer_id}/graph', ...options });
 
 /**
+ * Customer Insights
+ */
+export const getCustomerInsights = <ThrowOnError extends boolean = false>(options: Options<GetCustomerInsightsData, ThrowOnError>): RequestResult<GetCustomerInsightsResponses, GetCustomerInsightsErrors, ThrowOnError> => (options.client ?? client).get<GetCustomerInsightsResponses, GetCustomerInsightsErrors, ThrowOnError>({ url: '/api/v1/customers/{customer_id}/insights', ...options });
+
+/**
+ * Insight Evidence
+ */
+export const getInsightEvidence = <ThrowOnError extends boolean = false>(options: Options<GetInsightEvidenceData, ThrowOnError>): RequestResult<GetInsightEvidenceResponses, GetInsightEvidenceErrors, ThrowOnError> => (options.client ?? client).get<GetInsightEvidenceResponses, GetInsightEvidenceErrors, ThrowOnError>({ url: '/api/v1/evidence/{insight_id}', ...options });
+
+/**
  * Live
  */
 export const healthLive = <ThrowOnError extends boolean = false>(options?: Options<HealthLiveData, ThrowOnError>): RequestResult<HealthLiveResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthLiveResponses, unknown, ThrowOnError>({ url: '/api/v1/health/live', ...options });
@@ -91,6 +101,18 @@ export const listMerges = <ThrowOnError extends boolean = false>(options?: Optio
  * Split
  */
 export const splitMerge = <ThrowOnError extends boolean = false>(options: Options<SplitMergeData, ThrowOnError>): RequestResult<SplitMergeResponses, SplitMergeErrors, ThrowOnError> => (options.client ?? client).post<SplitMergeResponses, SplitMergeErrors, ThrowOnError>({ url: '/api/v1/identity/merges/{merge_id}/split', ...options });
+
+/**
+ * Review Need
+ */
+export const reviewInsight = <ThrowOnError extends boolean = false>(options: Options<ReviewInsightData, ThrowOnError>): RequestResult<ReviewInsightResponses, ReviewInsightErrors, ThrowOnError> => (options.client ?? client).post<ReviewInsightResponses, ReviewInsightErrors, ThrowOnError>({
+    url: '/api/v1/insights/{insight_id}/review',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List Rule Sets
