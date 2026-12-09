@@ -99,3 +99,47 @@ async def test_simulated_fact_finds_and_defects(
             earlier = [f for f in old["facts"] if f["fact_type"] == "net_income_monthly"]
             assert earlier and earlier[0]["amount_minor"] != observed["income_monthly"]
     assert clean > 0
+
+
+async def test_simulated_education_matches_ground_truth(
+    settings: Settings,
+    wealth_client: AsyncClient,
+    migrator: psycopg.Connection,
+    seed_institution: Callable[..., uuid.UUID],
+    make_user: Callable[..., dict[str, object]],
+) -> None:
+    from app.devtools.seed_users import ensure_default_wealth
+    from finwoven_sim.education import simulate_education
+
+    inst = seed_institution("educ-sim", seed=7)
+    ensure_default_wealth(migrator, inst)
+    fact_finds(settings, inst, seed=7, share=1.0, database=settings.pg_db)
+    first = simulate_education(migrator, inst, 7)
+    assert first.created and first.customers > 5 and first.attempts > 0
+    assert not simulate_education(migrator, inst, 7).created
+
+    truth = migrator.execute(
+        "SELECT p.party_key, t.pre_correct, t.post_correct, t.defects, t.choice"
+        " FROM sim_truth.education_truth t JOIN party p ON p.party_id = t.party_id"
+        " WHERE t.institution_id = %s",
+        (inst,),
+    ).fetchall()
+    assert len(truth) == first.customers
+    h = await _login(wealth_client, make_user(inst, "compliance"))
+    for key, pre, post, defects, choice in truth:
+        out = (
+            await wealth_client.get(f"/api/v1/customers/{key}/wealth/education", headers=h)
+        ).json()
+        phases = {a["phase"]: a for a in out["attempts"]}
+        assert out["opted_out"] is ("opted_out" in defects)
+        if "opted_out" in defects:
+            assert out["offered"] == [] and out["attempts"] == [] and out["sessions"] == []
+        else:
+            assert phases["pre"]["correct"] == pre
+            assert phases["pre"]["complete"] is ("incomplete_pre" not in defects)
+            assert ("post" in phases) is ("no_post_check" not in defects)
+            if post is not None:
+                assert phases["post"]["correct"] == post
+        assert [c["choice"] for c in out["choices"]][:1] == ([choice] if choice else [])
+    rep = (await wealth_client.get("/api/v1/wealth/awareness", headers=h)).json()
+    assert rep["participants"] == first.sessions
