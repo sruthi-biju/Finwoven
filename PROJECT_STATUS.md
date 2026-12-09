@@ -234,3 +234,14 @@ owner's UI feedback (paging, search, filters, readable graph). Only after the ow
 ## Session handoff
 Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 3 PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
+
+## No-admin Windows setup (separate PR from main, ADR-037 proposed)
+- Implemented: `scripts/windows/install-user.ps1` (no elevation; zips under
+  %LOCALAPPDATA%\finwoven-tools), user-mode start/stop/status, runbook section 2b, CI job
+  windows-user (install under a basic-user token, then doctor, migrate, seed tiny, reconcile,
+  integration tests, stop/start).
+- Verified in CI (windows-2025, commit 592ea65): install ran non-elevated; doctor, migrate,
+  seed tiny, reconcile PASS, 56 integration tests passed, stop/start cycle worked. Owner's work
+  laptop run 2026-12-09: health up, customer list and graph render (merged as PR 5).
+- Not verifiable here: AppLocker/WDAC or proxy rules on a specific managed laptop; the scripts
+  report them with the site or folder to ask IT about.
