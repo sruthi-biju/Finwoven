@@ -193,3 +193,14 @@ ranking, evidence records tied to both time axes. Only after the owner's go-ahea
 ## Session handoff
 Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 2 PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 8 for Phase 2).
+
+## No-admin Windows setup (separate PR from main, ADR-037 proposed)
+- Implemented: `scripts/windows/install-user.ps1` (no elevation; zips under
+  %LOCALAPPDATA%\finwoven-tools), user-mode start/stop/status, runbook section 2b, CI job
+  windows-user (install under a basic-user token, then doctor, migrate, seed tiny, reconcile,
+  integration tests, stop/start).
+- Verified in CI (windows-2025, commit 592ea65): install ran non-elevated; doctor, migrate,
+  seed tiny, reconcile PASS, 56 integration tests passed, stop/start cycle worked. Pending:
+  the owner's work laptop run.
+- Not verifiable here: AppLocker/WDAC or proxy rules on a specific managed laptop; the scripts
+  report them with the site or folder to ask IT about.

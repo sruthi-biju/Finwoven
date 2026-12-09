@@ -59,6 +59,68 @@ What it does, in order (each step is skipped if already done, so re-running is s
    as service `neo4j` running under a dedicated local account `finwoven-neo4j`, on Java 21.
 7. Both services set to Manual start; your user may start and stop them without admin rights.
 
+## 2b. No administrator rights? (work laptops) Use the per-user setup instead of step 2
+
+If `install.ps1` says "Run this script from an elevated PowerShell" and you cannot run
+PowerShell as Administrator, use `install-user.ps1`. It needs no elevation: everything goes in
+`%LOCALAPPDATA%\finwoven-tools` under your own profile, nothing becomes a Windows service, and
+no winget, MSI or UAC prompt is used. PostgreSQL and Neo4j then run as your own background
+processes on 127.0.0.1 only.
+
+In a normal (not administrator) **PowerShell** window, not Command Prompt, in the Finwoven
+folder (for example `C:\Users\<you>\Desktop\finwoven\Finwoven`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\install-user.ps1
+```
+
+It first sets `UV_SYSTEM_CERTS=true` and `NODE_USE_SYSTEM_CA=1` for your user, so uv and npm
+trust the Windows certificate store. Work networks that inspect HTTPS re-sign it with a company
+certificate that only that store has; without this, downloads fail with "invalid peer
+certificate: UnknownIssuer". Then it installs, in order (re-running is safe; finished steps are
+skipped):
+
+1. uv 0.13.13 (per-user installer) and Python 3.14, then the backend packages.
+2. `.env` with random per-device secrets, plus `FINWOVEN_SERVICE_MODE=user`.
+3. Node.js 26.14.0 from the nodejs.org zip (SHA-256 checked), added to your user PATH.
+4. Java 21 (Temurin JRE zip from Adoptium, SHA-256 checked). It prints the exact release it
+   used; pass `-JavaRelease jdk-21.0.x+y` to pin a specific one.
+5. PostgreSQL 18.7 from EDB's binaries zip; a new database cluster in
+   `finwoven-tools\pgdata` with password login (scram-sha-256), listening on 127.0.0.1 only.
+6. Neo4j Community 2026.10.2 zip (SHA-256 checked), localhost only, password from `.env`.
+7. Starts both. Close the window when it prints `Done`.
+
+Then continue with step 3 below in a **new** PowerShell window (so it sees the new PATH). The
+same `start-services.ps1`, `stop-services.ps1` and `status.ps1` work: they read
+`FINWOVEN_SERVICE_MODE=user` from `.env` and start or stop your processes instead of services.
+
+Differences from the service setup:
+
+- PostgreSQL and Neo4j stop when you sign out or restart. Run
+  `.\scripts\windows\start-services.ps1` again after signing in.
+- `stop-services.ps1` ends Neo4j's process (there is no service manager to ask). Neo4j
+  replays its transaction log on the next start, so committed data is kept.
+- Logs: `finwoven-tools\logs\postgresql.log` and
+  `finwoven-tools\neo4j-community-2026.10.2\logs\console.log`.
+
+What the script cannot fix on a managed laptop, and the message you will see:
+
+- "Download failed from <site>": a proxy or firewall blocks that site. Ask IT to allow it
+  (astral.sh, github.com, pypi.org, nodejs.org, api.adoptium.net, get.enterprisedb.com,
+  dist.neo4j.org), or download the named file yourself into `finwoven-tools\downloads` with
+  the name shown and re-run.
+- "blocked by a device policy (AppLocker, WDAC or similar)": IT does not allow programs to run
+  from your profile folder. Ask IT to allow `%LOCALAPPDATA%\finwoven-tools`, or use another
+  device.
+- "Required uv version `==0.13.13` does not match the running version": an older uv was
+  already installed and comes first on PATH. The installer adds a marked line to your
+  PowerShell profile (`Documents\WindowsPowerShell\profile.ps1` and
+  `Documents\PowerShell\profile.ps1`) so new windows use its uv; in a window that is already
+  open run `$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"`. `status.ps1` shows which uv
+  a window runs.
+- "VCRUNTIME140.dll is missing": PostgreSQL needs the Microsoft Visual C++ 2015-2022 runtime,
+  which most Windows devices already have; if not, ask IT to install it.
+
 ## 3. First run (a new, normal PowerShell window, in the Finwoven folder)
 
 Open a new window so it picks up the PATH changes the installer made (uv, Node, Java).
@@ -237,7 +299,8 @@ Start-Service neo4j
 
 ## Troubleshooting
 
-- `.\scripts\windows\status.ps1` shows both services and their ports.
+- `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and
+  their ports.
 - Neo4j logs: `C:\finwoven-tools\neo4j-community-2026.10.2\logs\`.
 - "Unsupported Java ... detected": Neo4j found a Java other than 21. Re-run `install.ps1`; it
   records the Java 21 it uses as `FINWOVEN_JAVA_HOME` in `.env` (ADR-028).
