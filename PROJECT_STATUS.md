@@ -1,7 +1,7 @@
 # Project status
 Last updated: 2026-12-09
 Phase: 1 (ontology, data contracts, synthetic sources, ingestion, reconciliation) implemented on
-branch claude/project-thread-lm6ot4; PR to main open, waiting for CI and the owner's review.
+branch claude/project-thread-lm6ot4; PR 3 to main open, CI green, waiting for the owner's review.
 Phase 0 merged to main 2026-12-09 (PR 1); docs PR 2 merged. Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
@@ -20,8 +20,17 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 | S8 | Runbook, status, decisions, phase report | this handoff |
 
 "Implemented, tested locally" means it ran in the cloud sandbox against PostgreSQL 16 without
-Neo4j. Nothing in Phase 1 is "verified" until CI (PostgreSQL 18.7, Neo4j 2026.10.2) passes on
-the PR and the owner runs it on a Windows device.
+Neo4j. All slices then passed in CI on PR 3 (see below), so Phase 1 is verified in CI; it is
+not yet verified on the owner's Windows device.
+
+## Phase 1 CI results (PR 3, commit 925a28b, run 48232377979)
+- ubuntu-24.04, `dev.py verify --ci` against PostgreSQL 18.7 and Neo4j 2026.10.2: every step
+  passed; pytest 210 passed, 0 skipped, branch coverage 89.5%; vitest 16 passed; audits clean.
+  Neo4j migrations V0001-V0003 applied; `dev.py seed --scale tiny` loaded 3,000 records and
+  queued 29 party projections; Playwright smoke tests 3 passed (graph and table from Neo4j,
+  axe, zero CSP violations).
+- windows-2025: install, migrate, seed and `dev.py verify --ci` passed; pytest 210 passed,
+  coverage 89.5%.
 
 ## Phase 1 actual results (2026-12-09, cloud sandbox, informal)
 - Backend: ruff and ruff format clean; mypy --strict clean on Linux and `--platform win32`;
@@ -35,8 +44,7 @@ the PR and the owner runs it on a Windows device.
   by an injected defect. Synthetic data only: this shows the pipeline catches the defects the
   simulator injects, not how it performs on real bank data.
 - `dev.py seed --scale tiny` then `dev.py reconcile` on the dev database: RESULT PASS.
-- Not run here: anything needing Neo4j (projection, graph API, Neo4j migrations), Playwright
-  browser tests, Windows. These run in CI on the PR.
+- Not run in the sandbox: anything needing Neo4j, Playwright, Windows (all passed in CI).
 
 ## Phase 0 slices (merged)
 | Slice | What | State |
@@ -103,7 +111,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Review and merge the Phase 1 PR once CI is green; approve or change ADR-029, ADR-030, ADR-031.
+- Review and merge PR 3 (CI green); approve or change ADR-029, ADR-030, ADR-031.
 - Run Phase 1 once on a Windows device (docs/runbooks/local-setup.md section 7) and paste the
   output of `dev.py seed` and `dev.py reconcile`.
 - Optional: download UCI Bank Marketing and IBM AML yourself and run `finwoven_sim derive`
@@ -115,8 +123,6 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   FX rate source (fx_rate stays empty until a licensed source is chosen).
 
 ## Known gaps and risks
-- Phase 1 graph code (projection queries, V0003, graph API) has not run against Neo4j yet; CI
-  is the first run.
 - Loading the standard scale takes about 100 s in the sandbox; Windows devices may be slower.
   Benchmark scale (10,000 customers) is defined but not run.
 - The customer list returns the first 200 parties; search and paging come with the Phase 4 UI.
