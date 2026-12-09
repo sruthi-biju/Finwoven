@@ -429,6 +429,12 @@ export type Answer = {
      */
     mode: 'deterministic' | 'llm';
     /**
+     * Model
+     *
+     * Model that reworded the text, when mode is llm
+     */
+    model?: string | null;
+    /**
      * Question Intents
      */
     question_intents: Array<string>;
@@ -451,6 +457,36 @@ export type ApprovalIn = {
      * Note
      */
     note?: string | null;
+};
+
+/**
+ * AssistantStatus
+ */
+export type AssistantStatus = {
+    /**
+     * Cap Usd
+     *
+     * Configured cap (admin and compliance only)
+     */
+    cap_usd?: string | null;
+    /**
+     * Model
+     *
+     * Model id from configuration; never the key
+     */
+    model: string | null;
+    /**
+     * Spent Usd
+     *
+     * Spend counted against the cap (admin and compliance only)
+     */
+    spent_usd?: string | null;
+    /**
+     * State
+     *
+     * disabled: no model (default); ready: a model rewords answers; stopped_spend_cap: the spend cap was reached, answers use the rule text
+     */
+    state: 'disabled' | 'ready' | 'stopped_spend_cap';
 };
 
 /**
@@ -3085,6 +3121,41 @@ export type AskAssistantResponses = {
 };
 
 export type AskAssistantResponse = AskAssistantResponses[keyof AskAssistantResponses];
+
+export type AssistantStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/assistant/status';
+};
+
+export type AssistantStatusErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type AssistantStatusError = AssistantStatusErrors[keyof AssistantStatusErrors];
+
+export type AssistantStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: AssistantStatus;
+};
+
+export type AssistantStatusResponse = AssistantStatusResponses[keyof AssistantStatusResponses];
 
 export type LoginData = {
     body: LoginRequest;

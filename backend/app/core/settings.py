@@ -6,18 +6,22 @@ Every host, port and credential comes from here so the same code can later run a
 
 from __future__ import annotations
 
+import re
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
-from urllib.parse import quote
+from typing import Literal, Self
+from urllib.parse import quote, urlsplit
 
 from psycopg.conninfo import make_conninfo
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 PgRole = Literal["app", "worker", "migrator"]
+LLM_MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,119}$")
+_LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
 class DataModeError(RuntimeError):
@@ -78,7 +82,18 @@ class Settings(BaseSettings):
 
     feature_wealth: bool = False
     feature_social: bool = False
-    llm_provider: Literal["disabled"] = "disabled"
+    # Optional OpenAI-compatible model gateway (ADR-048, decision D18). Off by default; the key
+    # lives only in the git-ignored .env and is never logged, returned or put in a prompt.
+    llm_enabled: bool = False
+    llm_base_url: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_model: str = ""
+    llm_spend_cap_usd: Decimal = Field(default=Decimal(0), ge=0, le=1000)
+    llm_price_input_per_mtok_usd: Decimal | None = Field(default=None, ge=0, le=1000)
+    llm_price_output_per_mtok_usd: Decimal | None = Field(default=None, ge=0, le=1000)
+    llm_max_output_tokens: int = Field(default=800, ge=16, le=8000)
+    llm_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    llm_ca_bundle: str = ""  # optional PEM file for a company TLS proxy; system store otherwise
     assistant_gap_retention_days: int = Field(default=180, ge=7, le=3650)
 
     web_dist: Path = REPO_ROOT / "apps" / "web" / "dist"
@@ -97,6 +112,39 @@ class Settings(BaseSettings):
         if value:
             raise ValueError("the personal social connector is disabled until LIVE-01 gates pass")
         return value
+
+    @field_validator("llm_price_input_per_mtok_usd", "llm_price_output_per_mtok_usd", mode="before")
+    @classmethod
+    def _blank_price_is_unset(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def _llm_complete_when_enabled(self) -> Self:
+        if not self.llm_enabled:
+            return self
+        problems = []
+        url = urlsplit(self.llm_base_url)
+        if (
+            not (url.scheme == "https" or (url.scheme == "http" and url.hostname in _LOCAL_HOSTS))
+            or not url.hostname
+        ):
+            problems.append("FINWOVEN_LLM_BASE_URL must be an https:// URL")
+        if url.username or url.password or url.query or url.fragment:
+            problems.append("FINWOVEN_LLM_BASE_URL must not hold credentials, a query or a #")
+        if not self.llm_api_key.get_secret_value().strip():
+            problems.append("FINWOVEN_LLM_API_KEY is empty")
+        if not LLM_MODEL_ID.match(self.llm_model):
+            problems.append("FINWOVEN_LLM_MODEL must be one of the gateway's model ids")
+        if self.llm_spend_cap_usd <= 0:
+            problems.append("FINWOVEN_LLM_SPEND_CAP_USD must be above 0")
+        if self.llm_price_input_per_mtok_usd is None or self.llm_price_output_per_mtok_usd is None:
+            problems.append(
+                "FINWOVEN_LLM_PRICE_INPUT_PER_MTOK_USD and"
+                " FINWOVEN_LLM_PRICE_OUTPUT_PER_MTOK_USD are needed to enforce the spend cap"
+            )
+        if problems:
+            raise ValueError("LLM enabled but not configured: " + "; ".join(problems))
+        return self
 
     @property
     def origins(self) -> frozenset[str]:

@@ -360,9 +360,80 @@ uv run --project backend python scripts\dev.py demo
   - `compliance.demo`: choose a purpose at the top before opening customers; Identity review,
     Rule sets, Assistant gaps.
   - `admin.demo`: System health (with pipeline), Rule sets, Assistant gaps; no customer data.
-- The assistant uses no language model (decision D18 open). Questions it cannot answer with an
+- The assistant uses no language model unless you switch one on (section 11). Questions it cannot answer with an
   approved tool appear in Assistant gaps with personal details removed and are deleted after
   FINWOVEN_ASSISTANT_GAP_RETENTION_DAYS (default 180).
+
+## 11. Optional: let the assistant use an AI model (your API key)
+
+Off by default. With it off, nothing changes: the assistant answers from records and fixed
+rules. With it on, the model only **rewords** statements the assistant has already checked
+against the records. It never picks tools, never writes SQL or Cypher, never sees your question
+text or notes people wrote, and any reworded statement whose numbers or record ids differ from
+the original is thrown away. If the gateway is slow, down, or the spend cap is reached, answers
+fall back to the rule text.
+
+**Where the key goes.** Only in your own `.env` file in the Finwoven folder (it is git-ignored).
+Never in `.env.example`, chat, e-mail, a screenshot or a commit. If you ever pasted it anywhere
+else, rotate it in the gateway first and use the new one.
+
+1. Upgrade (PowerShell, not Command Prompt, in the Finwoven folder):
+
+   ```powershell
+   git pull
+   uv sync --locked --project backend
+   uv run --project backend python scripts\dev.py migrate
+   uv run --project backend python scripts\dev.py migrate --database finwoven_test --skip-neo4j
+   ```
+
+   `migrate` adds the spend ledger (0013).
+
+2. Open `.env` in Notepad (`notepad .env`) and add or edit these lines. Copy the new lines from
+   `.env.example` if they are missing:
+
+   ```text
+   FINWOVEN_LLM_BASE_URL=https://<your gateway>/v1
+   FINWOVEN_LLM_API_KEY=<your key>
+   FINWOVEN_LLM_MODEL=azure/genailab-maas-gpt-4.1-mini
+   FINWOVEN_LLM_SPEND_CAP_USD=20
+   FINWOVEN_LLM_PRICE_INPUT_PER_MTOK_USD=<gateway price per million input tokens>
+   FINWOVEN_LLM_PRICE_OUTPUT_PER_MTOK_USD=<gateway price per million output tokens>
+   ```
+
+   Keep `FINWOVEN_LLM_ENABLED=false` for now. The cap is the total the app may ever spend
+   (across restarts); keep it below your credit to leave room for the gateway's own rounding.
+
+3. Confirm the base URL and model id (spends nothing):
+
+   ```powershell
+   uv run --project backend python scripts\dev.py llm-check --models
+   ```
+
+   It lists the gateway's model ids. A 404 usually means the URL needs `/v1` at the end; 401
+   means the key was refused. Copy your model id exactly.
+
+4. Switch on and test with one tiny prompt (counted against the cap):
+
+   ```powershell
+   uv run --project backend python scripts\dev.py set-env FINWOVEN_LLM_ENABLED true
+   uv run --project backend python scripts\dev.py llm-check
+   ```
+
+   It checks that the model is listed, compares your configured prices with the gateway's if it
+   publishes them (it warns if yours are lower), sends "Reply with the single word: ready", and
+   prints the reply, tokens, cost and total spend. The key is never printed.
+
+5. Restart `dev.py demo`. A customer's **Ask** tab shows "AI wording: <model>" (or "AI wording
+   stopped: spend cap"). Admin and compliance can see spend so far at
+   `GET /api/v1/assistant/status`; nobody can see the key or URL through the app.
+
+To switch off: `dev.py set-env FINWOVEN_LLM_ENABLED false` and restart. When the cap is reached
+the app stops calling the model by itself; raise `FINWOVEN_LLM_SPEND_CAP_USD` only if your credit
+allows, then restart. Company network: if `llm-check` cannot connect, check VPN and
+`HTTPS_PROXY`; if a proxy re-signs TLS, point `FINWOVEN_LLM_CA_BUNDLE` at its PEM root.
+
+Only synthetic data is sent. The gateway belongs to someone else: use it only as its owner's
+terms allow.
 
 ## Troubleshooting
 

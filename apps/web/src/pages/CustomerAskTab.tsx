@@ -10,7 +10,8 @@ import { Button } from "../components/ui/button"
 import { problemMessage } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { formatDateTime, humanize } from "../lib/format"
-import { useInsights } from "../lib/queries"
+import { assistantMode } from "../lib/assistant"
+import { useAssistantStatus, useInsights } from "../lib/queries"
 import { useCustomerId } from "./CustomerPage"
 
 const SUGGESTIONS = [
@@ -105,6 +106,7 @@ export function CustomerAskTab() {
   const customerId = useCustomerId()
   const { user } = useAuth()
   const insights = useInsights(customerId)
+  const mode = assistantMode(useAssistantStatus().data)
   const [question, setQuestion] = useState("")
   const [proposing, setProposing] = useState<InsightOut | null>(null)
   const ask = useMutation({
@@ -123,10 +125,10 @@ export function CustomerAskTab() {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <Section
         title="Ask about this customer"
-        description="Answers come from this customer's records and fixed rules, with the record ids they rest on. No AI model is used. It never predicts, advises or acts."
+        description={mode.description}
         actions={
           <Badge variant="outline">
-            <Bot aria-hidden /> Deterministic
+            <Bot aria-hidden /> {mode.badge}
           </Badge>
         }
       >

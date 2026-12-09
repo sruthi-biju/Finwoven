@@ -1,12 +1,24 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 4 (Customer 360, graph explorer, actions, tools, assistant) IN PROGRESS on branch
-claude/project-thread-lm6ot4 (no PR yet). Phase 3 merged 2026-12-09 (PR 6), Phase 2 merged
-(PR 4), Phase 1 merged (PR 3), Phase 0 merged (PR 1). Not production-ready.
+Phase: 4 (Customer 360, graph explorer, actions, tools, assistant) MERGED 2026-12-09 (PR 7, merge
+b684546, CI green). Phase 3 merged (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
+Phase 5 not started: needs the owner's explicit go. Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 4 slices (plan: docs/plans/phase4-plan.md) - resume point
+## Optional AI model gateway (owner request 2026-12-09, branch claude/project-thread-is7izh)
+| Item | State |
+|---|---|
+| OpenAI-compatible adapter, off by default, rewords verified statements only (ADR-048 proposed) | implemented, tested locally (fake gateway) |
+| Spend ledger, migration 0013, hard cap with stop | implemented, tested locally |
+| `dev.py llm-check [--models]`, `GET /api/v1/assistant/status`, Ask tab badge | implemented, tested locally |
+| Runbook section 11 (PowerShell setup, key only in .env) | written |
+| Owner's gateway: base URL, prices, live `llm-check` on the work laptop | pending owner |
+
+D18: model chosen (azure/genailab-maas-gpt-4.1-mini), credit USD 25; base URL and prices pending.
+Device upgrade: `dev.py migrate` (0013).
+
+## Phase 4 slices (plan: docs/plans/phase4-plan.md)
 | Slice | What | State |
 |---|---|---|
 | S1 | Customer scope (migration 0010): RM = assigned customers, manager = branch, compliance = all with stated purpose (audited), admin none | implemented, tested locally |
@@ -18,12 +30,10 @@ Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 | S9b | Assistant gap log (owner request 2026-12-09, migration 0012): redacted unanswerable questions, `GET /api/v1/assistant/gaps` grouped for admin/compliance, worker retention purge (180 days default) | implemented, tested locally (Assistant gaps page for admin and compliance) |
 | S10 | Team summary `GET /api/v1/actions/team`; Team, Identity review, Rule sets pages; pipeline health card | implemented, tested locally |
 | S11 | Scope matrix security test over every customer surface; audited CSV export (plan choice C4) | implemented, tested locally |
-| S12 | Runbook section 10, ADR-042..047 proposed, PR, CI | docs done; PR and CI next |
+| S12 | Runbook section 10, ADR-042..047 proposed, PR, CI | done: PR 7 merged, CI green |
 
-Next steps when resuming: (1) open the Phase 4 PR if not open yet and get CI green (ubuntu,
-windows-2025, windows-user); (2) ask the owner before merging; (3) owner decides ADR-042..047. D18 (LLM provider, model, budget)
-stays open: nothing is enabled. Device upgrade for this phase: `python scripts/dev.py migrate`
-(0010-0012) then restart.
+Phase 4 open items: owner decides ADR-042..047. Device upgrade for this phase:
+`python scripts/dev.py migrate` (0010-0012) then restart.
 
 Finding to report with the PR: the simulator posts mandatory debits even when they overdraw
 (lifecycle.py post_ledgers), so a few dev savings accounts end negative; not changed yet.
@@ -213,7 +223,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
 - Run runbook section 9 on a Windows device.
 - Rule thresholds are illustrative: a real approval needs a compliance reviewer.
 - Phase 4 go-ahead given by the owner 2026-12-09, to start once the Phase 3 checks pass.
-- Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
+- Still open from planning: code licence, LLM gateway base URL and prices (D18; model and credit chosen, ADR-048 proposed),
   jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
   FX rate source, optional dataset derivation (runbook section 7).
 

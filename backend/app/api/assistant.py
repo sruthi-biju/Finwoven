@@ -6,7 +6,7 @@ text (it may hold personal details)."""
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,7 +16,7 @@ from app.assistant.gaps import record_gap
 from app.assistant.service import Answer, answer, is_unsupported
 from app.assistant.tools import CUSTOMER_KEY, LIMITER, ToolContext
 from app.audit.recorder import record
-from app.auth.deps import require
+from app.auth.deps import CurrentPrincipal, require
 from app.auth.principal import Principal
 from app.auth.scope import ScopedReader, require_party, resolve
 from app.core.db import tenant_transaction
@@ -68,11 +68,42 @@ async def ask(body: Question, request: Request, caller: ScopedReader) -> Answer:
                 "dropped_claims": result.dropped_claims,
                 "question_length": len(body.question),
                 "mode": result.mode,
+                "model": result.model,
                 "purpose": scope.purpose,
                 "gap_logged": gap and principal.kind == "user",
             },
         )
     return result
+
+
+class AssistantStatus(BaseModel):
+    state: Literal["disabled", "ready", "stopped_spend_cap"] = Field(
+        description="disabled: no model (default); ready: a model rewords answers;"
+        " stopped_spend_cap: the spend cap was reached, answers use the rule text"
+    )
+    model: str | None = Field(description="Model id from configuration; never the key")
+    spent_usd: str | None = Field(
+        None, description="Spend counted against the cap (admin and compliance only)"
+    )
+    cap_usd: str | None = Field(None, description="Configured cap (admin and compliance only)")
+
+
+@router.get(
+    "/status",
+    response_model=AssistantStatus,
+    operation_id="assistantStatus",
+    responses=problem_responses(401),
+)
+async def status(request: Request, principal: CurrentPrincipal) -> AssistantStatus:
+    """Whether answers are worded by a model, and which one. Never returns the key or URL."""
+    info = await request.app.state.llm_adapter.status()
+    show_spend = principal.can("pipeline:read")
+    return AssistantStatus(
+        state=info["state"],
+        model=info["model"],
+        spent_usd=info.get("spent_usd") if show_spend else None,
+        cap_usd=info.get("cap_usd") if show_spend else None,
+    )
 
 
 class GapGroup(BaseModel):
