@@ -3165,6 +3165,96 @@ export type ListCustomersResponses = {
 
 export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersResponses];
 
+export type ExportCustomersData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Kind
+         */
+        kind?: 'person' | 'organization' | null;
+        /**
+         * Attention
+         */
+        attention?: 'attention' | 'watch' | 'unknown' | 'none' | null;
+        /**
+         * Has Service Actions
+         */
+        has_service_actions?: boolean | null;
+        /**
+         * Sort
+         */
+        sort?: 'attention' | 'name' | 'customer_id';
+    };
+    url: '/api/v1/customers/export.csv';
+};
+
+export type ExportCustomersErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ExportCustomersError = ExportCustomersErrors[keyof ExportCustomersErrors];
+
+export type ExportCustomersResponses = {
+    /**
+     * The caller's customers as CSV
+     */
+    200: unknown;
+};
+
 export type GetCustomerGraphData = {
     body?: never;
     headers?: {

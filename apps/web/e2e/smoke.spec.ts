@@ -172,6 +172,11 @@ test("assistant answers from cited records and declines predictions", async ({ p
 
 test("manager team, compliance identity and rule review, operator pipeline", async ({ page }) => {
   await signIn(page, "manager.demo")
+  await page.getByRole("link", { name: "Customers" }).first().click()
+  const download = page.waitForEvent("download")
+  await page.getByRole("link", { name: "Export CSV" }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^finwoven-customers-.*\.csv$/)
   await page.getByRole("link", { name: "Team", exact: true }).first().click()
   await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible()
   await expect(page.getByRole("radio", { name: "90 days" })).toHaveAttribute("aria-checked", "true")
@@ -191,6 +196,8 @@ test("manager team, compliance identity and rule review, operator pipeline", asy
   await page.getByRole("tab", { name: "Merges" }).click()
   await expect(page.getByTestId("merge-table").or(page.getByText("No merges"))).toBeVisible()
   await expectNoAxeViolations(page)
+  await page.getByRole("link", { name: "Customers" }).first().click()
+  await expect(page.getByRole("link", { name: "Export CSV" })).toHaveCount(0)
   await page.getByRole("link", { name: "Rule sets" }).first().click()
   await expect(page.getByRole("heading", { name: "Rule sets", level: 1 })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Churn attention" })).toBeVisible()

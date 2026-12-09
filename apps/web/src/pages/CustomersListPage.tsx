@@ -1,11 +1,12 @@
-import { ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { ChevronLeft, ChevronRight, Download, Search } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import { CustomerTable } from "../components/CustomerTable"
 import { EmptyState, ErrorState, LoadingBlock, PageHeader } from "../components/common"
-import { Button } from "../components/ui/button"
+import { Button, buttonVariants } from "../components/ui/button"
 import { Input } from "../components/ui/input"
+import { useAuth } from "../lib/auth"
 import { type CustomerQuery, useCustomers } from "../lib/queries"
 
 const PAGE_SIZE = 25
@@ -36,6 +37,8 @@ function pick<V extends string>(options: readonly (readonly [V, string])[], valu
 
 export function CustomersListPage() {
   const [params, setParams] = useSearchParams()
+  const { user } = useAuth()
+  const canExport = user?.role === "rm" || user?.role === "manager"
   const q = params.get("q") ?? ""
   const [draft, setDraft] = useState(q)
   const sort = pick(SORTS, params.get("sort"), "attention")
@@ -78,6 +81,17 @@ export function CustomersListPage() {
         id="customers-title"
         title="Customers"
         description={data ? `${data.total} customers in your scope` : "Search your customers"}
+        actions={
+          canExport && (
+            <a
+              href={`/api/v1/customers/export.csv?${new URLSearchParams({ sort, ...(q ? { q } : {}), ...(attention ? { attention } : {}), ...(kind ? { kind } : {}) }).toString()}`}
+              download
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <Download aria-hidden /> Export CSV
+            </a>
+          )
+        }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2" role="search">
         <div className="relative min-w-64 flex-1">

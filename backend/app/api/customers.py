@@ -9,13 +9,16 @@ may see. Relationships and profile facts are historical; node attributes are cur
 
 from __future__ import annotations
 
+import csv
+import io
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
+from app.audit.recorder import record
 from app.auth.deps import require
 from app.auth.principal import Principal
 from app.auth.scope import ScopedReader, audit_access, require_party, resolve
@@ -240,23 +243,8 @@ async def list_customers(
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> CustomerPage:
     """Customers the caller may see (today's scope), one page at a time."""
-    where = ["TRUE"]
-    params: dict[str, Any] = {"limit": limit, "offset": offset}
-    if q:
-        where.append(
-            "(p.display_name ILIKE :q_like ESCAPE '\\' OR p.party_key ILIKE :q_prefix ESCAPE '\\')"
-        )
-        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        params |= {"q_like": f"%{escaped}%", "q_prefix": f"{escaped}%"}
-    if kind:
-        where.append("p.party_kind = :kind")
-        params["kind"] = kind
-    if attention:
-        where.append("cur.tier = :tier")
-        params["tier"] = attention
-    if has_service_actions is not None:
-        where.append("(cur.service_actions > 0) = :has_service")
-        params["has_service"] = has_service_actions
+    where, params = _filters(q, kind, attention, has_service_actions)
+    params |= {"limit": limit, "offset": offset}
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
         scope = await resolve(conn, principal, caller.purpose)
@@ -290,6 +278,145 @@ async def list_customers(
         total=total,
         limit=limit,
         offset=offset,
+    )
+
+
+def _filters(
+    q: str | None, kind: str | None, attention: str | None, has_service_actions: bool | None
+) -> tuple[list[str], dict[str, Any]]:
+    """WHERE fragments (fixed text) and their parameters for the list filters."""
+    where = ["TRUE"]
+    params: dict[str, Any] = {}
+    if q:
+        where.append(
+            "(p.display_name ILIKE :q_like ESCAPE '\\' OR p.party_key ILIKE :q_prefix ESCAPE '\\')"
+        )
+        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        params |= {"q_like": f"%{escaped}%", "q_prefix": f"{escaped}%"}
+    if kind:
+        where.append("p.party_kind = :kind")
+        params["kind"] = kind
+    if attention:
+        where.append("cur.tier = :tier")
+        params["tier"] = attention
+    if has_service_actions is not None:
+        where.append("(cur.service_actions > 0) = :has_service")
+        params["has_service"] = has_service_actions
+    return where, params
+
+
+EXPORT_MAX_ROWS = 5_000
+EXPORT_COLUMNS = (
+    "customer_id",
+    "name",
+    "kind",
+    "segment",
+    "status",
+    "products",
+    "attention_tier",
+    "open_needs",
+    "service_actions",
+    "rm_id",
+    "rm_name",
+)
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_cell(value: Any) -> str:
+    """Text for one CSV cell. A leading formula character is neutralised with a quote so a
+    spreadsheet never evaluates exported data (CSV injection)."""
+    text_value = "" if value is None else str(value)
+    if text_value.startswith(_FORMULA_START):
+        return "'" + text_value
+    return text_value
+
+
+@router.get(
+    "/export.csv",
+    operation_id="exportCustomers",
+    responses={
+        200: {"content": {"text/csv": {}}, "description": "The caller's customers as CSV"},
+        **problem_responses(401, 403, 422),
+    },
+    response_class=Response,
+)
+async def export_customers(
+    request: Request,
+    caller: ScopedReader,
+    *,
+    q: Annotated[str | None, Query(max_length=64)] = None,
+    kind: Annotated[Literal["person", "organization"] | None, Query()] = None,
+    attention: Annotated[Tier | None, Query()] = None,
+    has_service_actions: Annotated[bool | None, Query()] = None,
+    sort: Annotated[Sort, Query()] = "attention",
+) -> Response:
+    """Plan choice C4: a relationship manager or branch manager exports their own customer list
+    (today's scope, the same filters as the list), at most 5,000 rows, audited. Compliance,
+    admin and machine clients cannot export."""
+    principal = caller.principal
+    if principal.kind != "user" or principal.role not in ("rm", "manager"):
+        raise Problem(403, "Only relationship managers and branch managers export their list.")
+    where, params = _filters(q, kind, attention, has_service_actions)
+    params |= {"limit": EXPORT_MAX_ROWS + 1, "offset": 0}
+    async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:
+        scope = await resolve(conn, principal, caller.purpose)
+        pred, scope_params = scope.predicate("p.party_id")
+        sql = (
+            PAGE_SQL.replace("{scope}", pred)
+            .replace("{where}", " AND ".join(where))
+            .replace("{order}", SORTS[sort])
+        )
+        rows = (await conn.execute(text(sql), params | scope_params)).all()
+        truncated = len(rows) > EXPORT_MAX_ROWS
+        rows = rows[:EXPORT_MAX_ROWS]
+        await record(
+            conn,
+            institution_id=principal.institution_id,
+            actor_type=principal.kind,
+            actor_id=principal.subject,
+            action="customer.export",
+            outcome="success",
+            details={
+                "rows": len(rows),
+                "truncated": truncated,
+                "scope": scope.kind,
+                "filters": {
+                    "query": bool(q),
+                    "kind": kind,
+                    "attention": attention,
+                    "has_service_actions": has_service_actions,
+                },
+            },
+        )
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow(EXPORT_COLUMNS)
+    for r in rows:
+        writer.writerow(
+            _csv_cell(v)
+            for v in (
+                r.party_key,
+                r.display_name,
+                r.party_kind,
+                r.segment,
+                r.status,
+                r.n,
+                r.tier,
+                r.open_needs or 0,
+                r.service_actions or 0,
+                r.rm_key,
+                r.rm_name,
+            )
+        )
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    return Response(
+        content=out.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="finwoven-customers-{stamp}.csv"',
+            "Cache-Control": "no-store",
+            "X-Finwoven-Export-Truncated": "true" if truncated else "false",
+        },
     )
 
 
