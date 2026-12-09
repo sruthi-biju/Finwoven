@@ -1,24 +1,56 @@
 @import "tailwindcss";
 
-/* Obsidian-inspired dark theme (handbook ADR-006). Variables follow shadcn/ui naming. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens (shadcn/ui naming). Light by default; `.dark` on <html> is the Obsidian-inspired
+   dark theme (ADR-006). Semantic colours: success, warning, info, attention. */
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.18 0.01 270);
+  --radius: 0.625rem;
+  --background: oklch(0.985 0.002 270);
+  --foreground: oklch(0.21 0.02 270);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 270);
+  --primary: oklch(0.5 0.17 285);
+  --primary-foreground: oklch(0.98 0.01 285);
+  --secondary: oklch(0.95 0.008 270);
+  --secondary-foreground: oklch(0.25 0.02 270);
+  --muted: oklch(0.955 0.006 270);
+  --muted-foreground: oklch(0.47 0.02 270);
+  --accent: oklch(0.94 0.025 285);
+  --accent-foreground: oklch(0.3 0.08 285);
+  --destructive: oklch(0.5 0.2 25);
+  --success: oklch(0.45 0.12 155);
+  --warning: oklch(0.5 0.13 65);
+  --info: oklch(0.46 0.12 240);
+  --border: oklch(0.9 0.008 270);
+  --input: oklch(0.88 0.01 270);
+  --ring: oklch(0.5 0.17 285);
+  --sidebar: oklch(0.97 0.005 270);
+  --graph-label: #2b2a3a;
+}
+
+.dark {
+  --background: oklch(0.17 0.01 270);
   --foreground: oklch(0.93 0.01 270);
-  --card: oklch(0.22 0.012 270);
+  --card: oklch(0.21 0.012 270);
   --card-foreground: oklch(0.93 0.01 270);
-  --primary: oklch(0.72 0.14 290);
+  --primary: oklch(0.74 0.14 290);
   --primary-foreground: oklch(0.16 0.02 290);
-  --secondary: oklch(0.28 0.015 270);
+  --secondary: oklch(0.27 0.015 270);
   --secondary-foreground: oklch(0.93 0.01 270);
-  --muted: oklch(0.26 0.012 270);
-  --muted-foreground: oklch(0.75 0.015 270);
+  --muted: oklch(0.25 0.012 270);
+  --muted-foreground: oklch(0.74 0.015 270);
   --accent: oklch(0.3 0.03 290);
   --accent-foreground: oklch(0.95 0.01 270);
-  --destructive: oklch(0.62 0.2 25);
-  --border: oklch(0.34 0.015 270);
+  --destructive: oklch(0.66 0.19 25);
+  --success: oklch(0.72 0.14 155);
+  --warning: oklch(0.8 0.13 80);
+  --info: oklch(0.74 0.11 240);
+  --border: oklch(0.32 0.015 270);
   --input: oklch(0.36 0.015 270);
-  --ring: oklch(0.72 0.14 290);
+  --ring: oklch(0.74 0.14 290);
+  --sidebar: oklch(0.15 0.01 270);
+  --graph-label: #e5e4f0;
 }
 
 @theme inline {
@@ -35,6 +67,10 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-sidebar: var(--sidebar);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -52,6 +88,10 @@
     background: var(--background);
     color: var(--foreground);
     font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-feature-settings: "tnum" 0;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 

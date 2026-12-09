@@ -46,7 +46,7 @@ async function signIn(page: Page, username = "rm.demo") {
   await page.getByLabel("Username").fill(username)
   await page.getByLabel("Password").fill(demoPassword(username))
   await page.getByRole("button", { name: "Sign in" }).click()
-  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /Portfolio/, level: 1 })).toBeVisible()
 }
 
 test("login page is accessible and rejects a wrong password", async ({ page }) => {
@@ -67,7 +67,8 @@ test("sign in, health, sign out", async ({ page, context }) => {
   expect(session?.httpOnly).toBe(true)
   expect(session?.sameSite).toBe("Strict")
 
-  await page.getByRole("link", { name: "Health" }).click()
+  await expectNoAxeViolations(page) // portfolio home
+  await page.getByRole("link", { name: "System health" }).first().click()
   await expect(page.getByRole("heading", { name: "System health" })).toBeVisible()
   const state = page.getByTestId("health-state")
   await expect(state).not.toHaveAttribute("data-state", "loading")
@@ -80,15 +81,47 @@ test("sign in, health, sign out", async ({ page, context }) => {
   await expect(page).toHaveURL(/\/login$/)
 })
 
+test("customer list, Customer 360 and insights", async ({ page }) => {
+  await signIn(page)
+  await page.getByRole("link", { name: "Customers" }).first().click()
+  await expect(page.getByRole("heading", { name: "Customers", level: 1 })).toBeVisible()
+  const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
+  await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
+  if (!requireServices) {
+    test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
+  }
+  await expectNoAxeViolations(page)
+  const href = (await customers.first().getAttribute("href")) ?? ""
+  const id = decodeURIComponent(href.split("/").pop() ?? "")
+  // Search by customer id narrows the list to that customer.
+  await page.getByLabel("Search by name or customer id").fill(id)
+  await expect(page).toHaveURL(/q=/)
+  await expect(customers).toHaveCount(1)
+  await expect(customers.first()).toContainText(id)
+
+  await customers.first().click()
+  await expect(page.getByRole("heading", { name: "Totals by currency" })).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole("link", { name: "Insights and actions" }).click()
+  // The worker computes insights after start-up; allow for that.
+  await expect(async () => {
+    await page.reload()
+    await expect(page.getByRole("heading", { name: "Next best actions" })).toBeVisible({ timeout: 3_000 })
+  }).toPass({ timeout: 60_000 })
+  await expect(page.getByText(/No action: a valid outcome/)).toBeVisible()
+  await expectNoAxeViolations(page)
+})
+
 test("customer graph and table come from the live projection", async ({ page }) => {
   await signIn(page)
-  const customers = page.getByRole("list", { name: "Synthetic customers" }).getByRole("link")
+  await page.goto("/customers")
+  const customers = page.getByRole("table", { name: "Synthetic customers" }).getByRole("link")
   await expect(customers.first().or(page.getByText("No synthetic customers yet"))).toBeVisible()
   if (!requireServices) {
     test.skip((await customers.count()) === 0, "no seeded customers (run dev.py seed)")
   }
   await customers.first().click()
-  await expect(page.getByRole("heading", { name: /Relationship graph/ })).toBeVisible()
+  await page.getByRole("link", { name: "Relationship graph" }).click()
   // The worker projects seeded customers asynchronously; allow for projection lag.
   await expect(async () => {
     await page.reload()

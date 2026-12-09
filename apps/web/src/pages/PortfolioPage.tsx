@@ -1,0 +1,83 @@
+import { Link } from "react-router"
+
+import { CustomerTable } from "../components/CustomerTable"
+import { EmptyState, ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
+import { Button } from "../components/ui/button"
+import { useAuth } from "../lib/auth"
+import { formatDateTime } from "../lib/format"
+import { useCustomers, usePortfolio } from "../lib/queries"
+
+const SCOPE_TEXT: Record<string, string> = {
+  rm: "Customers assigned to you today",
+  branch: "Customers of your branch's relationship managers",
+  institution: "Every customer of the institution (purpose recorded)",
+}
+
+export function PortfolioPage() {
+  const { user } = useAuth()
+  const portfolio = usePortfolio()
+  const focus = useCustomers({ sort: "attention", has_service_actions: true, limit: 10 })
+  const p = portfolio.data
+
+  return (
+    <>
+      <PageHeader
+        id="portfolio-title"
+        title={user?.role === "manager" ? "Team portfolio" : "Portfolio"}
+        description={p ? SCOPE_TEXT[p.scope] ?? "" : "Your portfolio at a glance"}
+      />
+      {portfolio.isError && <ErrorState message={portfolio.error.message} />}
+      {portfolio.isPending && <LoadingBlock label="Loading portfolio" rows={2} />}
+      {p && (
+        <div className="grid gap-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard label="Customers" value={p.customers} hint="in your scope today" />
+            <StatCard
+              label="Attention"
+              value={p.attention.attention}
+              tone="attention"
+              hint={`${p.attention.watch} more on watch`}
+            />
+            <StatCard
+              label="Service follow-ups"
+              value={p.customers_with_service_actions}
+              tone="warning"
+              hint="customers with a service action"
+            />
+            <StatCard
+              label="Open needs"
+              value={p.open_needs}
+              tone="info"
+              hint={`${p.customers_with_eligible_candidates} customers with eligible ideas`}
+            />
+          </div>
+          <Section
+            title="Who needs you first"
+            description="Customers with service actions, highest attention first."
+            actions={
+              <Button asChild variant="outline" size="sm">
+                <Link to="/customers?sort=attention">All customers</Link>
+              </Button>
+            }
+          >
+            {focus.isError && <ErrorState message={focus.error.message} />}
+            {focus.isPending && <LoadingBlock label="Loading customers" />}
+            {focus.data &&
+              (focus.data.items.length ? (
+                <CustomerTable rows={focus.data.items} caption="Customers with service actions" />
+              ) : (
+                <EmptyState title="No service follow-ups today">
+                  No customer in your scope has a service action in their current snapshot.
+                </EmptyState>
+              ))}
+          </Section>
+          <p className="text-xs text-muted-foreground">
+            {p.note} Snapshots computed between {formatDateTime(p.oldest_snapshot_at)} and{" "}
+            {formatDateTime(p.newest_snapshot_at)}
+            {p.attention.not_computed > 0 && `; ${p.attention.not_computed} customers not computed yet`}.
+          </p>
+        </div>
+      )}
+    </>
+  )
+}

@@ -1,0 +1,88 @@
+import { ChevronLeft } from "lucide-react"
+import { Link, NavLink, Outlet, useParams } from "react-router"
+
+import { AttentionBadge, ErrorState, LoadingBlock } from "../components/common"
+import { Badge } from "../components/ui/badge"
+import { formatDate, humanize } from "../lib/format"
+import { useInsights, useOverview } from "../lib/queries"
+import { cn } from "../lib/utils"
+
+const TABS = [
+  ["overview", "Overview"],
+  ["insights", "Insights and actions"],
+  ["graph", "Relationship graph"],
+] as const
+
+export function useCustomerId(): string {
+  const { customerId } = useParams()
+  return customerId ?? ""
+}
+
+export function CustomerPage() {
+  const customerId = useCustomerId()
+  const overview = useOverview(customerId)
+  const insights = useInsights(customerId)
+  const p = overview.data?.profile
+
+  return (
+    <>
+      <Link
+        to="/customers"
+        className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft className="size-4" aria-hidden />
+        Customers
+      </Link>
+      {overview.isError && <ErrorState message={overview.error.message} />}
+      {overview.isPending && <LoadingBlock label="Loading customer" rows={3} />}
+      {p && (
+        <>
+          <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">{p.display_name}</h1>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <span>{p.customer_id}</span>
+                <span aria-hidden>·</span>
+                <span>{humanize(p.kind)}</span>
+                {p.segment && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span>{humanize(p.segment)}</span>
+                  </>
+                )}
+                <span aria-hidden>·</span>
+                <span>Customer since {formatDate(p.customer_since)}</span>
+                {p.synthetic && <Badge variant="outline">Synthetic</Badge>}
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-1 text-sm">
+              <AttentionBadge tier={insights.data?.churn?.code} />
+              <span className="text-muted-foreground">
+                RM: {p.relationship_manager ? `${p.relationship_manager.name} (${p.relationship_manager.branch_code})` : "not assigned"}
+              </span>
+            </div>
+          </header>
+          <nav aria-label="Customer sections" className="mb-5 flex gap-1 border-b">
+            {TABS.map(([to, label]) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  cn(
+                    "-mb-px border-b-2 px-3 py-2 text-sm",
+                    isActive
+                      ? "border-primary font-medium text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )
+                }
+              >
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <Outlet />
+        </>
+      )}
+    </>
+  )
+}

@@ -7,6 +7,11 @@ assignment").
   customers currently assigned to any RM of that branch.
 - Keys, not foreign keys: RM records arrive by ingestion and can be loaded after the user
   exists; an unknown key simply matches nothing (deny by default).
+- worker_institution_ids(): a narrow SECURITY DEFINER function (like ADR-022's auth functions)
+  that returns institution ids only, executable by the worker only. The worker's daily insight
+  check uses it to queue each institution's customers inside that institution's own RLS scope.
+  Before this, its unscoped SELECT on institution returned nothing under FORCE RLS and the
+  daily refresh never ran. Institution rows themselves stay invisible across tenants.
 - Compliance sees every customer of its institution, but only with a stated purpose that is
   audited; admin sees no customer data. Both are enforced in app.auth.scope.
 
@@ -37,6 +42,12 @@ def upgrade() -> None:
             ADD CONSTRAINT app_user_branch_role CHECK (branch_code IS NULL OR role = 'manager');
         CREATE INDEX rm_assignment_rm_current ON rm_assignment (institution_id, rm_id)
             WHERE system_to IS NULL;
+        CREATE FUNCTION worker_institution_ids() RETURNS SETOF uuid
+            LANGUAGE sql STABLE SECURITY DEFINER
+            SET search_path = pg_catalog, public, pg_temp
+            AS $$ SELECT institution_id FROM public.institution ORDER BY institution_id $$;
+        REVOKE ALL ON FUNCTION worker_institution_ids() FROM PUBLIC;
+        GRANT EXECUTE ON FUNCTION worker_institution_ids() TO finwoven_worker;
         """
     )
 
@@ -44,6 +55,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute(
         """
+        DROP FUNCTION IF EXISTS worker_institution_ids();
         DROP INDEX IF EXISTS rm_assignment_rm_current;
         ALTER TABLE app_user
             DROP CONSTRAINT IF EXISTS app_user_branch_role,

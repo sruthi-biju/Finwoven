@@ -367,3 +367,23 @@ async def test_portfolio_and_attention_sort(
     mine = (await app_client.get("/api/v1/portfolio")).json()
     assert mine["scope"] == "rm"
     assert mine["customers"] == sum(1 for c in listed if c["rm_id"] == rm_key)
+
+
+async def test_daily_check_finds_every_institution(
+    worker_engine: AsyncEngine,
+    migrator: psycopg.Connection,
+    seed_institution: Callable[..., uuid.UUID],
+) -> None:
+    """The worker's daily check runs without an institution context: it must still see every
+    institution (and then queue each one's customers in that institution's own scope)."""
+    inst = seed_institution("insights-daily", seed=7)
+    queued = await insights.enqueue_daily(worker_engine)
+    mine = migrator.execute(
+        "SELECT count(*) FROM insight_refresh WHERE institution_id = %s", (inst,)
+    ).fetchone()
+    parties = migrator.execute(
+        "SELECT count(*) FROM party WHERE institution_id = %s AND status <> 'merged'", (inst,)
+    ).fetchone()
+    # Leave other (older test) institutions' queues as they were.
+    migrator.execute("DELETE FROM insight_refresh WHERE institution_id <> %s", (inst,))
+    assert queued >= parties[0] and mine == parties

@@ -23,7 +23,7 @@ export function LoginPage() {
   })
   const { errors, isSubmitting } = form.formState
 
-  if (user) return <Navigate to="/customers" replace />
+  if (user) return <Navigate to="/" replace />
 
   async function onSubmit(values: LoginValues) {
     setError(null)
@@ -34,7 +34,7 @@ export function LoginPage() {
     }
     setCsrfToken(result.data.csrf_token)
     await refresh()
-    await navigate("/customers")
+    await navigate("/")
   }
 
   return (

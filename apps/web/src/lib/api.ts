@@ -12,6 +12,18 @@ export function getCsrfToken(): string | null {
   return csrfToken
 }
 
+// Compliance users state why they open customer data (X-Finwoven-Purpose, audited server-side).
+// Held in memory for the session only.
+let purpose: string | null = null
+
+export function setPurpose(value: string | null): void {
+  purpose = value
+}
+
+export function getPurpose(): string | null {
+  return purpose
+}
+
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"])
 
 export function needsCsrf(method: string): boolean {
@@ -23,6 +35,7 @@ client.interceptors.request.use((request) => {
   if (needsCsrf(request.method) && csrfToken) {
     request.headers.set("X-CSRF-Token", csrfToken)
   }
+  if (purpose) request.headers.set("X-Finwoven-Purpose", purpose)
   return request
 })
 

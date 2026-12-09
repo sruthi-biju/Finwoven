@@ -2,9 +2,15 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-rou
 
 import { Layout } from "./components/Layout"
 import { AuthProvider, useAuth } from "./lib/auth"
-import { CustomersPage } from "./pages/CustomersPage"
+import { ThemeProvider } from "./lib/theme"
+import { CustomerGraphTab } from "./pages/CustomerGraphTab"
+import { CustomerInsightsTab } from "./pages/CustomerInsightsTab"
+import { CustomerOverviewTab } from "./pages/CustomerOverviewTab"
+import { CustomerPage } from "./pages/CustomerPage"
+import { CustomersListPage } from "./pages/CustomersListPage"
 import { HealthPage } from "./pages/HealthPage"
 import { LoginPage } from "./pages/LoginPage"
+import { PortfolioPage } from "./pages/PortfolioPage"
 
 function RequireAuth() {
   const { user, loading } = useAuth()
@@ -13,11 +19,18 @@ function RequireAuth() {
   return <Outlet />
 }
 
+function HomeRedirect() {
+  const { user } = useAuth()
+  return <Navigate to={user?.role === "admin" ? "/health" : "/portfolio"} replace />
+}
+
 function Root() {
   return (
-    <AuthProvider>
-      <Outlet />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <Outlet />
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 
@@ -32,9 +45,19 @@ const router = createBrowserRouter([
           {
             element: <Layout />,
             children: [
-              { index: true, element: <Navigate to="/customers" replace /> },
-              { path: "/customers", element: <CustomersPage /> },
-              { path: "/customers/:customerId", element: <CustomersPage /> },
+              { index: true, element: <HomeRedirect /> },
+              { path: "/portfolio", element: <PortfolioPage /> },
+              { path: "/customers", element: <CustomersListPage /> },
+              {
+                path: "/customers/:customerId",
+                element: <CustomerPage />,
+                children: [
+                  { index: true, element: <Navigate to="overview" replace /> },
+                  { path: "overview", element: <CustomerOverviewTab /> },
+                  { path: "insights", element: <CustomerInsightsTab /> },
+                  { path: "graph", element: <CustomerGraphTab /> },
+                ],
+              },
               { path: "/health", element: <HealthPage /> },
             ],
           },
