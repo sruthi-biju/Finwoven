@@ -360,11 +360,30 @@ uv run --project backend python scripts\dev.py demo
   - `compliance.demo`: choose a purpose at the top before opening customers; Identity review,
     Rule sets, Assistant gaps.
   - `admin.demo`: System health (with pipeline), Rule sets, Assistant gaps; no customer data.
-- The assistant uses no language model unless you switch one on (section 11). Questions it cannot answer with an
+- The assistant uses no language model unless you switch one on (section 12). Questions it cannot answer with an
   approved tool appear in Assistant gaps with personal details removed and are deleted after
   FINWOVEN_ASSISTANT_GAP_RETENTION_DAYS (default 180).
 
-## 11. Optional: let the assistant use an AI model (your API key)
+## 11. Phase 5A: wealth profile and readiness gates (optional module)
+
+Wealth is off by default; core works the same without it. To try it (PowerShell, from the repo):
+
+```powershell
+python scripts/dev.py migrate                 # applies 0013
+python scripts/dev.py seed-users              # adds questionnaire v1 and policy v1 (illustrative)
+# in .env set FINWOVEN_FEATURE_WEALTH=true, then:
+uv run --project backend python -m finwoven_sim wealth --seed 42   # synthetic fact-finds
+python scripts/dev.py run
+```
+
+Sign in as `rm.demo`, open a customer, then the Wealth tab. "Run readiness check" stores a
+result with the versions it used. Missing, stale, unverified or disputed inputs, no consent or
+unconfirmed answers make it say "Review required". It is a discussion gate, not advice.
+Compliance can read with a stated purpose and approve new policy versions through
+`/api/v1/wealth/policies` (four eyes). Turning the flag off hides the tab and every wealth route
+answers 404; the data stays.
+
+## 12. Optional: let the assistant use an AI model (your API key)
 
 Off by default. With it off, nothing changes: the assistant answers from records and fixed
 rules. With it on, the model only **rewords** statements the assistant has already checked

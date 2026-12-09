@@ -46,7 +46,9 @@ def api_schema(settings: Settings, migrated_db: str, neo4j_available: None):
 
     _use_app_event_loop_for_schemathesis()
 
-    return schemathesis.openapi.from_asgi("/api/openapi.json", create_app(settings))
+    # Wealth on, so its routes are exercised too (with it off they only answer 404).
+    app = create_app(settings.model_copy(update={"feature_wealth": True}))
+    return schemathesis.openapi.from_asgi("/api/openapi.json", app)
 
 
 @pytest.fixture(scope="module")

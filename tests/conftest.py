@@ -146,6 +146,21 @@ async def app_client(settings: Settings, migrated_db: str) -> AsyncIterator[Asyn
             yield client
 
 
+@pytest.fixture
+async def wealth_client(settings: Settings, migrated_db: str) -> AsyncIterator[AsyncClient]:
+    """The app with FINWOVEN_FEATURE_WEALTH on (Phase 5)."""
+    from app.main import create_app
+
+    app = create_app(settings.model_copy(update={"feature_wealth": True}))
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(
+            transport=ASGITransport(app=app),
+            base_url="https://testserver",
+            headers={"origin": "https://testserver"},
+        ) as client:
+            yield client
+
+
 TEST_PASSWORD = "correct horse battery staple (synthetic)"
 
 

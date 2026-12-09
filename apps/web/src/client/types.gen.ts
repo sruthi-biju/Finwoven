@@ -516,6 +516,36 @@ export type AttentionCounts = {
 };
 
 /**
+ * CapacityOut
+ */
+export type CapacityOut = {
+    /**
+     * Band
+     */
+    band?: string | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Debt Service Bps
+     */
+    debt_service_bps?: number | null;
+    /**
+     * Loss Budget Minor
+     */
+    loss_budget_minor?: number | null;
+    /**
+     * Reserve Months
+     */
+    reserve_months?: string | null;
+    /**
+     * Reserve Shortfall Minor
+     */
+    reserve_shortfall_minor?: number | null;
+};
+
+/**
  * CardHolding
  */
 export type CardHolding = {
@@ -611,6 +641,68 @@ export type CloseIn = {
      * Outcome
      */
     outcome: 'completed' | 'customer_declined' | 'no_action_chosen' | 'not_reachable' | 'no_longer_relevant';
+};
+
+/**
+ * ConsentIn
+ */
+export type ConsentIn = {
+    /**
+     * Expires On
+     */
+    expires_on?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Status
+     */
+    status: 'granted' | 'withdrawn';
+    /**
+     * Valid From
+     *
+     * Business date the version applies from (default today)
+     */
+    valid_from?: string | null;
+};
+
+/**
+ * ConsentOut
+ */
+export type ConsentOut = {
+    /**
+     * Expires On
+     */
+    expires_on: string | null;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * System From
+     */
+    system_from: string;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Valid To
+     */
+    valid_to: string | null;
+    /**
+     * Version Id
+     */
+    version_id: number;
 };
 
 /**
@@ -863,6 +955,118 @@ export type Evidence = {
 };
 
 /**
+ * FactIn
+ */
+export type FactIn = {
+    /**
+     * Amount Minor
+     */
+    amount_minor?: number | null;
+    /**
+     * Count Value
+     */
+    count_value?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Fact Type
+     */
+    fact_type: 'essential_expenses_monthly' | 'emergency_reserve' | 'debt_service_monthly' | 'investable_surplus' | 'net_income_monthly' | 'dependants' | 'external_holdings_known' | 'legal_age_verified';
+    /**
+     * Flag Value
+     */
+    flag_value?: boolean | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Valid From
+     *
+     * Business date the version applies from (default today)
+     */
+    valid_from?: string | null;
+    /**
+     * Valid To
+     */
+    valid_to?: string | null;
+    /**
+     * Verification Status
+     */
+    verification_status?: 'declared' | 'verified' | 'disputed';
+};
+
+/**
+ * FactOut
+ */
+export type FactOut = {
+    /**
+     * Amount Minor
+     */
+    amount_minor: number | null;
+    /**
+     * Count Value
+     */
+    count_value: number | null;
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Fact Type
+     */
+    fact_type: string;
+    /**
+     * Flag Value
+     */
+    flag_value: boolean | null;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * System From
+     */
+    system_from: string;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Valid To
+     */
+    valid_to: string | null;
+    /**
+     * Verification Status
+     */
+    verification_status: string;
+    /**
+     * Version Id
+     */
+    version_id: number;
+};
+
+/**
+ * FamilyOut
+ */
+export type FamilyOut = {
+    /**
+     * Reasons
+     */
+    reasons: Array<string>;
+    /**
+     * Status
+     */
+    status: 'READY' | 'REVIEW_REQUIRED' | 'NOT_READY';
+};
+
+/**
  * FeedbackIn
  */
 export type FeedbackIn = {
@@ -958,6 +1162,156 @@ export type GapReport = {
      * Window Days
      */
     window_days: number;
+};
+
+/**
+ * GoalHorizon
+ */
+export type GoalHorizon = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Goal Key
+     */
+    goal_key: string;
+    /**
+     * Horizon
+     */
+    horizon: 'past_due' | 'immediate' | 'short' | 'medium' | 'long' | 'extended';
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Priority
+     */
+    priority: number;
+    /**
+     * Target Amount Minor
+     */
+    target_amount_minor: number;
+    /**
+     * Target Date
+     */
+    target_date: string;
+};
+
+/**
+ * GoalIn
+ */
+export type GoalIn = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Goal Key
+     *
+     * Omit to create a goal; give it to record a new version
+     */
+    goal_key?: string | null;
+    /**
+     * Kind
+     */
+    kind: 'emergency_fund' | 'home' | 'education' | 'retirement' | 'wealth_creation' | 'major_purchase' | 'other';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Priority
+     */
+    priority?: number;
+    /**
+     * Status
+     */
+    status?: 'active' | 'achieved' | 'abandoned';
+    /**
+     * Target Amount Minor
+     */
+    target_amount_minor: number;
+    /**
+     * Target Date
+     */
+    target_date: string;
+    /**
+     * Valid From
+     *
+     * Business date the version applies from (default today)
+     */
+    valid_from?: string | null;
+};
+
+/**
+ * GoalOut
+ */
+export type GoalOut = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Goal Key
+     */
+    goal_key: string;
+    /**
+     * Horizon
+     */
+    horizon: 'past_due' | 'immediate' | 'short' | 'medium' | 'long' | 'extended';
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Priority
+     */
+    priority: number;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * System From
+     */
+    system_from: string;
+    /**
+     * Target Amount Minor
+     */
+    target_amount_minor: number;
+    /**
+     * Target Date
+     */
+    target_date: string;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Valid To
+     */
+    valid_to: string | null;
+    /**
+     * Version Id
+     */
+    version_id: number;
 };
 
 /**
@@ -1595,6 +1949,90 @@ export type PipelineHealth = {
 };
 
 /**
+ * PolicyDraftIn
+ */
+export type PolicyDraftIn = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Thresholds
+     */
+    thresholds: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * PolicyOut
+ */
+export type PolicyOut = {
+    /**
+     * Approval Basis
+     *
+     * seed_illustrative = the demo seed's uncalibrated v1; nobody approved it
+     */
+    approval_basis: 'reviewer' | 'seed_illustrative' | null;
+    /**
+     * Approval Note
+     */
+    approval_note: string | null;
+    /**
+     * Approved At
+     */
+    approved_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Policy Id
+     */
+    policy_id: number;
+    /**
+     * Retired At
+     */
+    retired_at: string | null;
+    /**
+     * Status
+     */
+    status: 'draft' | 'approved' | 'retired';
+    /**
+     * Thresholds
+     */
+    thresholds: {
+        [key: string]: unknown;
+    };
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * PolicyRef
+ */
+export type PolicyRef = {
+    /**
+     * Approval Basis
+     */
+    approval_basis: string | null;
+    /**
+     * Policy Id
+     */
+    policy_id: number;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
  * Portfolio
  */
 export type Portfolio = {
@@ -1699,7 +2137,7 @@ export type ProjectionLag = {
 /**
  * Question
  */
-export type Question = {
+export type QuestionInput = {
     /**
      * Customer Id
      */
@@ -1708,6 +2146,205 @@ export type Question = {
      * Question
      */
     question: string;
+};
+
+/**
+ * Question
+ */
+export type QuestionOutput = {
+    /**
+     * Options
+     */
+    options: {
+        [key: string]: QuestionOption;
+    };
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * QuestionOption
+ */
+export type QuestionOption = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Score
+     */
+    score: number;
+};
+
+/**
+ * QuestionnaireIn
+ */
+export type QuestionnaireIn = {
+    /**
+     * Answers
+     */
+    answers: {
+        [key: string]: string;
+    };
+    /**
+     * Customer Confirmed
+     */
+    customer_confirmed: boolean;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id: number;
+    /**
+     * Valid From
+     *
+     * Business date the version applies from (default today)
+     */
+    valid_from?: string | null;
+};
+
+/**
+ * QuestionnaireOut
+ */
+export type QuestionnaireOut = {
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id: number;
+    /**
+     * Questions
+     */
+    questions: {
+        [key: string]: QuestionOutput;
+    };
+    /**
+     * Status
+     */
+    status: 'illustrative' | 'approved' | 'retired';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Validated
+     *
+     * False until an approved, tested version exists
+     */
+    validated: boolean;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * Readiness
+ */
+export type Readiness = {
+    capacity: CapacityOut;
+    /**
+     * Computed At
+     */
+    computed_at: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Disclaimer
+     */
+    disclaimer: string;
+    /**
+     * Families
+     */
+    families: {
+        [key: string]: FamilyOut;
+    };
+    /**
+     * Financial Stress
+     *
+     * From core; null when unknown
+     */
+    financial_stress: boolean | null;
+    /**
+     * Goals
+     */
+    goals: Array<GoalHorizon>;
+    /**
+     * Immediate Liquidity Need
+     */
+    immediate_liquidity_need: boolean | null;
+    /**
+     * Knowledge
+     */
+    knowledge: {
+        [key: string]: number | null;
+    };
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Notes
+     */
+    notes: Array<string>;
+    /**
+     * Overall
+     */
+    overall: 'READY' | 'REVIEW_REQUIRED' | 'NOT_READY';
+    policy: PolicyRef | null;
+    /**
+     * Questionnaire Status
+     */
+    questionnaire_status: string | null;
+    /**
+     * Result Id
+     */
+    result_id: number;
+    /**
+     * Unknowns
+     */
+    unknowns: Array<string>;
+    /**
+     * Valid At
+     */
+    valid_at: string;
+    willingness: WillingnessOut;
+};
+
+/**
+ * ReadinessSummary
+ */
+export type ReadinessSummary = {
+    /**
+     * Computed At
+     */
+    computed_at: string;
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Overall
+     */
+    overall: 'READY' | 'REVIEW_REQUIRED' | 'NOT_READY';
+    /**
+     * Policy Version
+     */
+    policy_version: number | null;
+    /**
+     * Result Id
+     */
+    result_id: number;
+    /**
+     * Valid At
+     */
+    valid_at: string;
 };
 
 /**
@@ -1744,6 +2381,54 @@ export type RelationshipManager = {
      * Rm Id
      */
     rm_id: string;
+};
+
+/**
+ * ResponseOut
+ */
+export type ResponseOut = {
+    /**
+     * Answers
+     */
+    answers: {
+        [key: string]: string;
+    };
+    /**
+     * Customer Confirmed
+     */
+    customer_confirmed: boolean;
+    /**
+     * Questionnaire Id
+     */
+    questionnaire_id: number;
+    /**
+     * Questionnaire Status
+     */
+    questionnaire_status: string;
+    /**
+     * Questionnaire Version
+     */
+    questionnaire_version: number;
+    /**
+     * Review Due
+     */
+    review_due: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * System From
+     */
+    system_from: string;
+    /**
+     * Valid From
+     */
+    valid_from: string;
+    /**
+     * Version Id
+     */
+    version_id: number;
 };
 
 /**
@@ -2048,6 +2733,12 @@ export type UserView = {
      */
     display_name: string;
     /**
+     * Features
+     *
+     * Optional modules switched on for this deployment
+     */
+    features?: Array<'wealth'>;
+    /**
      * Permissions
      */
     permissions: Array<string>;
@@ -2091,6 +2782,92 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * WealthProfile
+ */
+export type WealthProfile = {
+    consent: ConsentOut | null;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Facts
+     */
+    facts: Array<FactOut>;
+    /**
+     * Goals
+     */
+    goals: Array<GoalOut>;
+    /**
+     * Known At
+     */
+    known_at: string;
+    questionnaire: ResponseOut | null;
+    /**
+     * Valid At
+     */
+    valid_at: string;
+};
+
+/**
+ * WillingnessOut
+ */
+export type WillingnessOut = {
+    /**
+     * Band
+     */
+    band?: string | null;
+    /**
+     * Capacity Below Willingness
+     */
+    capacity_below_willingness?: boolean | null;
+    /**
+     * Effective Band
+     */
+    effective_band?: string | null;
+    /**
+     * Score
+     */
+    score?: number | null;
+    /**
+     * Validated
+     */
+    validated?: boolean;
+};
+
+/**
+ * WriteOut
+ */
+export type WriteOut = {
+    /**
+     * Goal Key
+     */
+    goal_key?: string | null;
+    /**
+     * Kind
+     */
+    kind: 'consent' | 'fact' | 'goal' | 'questionnaire';
+    /**
+     * Replaced
+     */
+    replaced: Array<number>;
+    /**
+     * Replayed
+     *
+     * True when this answer repeats an earlier request
+     */
+    replayed: boolean;
+    /**
+     * Trimmed
+     */
+    trimmed: number;
+    /**
+     * Version Id
+     */
+    version_id: number;
 };
 
 export type ListActionsData = {
@@ -2982,7 +3759,7 @@ export type ListAssistantGapsResponses = {
 export type ListAssistantGapsResponse = ListAssistantGapsResponses[keyof ListAssistantGapsResponses];
 
 export type AskAssistantData = {
-    body: Question;
+    body: QuestionInput;
     headers?: {
         /**
          * X-Finwoven-Purpose
@@ -3961,6 +4738,787 @@ export type GetCustomerOverviewResponses = {
 };
 
 export type GetCustomerOverviewResponse = GetCustomerOverviewResponses[keyof GetCustomerOverviewResponses];
+
+export type RecordWealthConsentData = {
+    body: ConsentIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/consent';
+};
+
+export type RecordWealthConsentErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordWealthConsentError = RecordWealthConsentErrors[keyof RecordWealthConsentErrors];
+
+export type RecordWealthConsentResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordWealthConsentResponse = RecordWealthConsentResponses[keyof RecordWealthConsentResponses];
+
+export type RecordInvestorFactData = {
+    body: FactIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/facts';
+};
+
+export type RecordInvestorFactErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordInvestorFactError = RecordInvestorFactErrors[keyof RecordInvestorFactErrors];
+
+export type RecordInvestorFactResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordInvestorFactResponse = RecordInvestorFactResponses[keyof RecordInvestorFactResponses];
+
+export type RecordInvestorGoalData = {
+    body: GoalIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/goals';
+};
+
+export type RecordInvestorGoalErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordInvestorGoalError = RecordInvestorGoalErrors[keyof RecordInvestorGoalErrors];
+
+export type RecordInvestorGoalResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordInvestorGoalResponse = RecordInvestorGoalResponses[keyof RecordInvestorGoalResponses];
+
+export type GetWealthProfileData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: {
+        /**
+         * Valid At
+         */
+        valid_at?: string | null;
+        /**
+         * Known At
+         */
+        known_at?: string | null;
+    };
+    url: '/api/v1/customers/{customer_id}/wealth/profile';
+};
+
+export type GetWealthProfileErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetWealthProfileError = GetWealthProfileErrors[keyof GetWealthProfileErrors];
+
+export type GetWealthProfileResponses = {
+    /**
+     * Successful Response
+     */
+    200: WealthProfile;
+};
+
+export type GetWealthProfileResponse = GetWealthProfileResponses[keyof GetWealthProfileResponses];
+
+export type RecordQuestionnaireResponseData = {
+    body: QuestionnaireIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/questionnaire';
+};
+
+export type RecordQuestionnaireResponseErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordQuestionnaireResponseError = RecordQuestionnaireResponseErrors[keyof RecordQuestionnaireResponseErrors];
+
+export type RecordQuestionnaireResponseResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordQuestionnaireResponseResponse = RecordQuestionnaireResponseResponses[keyof RecordQuestionnaireResponseResponses];
+
+export type ListWealthReadinessData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/customers/{customer_id}/wealth/readiness';
+};
+
+export type ListWealthReadinessErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListWealthReadinessError = ListWealthReadinessErrors[keyof ListWealthReadinessErrors];
+
+export type ListWealthReadinessResponses = {
+    /**
+     * Response Listwealthreadiness
+     *
+     * Successful Response
+     */
+    200: Array<ReadinessSummary>;
+};
+
+export type ListWealthReadinessResponse = ListWealthReadinessResponses[keyof ListWealthReadinessResponses];
+
+export type EvaluateWealthReadinessData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: {
+        /**
+         * Valid At
+         */
+        valid_at?: string | null;
+        /**
+         * Known At
+         */
+        known_at?: string | null;
+    };
+    url: '/api/v1/customers/{customer_id}/wealth/readiness';
+};
+
+export type EvaluateWealthReadinessErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type EvaluateWealthReadinessError = EvaluateWealthReadinessErrors[keyof EvaluateWealthReadinessErrors];
+
+export type EvaluateWealthReadinessResponses = {
+    /**
+     * Successful Response
+     */
+    201: Readiness;
+};
+
+export type EvaluateWealthReadinessResponse = EvaluateWealthReadinessResponses[keyof EvaluateWealthReadinessResponses];
 
 export type GetInsightEvidenceData = {
     body?: never;
@@ -6781,3 +8339,332 @@ export type ToolSearchAuthorizedNotesResponses = {
 };
 
 export type ToolSearchAuthorizedNotesResponse = ToolSearchAuthorizedNotesResponses[keyof ToolSearchAuthorizedNotesResponses];
+
+export type ListSuitabilityPoliciesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/policies';
+};
+
+export type ListSuitabilityPoliciesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListSuitabilityPoliciesError = ListSuitabilityPoliciesErrors[keyof ListSuitabilityPoliciesErrors];
+
+export type ListSuitabilityPoliciesResponses = {
+    /**
+     * Response Listsuitabilitypolicies
+     *
+     * Successful Response
+     */
+    200: Array<PolicyOut>;
+};
+
+export type ListSuitabilityPoliciesResponse = ListSuitabilityPoliciesResponses[keyof ListSuitabilityPoliciesResponses];
+
+export type CreateSuitabilityPolicyDraftData = {
+    body: PolicyDraftIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/policies';
+};
+
+export type CreateSuitabilityPolicyDraftErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CreateSuitabilityPolicyDraftError = CreateSuitabilityPolicyDraftErrors[keyof CreateSuitabilityPolicyDraftErrors];
+
+export type CreateSuitabilityPolicyDraftResponses = {
+    /**
+     * Successful Response
+     */
+    201: PolicyOut;
+};
+
+export type CreateSuitabilityPolicyDraftResponse = CreateSuitabilityPolicyDraftResponses[keyof CreateSuitabilityPolicyDraftResponses];
+
+export type ApproveSuitabilityPolicyData = {
+    body: ApprovalIn;
+    path: {
+        /**
+         * Policy Id
+         */
+        policy_id: number;
+    };
+    query?: never;
+    url: '/api/v1/wealth/policies/{policy_id}/approve';
+};
+
+export type ApproveSuitabilityPolicyErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ApproveSuitabilityPolicyError = ApproveSuitabilityPolicyErrors[keyof ApproveSuitabilityPolicyErrors];
+
+export type ApproveSuitabilityPolicyResponses = {
+    /**
+     * Successful Response
+     */
+    200: PolicyOut;
+};
+
+export type ApproveSuitabilityPolicyResponse = ApproveSuitabilityPolicyResponses[keyof ApproveSuitabilityPolicyResponses];
+
+export type GetCurrentQuestionnaireData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/questionnaire';
+};
+
+export type GetCurrentQuestionnaireErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetCurrentQuestionnaireError = GetCurrentQuestionnaireErrors[keyof GetCurrentQuestionnaireErrors];
+
+export type GetCurrentQuestionnaireResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuestionnaireOut;
+};
+
+export type GetCurrentQuestionnaireResponse = GetCurrentQuestionnaireResponses[keyof GetCurrentQuestionnaireResponses];

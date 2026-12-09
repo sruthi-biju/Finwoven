@@ -65,6 +65,9 @@ async def run(settings: Settings, stop: asyncio.Event, *, owner: str | None = No
                 )
                 if purged:
                     log.info("assistant_gaps_purged", rows=purged)
+                keys = await retention.purge_wealth_requests(engine)
+                if keys:
+                    log.info("wealth_requests_purged", rows=keys)
                 queued = await insights.enqueue_daily(engine)
                 if queued:
                     log.info("insights_daily_queued", parties=queued)
