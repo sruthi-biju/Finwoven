@@ -514,6 +514,40 @@ verified (Financial facts, "Add or correct", with a note naming the document che
 the readiness check again. Compliance approves new allocation policy versions through
 `/api/v1/wealth/allocation-policies` (four eyes).
 
+## 15. Phase 5D: education, knowledge checks, choices and awareness (optional module)
+
+Also behind `FINWOVEN_FEATURE_WEALTH`. Topic cards and knowledge forms are illustrative and not
+validated; the awareness report shows associations in synthetic data, never effects. PowerShell:
+
+```powershell
+uv run --project backend python scripts\dev.py migrate          # applies 0017
+uv run --project backend python scripts\dev.py seed-users       # adds 7 topic cards and knowledge forms A and B
+# with FINWOVEN_FEATURE_WEALTH=true in .env:
+uv run --project backend python scripts\dev.py sim education    # synthetic sessions, checks, choices, opt-outs
+uv run --project backend python scripts\dev.py run
+```
+
+(`dev.py seed` runs the education step for you when the flag is on.)
+
+Sign in as `rm.demo`, open a customer with consent, then the Wealth tab, **Education and
+choices**:
+- Topic cards (inflation, compounding, diversification, volatility, liquidity, fees, loss) give
+  what it is, why it matters, upside, downside and uncertainty side by side.
+- "Record session" notes which cards you covered. "Record knowledge check" records the
+  customer's own answers before (form A) and after (form B); a skipped question is unanswered,
+  not wrong, and the score is 100 x correct / answered. The answer key never leaves the server.
+- "Record choice" documents the customer's own decision: no action, keep saving, decide later,
+  not interested, or discuss with an adviser. It needs the customer's confirmation that it is
+  their own decision. Investing itself goes through the adviser-reviewed plan (Phase 5E).
+- "Record opt-out" stops education for that customer: nothing is offered and no sessions or
+  checks can be recorded until an opt-in is recorded. Choices can still be recorded.
+
+Open **Awareness** for the report over your own customers (RM), your branch (manager) or
+everyone with a stated purpose (compliance): knowledge before and after for customers with both
+checks, the informed-choice rate (no action counts), the choice mix and how stated sector
+interest moved. Groups smaller than 5 customers are hidden. Content changes go through
+`/api/v1/wealth/education/content` (draft by one compliance user, approval by another).
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and

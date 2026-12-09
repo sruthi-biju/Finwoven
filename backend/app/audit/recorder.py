@@ -12,6 +12,22 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from app.core.logging import request_id_var
 
 
+def _clean(value: Any) -> Any:
+    """PostgreSQL jsonb cannot store NUL characters; audit details may echo untrusted input,
+    so replace them (U+FFFD) instead of failing the request."""
+    if isinstance(value, str):
+        return value.replace("\x00", "\ufffd")
+    if isinstance(value, dict):
+        return {_clean(k): _clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clean(v) for v in value]
+    return value
+
+
+def _dumps(details: dict[str, Any] | None) -> str:
+    return json.dumps(_clean(details or {}))
+
+
 async def record(
     conn: AsyncConnection,
     *,
@@ -40,7 +56,7 @@ async def record(
             "ttype": target_type,
             "tid": target_id,
             "rid": request_id_var.get(),
-            "details": json.dumps(details or {}),
+            "details": _dumps(details),
         },
     )
 
@@ -66,6 +82,6 @@ async def record_pre_auth(
             "action": action,
             "outcome": outcome,
             "rid": request_id_var.get(),
-            "details": json.dumps(details or {}),
+            "details": _dumps(details),
         },
     )
