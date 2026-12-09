@@ -28,6 +28,7 @@ NEW_TENANT_TABLES = {
     "ownership_assertion",
     "account",
     "account_holder",
+    "account_balance_snapshot",
     "deposit_terms",
     "txn",
     "loan",

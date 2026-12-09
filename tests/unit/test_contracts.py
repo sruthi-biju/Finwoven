@@ -105,6 +105,12 @@ VALID: dict[tuple[SourceSystem, str], dict[str, Any]] = {
         "channel": "upi",
         "category": "bill_payment",
     },
+    (S.CORE_BANKING, "balance_snapshot"): {
+        "account_key": "ACC-1",
+        "as_of": "2026-01-31",
+        "ledger_balance_minor": -1_500,
+        "currency": "INR",
+    },
     (S.XREF, "cross_reference"): {
         "source_system": "cards",
         "source_party_key": "CC-77",

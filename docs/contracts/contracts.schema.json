@@ -454,6 +454,45 @@
     "title": "AccountHolder",
     "type": "object"
   },
+  "core_banking.balance_snapshot": {
+    "additionalProperties": false,
+    "description": "End-of-day ledger balance as the core banking system reports it (for reconciliation).",
+    "properties": {
+      "account_key": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+        "title": "Account Key",
+        "type": "string"
+      },
+      "as_of": {
+        "format": "date",
+        "title": "As Of",
+        "type": "string"
+      },
+      "currency": {
+        "description": "ISO 4217 alphabetic code",
+        "pattern": "^[A-Z]{3}$",
+        "title": "Currency",
+        "type": "string"
+      },
+      "ledger_balance_minor": {
+        "description": "Integer minor units",
+        "maximum": 9223372036854775807,
+        "minimum": -9223372036854775808,
+        "title": "Ledger Balance Minor",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "account_key",
+      "as_of",
+      "ledger_balance_minor",
+      "currency"
+    ],
+    "title": "AccountBalanceSnapshot",
+    "type": "object"
+  },
   "core_banking.deposit_terms": {
     "additionalProperties": false,
     "properties": {

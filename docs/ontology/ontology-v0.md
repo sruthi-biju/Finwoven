@@ -62,7 +62,7 @@ nothing is merged by name.
 
 | Source system | Records | Customer key |
 |---|---|---|
-| core_banking | party, account, account_holder, deposit_terms, transaction, rm, rm_assignment, profile_fact | CIF |
+| core_banking | party, account, account_holder, balance_snapshot, deposit_terms, transaction, rm, rm_assignment, profile_fact | CIF |
 | loans | loan, loan_schedule_item, loan_repayment | loans borrower key → xref |
 | cards | card, card_limit, card_statement | cardholder key → xref |
 | wealth | wealth_holding (units and cost basis only, no prices) | investor key → xref |

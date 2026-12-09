@@ -18,8 +18,8 @@ Rules (handbook §4, §5, §6; docs/plans/phase1-plan.md):
   system_from/system_to so corrections supersede rather than edit; one current row per key.
 - Party and account rows hold current state; their full history stays in the immutable
   source_record payloads.
-- Write access: finwoven_worker (ingestion) may SELECT/INSERT/UPDATE canonical rows, never
-  DELETE. finwoven_app is read-only on canonical facts (agents never change facts).
+- Write access: finwoven_worker (landing + ingestion) may INSERT source records and
+  SELECT/INSERT/UPDATE canonical rows, never DELETE. finwoven_app is read-only on canonical facts (agents never change facts).
 - sim_truth: simulator ground truth, readable by finwoven_migrator only.
 
 Revision ID: 0003
@@ -105,6 +105,7 @@ TENANT_TABLES: tuple[str, ...] = (
     "ownership_assertion",
     "account",
     "account_holder",
+    "account_balance_snapshot",
     "deposit_terms",
     "txn",
     "loan",
@@ -351,6 +352,17 @@ def upgrade() -> None:
             WHERE (system_to IS NULL AND role = 'primary');
         CREATE INDEX account_holder_party_idx ON account_holder (institution_id, party_id)
             WHERE system_to IS NULL;
+
+        CREATE TABLE account_balance_snapshot (
+            snapshot_pk    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            institution_id uuid NOT NULL REFERENCES institution (institution_id),
+            account_id     uuid NOT NULL,
+            as_of          date NOT NULL,
+            {_money("ledger_balance_minor", non_negative=False)},
+            currency       text NOT NULL REFERENCES currency (code),{PROV},{SYSTEM_TIME},
+            {_fk("account_id", "account", "account_id")}
+        );
+        {_one_current("account_balance_snapshot", "account_id", "as_of")};
 
         CREATE TABLE deposit_terms (
             version_id     bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -671,7 +683,7 @@ def upgrade() -> None:
             TO finwoven_app, finwoven_worker;
         GRANT INSERT, UPDATE ON {canonical} TO finwoven_worker;
         GRANT INSERT, UPDATE (status, resolved_at) ON data_quality_issue TO finwoven_worker;
-        GRANT SELECT ON source_record TO finwoven_worker;
+        GRANT SELECT, INSERT ON source_record TO finwoven_worker;
         GRANT UPDATE (ingest_status, processed_at) ON source_record TO finwoven_worker;
         """
     )

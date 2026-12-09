@@ -265,6 +265,15 @@ class TransactionRecord(_Contract):
         return self
 
 
+class AccountBalanceSnapshot(_Contract):
+    """End-of-day ledger balance as the core banking system reports it (for reconciliation)."""
+
+    account_key: Key
+    as_of: date
+    ledger_balance_minor: MinorUnits
+    currency: Currency
+
+
 # ---------------------------------------------------------------------------- loans
 
 
@@ -422,6 +431,7 @@ CONTRACTS: dict[tuple[SourceSystem, str], type[_Contract]] = {
     (SourceSystem.CORE_BANKING, "account_holder"): AccountHolder,
     (SourceSystem.CORE_BANKING, "deposit_terms"): DepositTerms,
     (SourceSystem.CORE_BANKING, "transaction"): TransactionRecord,
+    (SourceSystem.CORE_BANKING, "balance_snapshot"): AccountBalanceSnapshot,
     (SourceSystem.XREF, "cross_reference"): CrossReference,
     (SourceSystem.REGISTRY, "party"): PartyRecord,
     (SourceSystem.REGISTRY, "ownership_assertion"): OwnershipAssertion,
