@@ -1,5 +1,5 @@
 # Project status
-Last updated: 2026-12-09 (supersedes the date above).
+Last updated: 2026-12-09
 Phase: 0 (native environment, connectivity, initialization) merged to main 2026-12-09 (PR 1).
 Phase 1 not started: waits for the owner's explicit go-ahead. Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
