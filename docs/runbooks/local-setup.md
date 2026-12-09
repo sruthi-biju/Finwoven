@@ -112,6 +112,12 @@ What the script cannot fix on a managed laptop, and the message you will see:
 - "blocked by a device policy (AppLocker, WDAC or similar)": IT does not allow programs to run
   from your profile folder. Ask IT to allow `%LOCALAPPDATA%\finwoven-tools`, or use another
   device.
+- "Required uv version `==0.13.13` does not match the running version": an older uv was
+  already installed and comes first on PATH. The installer adds a marked line to your
+  PowerShell profile (`Documents\WindowsPowerShell\profile.ps1` and
+  `Documents\PowerShell\profile.ps1`) so new windows use its uv; in a window that is already
+  open run `$env:Path = "$env:USERPROFILE\.local\bin;$env:Path"`. `status.ps1` shows which uv
+  a window runs.
 - "VCRUNTIME140.dll is missing": PostgreSQL needs the Microsoft Visual C++ 2015-2022 runtime,
   which most Windows devices already have; if not, ask IT to install it.
 

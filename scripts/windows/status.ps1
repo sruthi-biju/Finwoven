@@ -25,6 +25,18 @@ if (Test-UserMode) {
         if ($svc) { Write-Host ("{0,-20} {1}" -f $name, $svc.Status) } else { Write-Host ("{0,-20} not installed" -f $name) }
     }
 }
+# Which uv a command in this window runs (an older copy earlier on PATH makes uv refuse to run
+# the project: "Required uv version ... does not match").
+$uvCmd = Get-Command uv -ErrorAction SilentlyContinue
+if ($uvCmd) {
+    $uvVersion = (& $uvCmd.Source --version 2>$null | Select-Object -First 1)
+    Write-Host ("{0,-20} {1} ({2})" -f 'uv', $uvVersion, $uvCmd.Source)
+    if ($uvVersion -notmatch '^uv 0\.13\.13\b') {
+        Write-Host "  expected uv 0.13.13. Run: `$env:Path = `"`$env:USERPROFILE\.local\bin;`$env:Path`"" -ForegroundColor Yellow
+    }
+} else {
+    Write-Host ("{0,-20} not found on PATH" -f 'uv')
+}
 $ports = @(
     [int](Get-FinwovenEnv 'FINWOVEN_PG_PORT' '5432'),
     [int](Get-FinwovenEnv 'FINWOVEN_NEO4J_HTTP_PORT' '7474'),

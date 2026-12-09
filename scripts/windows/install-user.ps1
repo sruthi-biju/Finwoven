@@ -120,14 +120,43 @@ function Expand-Zip([string]$Zip, [string]$Destination) {
 }
 
 function Add-UserPath([string]$Dir) {
-    # User-level PATH (HKCU): no administrator rights needed. Also update this session.
+    # User-level PATH (HKCU), first entry: no administrator rights needed. Also this session.
     $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $parts = @($user -split ';' | Where-Object { $_ })
-    if ($parts -notcontains $Dir) {
-        [Environment]::SetEnvironmentVariable('Path', (($parts + $Dir) -join ';'), 'User')
-        Write-Host "    added $Dir to your user PATH (new terminals pick it up)"
+    $parts = @($user -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $Dir.TrimEnd('\') })
+    if (-not $user -or ($user -split ';')[0].TrimEnd('\') -ne $Dir.TrimEnd('\')) {
+        [Environment]::SetEnvironmentVariable('Path', ((@($Dir) + $parts) -join ';'), 'User')
+        Write-Host "    put $Dir first in your user PATH (new terminals pick it up)"
     }
-    if (($env:Path -split ';') -notcontains $Dir) { $env:Path = "$Dir;$env:Path" }
+    $session = @($env:Path -split ';' | Where-Object { $_ -and $_.TrimEnd('\') -ne $Dir.TrimEnd('\') })
+    $env:Path = ((@($Dir) + $session) -join ';')
+}
+
+function Repair-ShadowedTool([string]$Exe, [string]$Dir) {
+    # Windows puts the machine PATH before the user PATH, so an older copy installed for all
+    # users (or earlier in PATH) wins in new terminals. Find the copy a new terminal would run;
+    # if it is not ours, prepend our folder in your PowerShell profiles (your own files, no
+    # admin rights; remove the marked block to undo).
+    $order = @(([Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';') +
+        ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') | Where-Object { $_ })
+    $first = $null
+    foreach ($entry in $order) {
+        $candidate = Join-Path ([Environment]::ExpandEnvironmentVariables($entry)) $Exe
+        if (Test-Path $candidate -PathType Leaf) { $first = $candidate; break }
+    }
+    $ours = Join-Path $Dir $Exe
+    if (-not $first -or $first -eq $ours) { return }
+    Write-Host "    another $Exe comes first on your PATH: $first" -ForegroundColor Yellow
+    $marker = "# finwoven: use $Dir first"
+    $line = "$marker`r`nif ((`$env:Path -split ';')[0] -ne '$Dir') { `$env:Path = '$Dir;' + `$env:Path }"
+    $docs = [Environment]::GetFolderPath('MyDocuments')
+    foreach ($profileDir in @('WindowsPowerShell', 'PowerShell')) {  # Windows PowerShell 5.1 and 7
+        $profilePath = Join-Path $docs "$profileDir\profile.ps1"
+        if ((Test-Path $profilePath) -and (Select-String -Path $profilePath -SimpleMatch $marker -Quiet)) { continue }
+        New-Item -ItemType Directory -Force -Path (Split-Path $profilePath -Parent) | Out-Null
+        Add-Content -Path $profilePath -Value "`r`n$line" -Encoding UTF8
+        Write-Host "    added a line to $profilePath so new PowerShell windows use $ours"
+    }
+    Write-Host "    In a window that is already open, run: `$env:Path = '$Dir;' + `$env:Path"
 }
 
 $Backend = Join-Path $RepoRoot 'backend'
@@ -301,5 +330,8 @@ if (-not $NoStart) {
     if (-not $SkipPostgres) { Start-UserPostgres }
     if (-not $SkipNeo4j) { Start-UserNeo4j }
 }
+
+if (Test-Path (Join-Path $localBin 'uv.exe')) { Repair-ShadowedTool 'uv.exe' $localBin }
+if (-not $SkipNode) { Repair-ShadowedTool 'node.exe' (Join-Path $ToolsDir "node-v$NodeVersion-win-x64") }
 
 Write-Step 'Done. Next (same window): uv run --project backend python scripts\dev.py doctor --require-services'
