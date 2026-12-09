@@ -98,27 +98,6 @@ function Invoke-Checked([string]$Exe, [string[]]$Arguments, [string]$What) {
     if ($code -ne 0) { throw "$What failed (exit code $code)" }
 }
 
-function ConvertTo-ArgumentString([string[]]$Arguments) {
-    ($Arguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -join ' '
-}
-
-function Invoke-Unpiped([string]$Exe, [string[]]$Arguments, [string]$What) {
-    # For pg_ctl start: it leaves postgres.exe running and that process inherits open handles.
-    # Capturing pg_ctl's output through a pipe would then wait for postgres to exit, so run it
-    # with the console's own handles and only wait for pg_ctl itself.
-    $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = $Exe
-    $psi.Arguments = ConvertTo-ArgumentString $Arguments
-    $psi.UseShellExecute = $false
-    try {
-        $proc = [System.Diagnostics.Process]::Start($psi)
-    } catch {
-        throw (Get-PolicyMessage $What $Exe $_.Exception.Message)
-    }
-    $proc.WaitForExit()
-    if ($proc.ExitCode -ne 0) { throw "$What failed (exit code $($proc.ExitCode))" }
-}
-
 function Get-PgPaths {
     $bin = Get-FinwovenEnv 'FINWOVEN_PG_BIN'
     $data = Get-FinwovenEnv 'FINWOVEN_PG_DATA'
@@ -133,7 +112,17 @@ function Start-UserPostgres([int]$TimeoutSeconds = 120) {
     New-Item -ItemType Directory -Force -Path (Split-Path $p.Log -Parent) | Out-Null
     Write-Host 'starting PostgreSQL (user process)'
     # pg_ctl starts the server with a restricted token, so it also works from an admin shell.
-    Invoke-Unpiped $p.Ctl @('start', '-D', $p.Data, '-l', $p.Log, '-w', '-t', "$TimeoutSeconds") 'PostgreSQL'
+    # pg_ctl runs in its own hidden console: postgres.exe would otherwise share this terminal's
+    # console and stop when the terminal is closed (VS Code's trash-can icon does that).
+    try {
+        $ctl = Start-Process -FilePath $p.Ctl -WindowStyle Hidden -PassThru -ArgumentList @(
+            'start', '-D', "`"$($p.Data)`"", '-l', "`"$($p.Log)`"", '-w', '-t', "$TimeoutSeconds")
+    } catch {
+        throw (Get-PolicyMessage 'PostgreSQL' $p.Ctl $_.Exception.Message)
+    }
+    $null = $ctl.Handle  # keep the handle so ExitCode is available on Windows PowerShell 5.1
+    $ctl.WaitForExit()
+    if ($ctl.ExitCode -ne 0) { throw "PostgreSQL failed to start (exit code $($ctl.ExitCode)). Look at $($p.Log)" }
     Wait-LocalPort $port $TimeoutSeconds 'PostgreSQL' $p.Log
 }
 
