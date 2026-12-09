@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import auth, customers, health
+from app.api import auth, customers, health, identity
 from app.auth.rate_limit import SlidingWindowLimiter
 from app.core.db import create_engine_for
 from app.core.logging import configure_logging, get_logger
@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(customers.router)
+    app.include_router(identity.router)
     if settings.serve_web:
         mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
     return app

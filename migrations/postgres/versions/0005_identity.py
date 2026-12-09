@@ -120,6 +120,7 @@ def upgrade() -> None:
             survivor_party_id uuid NOT NULL,
             merged_party_id   uuid NOT NULL,
             case_id           bigint NOT NULL,
+            prior_status      text NOT NULL CHECK (prior_status IN ('active', 'dormant', 'closed')),
             system_from       timestamptz NOT NULL DEFAULT clock_timestamp(),
             system_to         timestamptz,
             split_by          uuid REFERENCES app_user (user_id),

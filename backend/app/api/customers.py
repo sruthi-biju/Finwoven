@@ -25,14 +25,20 @@ CustomerId = Annotated[str, Path(pattern=r"^[A-Za-z0-9._:-]{1,64}$")]
 LIST_SQL = f"""
     SELECT p.party_key, p.party_kind, p.display_name, p.segment, p.status, p.synthetic,
            (SELECT count(*) FROM account_holder h
-             WHERE h.party_id = p.party_id AND {current_version("h")})
-         + (SELECT count(*) FROM loan l WHERE l.borrower_party_id = p.party_id)
-         + (SELECT count(*) FROM card c WHERE c.cardholder_party_id = p.party_id)
+             WHERE h.party_id = ANY(ids.v) AND {current_version("h")})
+         + (SELECT count(*) FROM loan l WHERE l.borrower_party_id = ANY(ids.v))
+         + (SELECT count(*) FROM card c WHERE c.cardholder_party_id = ANY(ids.v))
          + (SELECT count(*) FROM insurance_policy i
-             WHERE i.policyholder_party_id = p.party_id AND {current_version("i")})
+             WHERE i.policyholder_party_id = ANY(ids.v) AND {current_version("i")})
          + (SELECT count(*) FROM wealth_holding w
-             WHERE w.investor_party_id = p.party_id AND {current_version("w")}) AS n
+             WHERE w.investor_party_id = ANY(ids.v) AND {current_version("w")}) AS n
     FROM party p
+    -- a survivor of merges counts the merged parties' holdings too (merged parties are hidden)
+    CROSS JOIN LATERAL (
+        SELECT array_append(array_agg(m.merged_party_id), p.party_id) AS v
+        FROM party_merge m WHERE m.survivor_party_id = p.party_id AND m.system_to IS NULL
+    ) ids
+    WHERE p.status <> 'merged'
     ORDER BY p.party_kind DESC, p.party_key
     LIMIT 200
 """  # noqa: S608 - constant aliases only

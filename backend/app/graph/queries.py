@@ -13,7 +13,8 @@ READ_QUERIES: Final[dict[str, str]] = {
     # One party and its direct neighbours (holdings, complaints, managers, related parties).
     "party.graph": """
         MATCH (p:Party {institution_id: $institution_id, party_key: $party_key})
-        OPTIONAL MATCH (p)-[r:HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->(n)
+        OPTIONAL MATCH
+            (p)-[r:HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO]->(n)
         WHERE n.institution_id = $institution_id
         WITH p, r, n ORDER BY type(r), coalesce(n.key, n.party_key)
         RETURN p {.party_id, .party_key, .kind, .display_name, .segment, .status,
@@ -55,7 +56,7 @@ WRITE_QUERIES: Final[dict[str, str]] = {
     """,
     "party.clear_links": """
         MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
-              -[r:HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY]->()
+              -[r:HOLDS|HAS_COMPLAINT|ASSIGNED_TO|OWNS|DIRECTOR_OF|EMPLOYED_BY|MERGED_INTO]->()
         DELETE r
     """,
     "party.attach_accounts": """
@@ -152,6 +153,16 @@ WRITE_QUERIES: Final[dict[str, str]] = {
         FOREACH (_ IN CASE WHEN i.relation = 'EMPLOYED_BY' THEN [1] ELSE [] END |
             MERGE (p)-[h:EMPLOYED_BY]->(o)
             SET h.valid_from = i.valid_from, h.source_event_id = $event_id)
+    """,
+    # A merged party points at its survivor (merge lineage stays in PostgreSQL).
+    "party.attach_merged_into": """
+        MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
+        UNWIND $items AS i
+        MERGE (o:Party {institution_id: $institution_id, party_id: i.id})
+        ON CREATE SET o:SYNTHETIC, o.party_key = i.key, o.display_name = i.name,
+                      o.kind = i.kind, o.synthetic = true
+        MERGE (p)-[h:MERGED_INTO]->(o)
+        SET h.source_event_id = $event_id
     """,
     "migrations.record": """
         MERGE (m:FinwovenMigration {version: $version})

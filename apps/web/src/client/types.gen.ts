@@ -61,6 +61,20 @@ export type CustomerSummary = {
 };
 
 /**
+ * Decision
+ */
+export type Decision = {
+    /**
+     * Decision
+     */
+    decision: 'approve' | 'reject';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * DependencyStatus
  */
 export type DependencyStatus = {
@@ -139,6 +153,70 @@ export type GraphNode = {
 };
 
 /**
+ * HTTPValidationError
+ */
+export type HttpValidationError = {
+    /**
+     * Detail
+     */
+    detail?: Array<ValidationError>;
+};
+
+/**
+ * IdentityCase
+ */
+export type IdentityCase = {
+    candidate: PartyRef | null;
+    /**
+     * Case Id
+     */
+    case_id: number;
+    current: PartyRef | null;
+    /**
+     * Decided At
+     */
+    decided_at: string | null;
+    /**
+     * Decision Note
+     */
+    decision_note: string | null;
+    /**
+     * Held Records
+     *
+     * Source records that waited on this case
+     */
+    held_records: number;
+    /**
+     * Matched Attributes
+     */
+    matched_attributes: Array<string>;
+    /**
+     * Opened At
+     */
+    opened_at: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Rule
+     */
+    rule: string | null;
+    /**
+     * Source Customer Key
+     */
+    source_customer_key: string;
+    /**
+     * Source System
+     */
+    source_system: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'approved' | 'rejected' | 'applied';
+};
+
+/**
  * Live
  */
 export type Live = {
@@ -160,6 +238,48 @@ export type LoginRequest = {
      * Username
      */
     username: string;
+};
+
+/**
+ * Merge
+ */
+export type Merge = {
+    /**
+     * Case Id
+     */
+    case_id: number;
+    /**
+     * Merge Id
+     */
+    merge_id: number;
+    merged: PartyRef;
+    /**
+     * Merged At
+     */
+    merged_at: string;
+    /**
+     * Split At
+     */
+    split_at: string | null;
+    survivor: PartyRef;
+};
+
+/**
+ * PartyRef
+ */
+export type PartyRef = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Status
+     */
+    status: string;
 };
 
 /**
@@ -215,6 +335,34 @@ export type UserView = {
      * Username
      */
     username: string;
+};
+
+/**
+ * ValidationError
+ */
+export type ValidationError = {
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Input
+     */
+    input?: unknown;
+    /**
+     * Location
+     */
+    loc: Array<string | number>;
+    /**
+     * Message
+     */
+    msg: string;
+    /**
+     * Error Type
+     */
+    type: string;
 };
 
 export type LoginData = {
@@ -603,3 +751,314 @@ export type HealthReadyResponses = {
 };
 
 export type HealthReadyResponse = HealthReadyResponses[keyof HealthReadyResponses];
+
+export type ListIdentityCasesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'open' | 'approved' | 'rejected' | 'applied';
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/identity/cases';
+};
+
+export type ListIdentityCasesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListIdentityCasesError = ListIdentityCasesErrors[keyof ListIdentityCasesErrors];
+
+export type ListIdentityCasesResponses = {
+    /**
+     * Response Listidentitycases
+     *
+     * Successful Response
+     */
+    200: Array<IdentityCase>;
+};
+
+export type ListIdentityCasesResponse = ListIdentityCasesResponses[keyof ListIdentityCasesResponses];
+
+export type DecideIdentityCaseData = {
+    body: Decision;
+    path: {
+        /**
+         * Case Id
+         */
+        case_id: number;
+    };
+    query?: never;
+    url: '/api/v1/identity/cases/{case_id}/decision';
+};
+
+export type DecideIdentityCaseErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type DecideIdentityCaseError = DecideIdentityCaseErrors[keyof DecideIdentityCaseErrors];
+
+export type DecideIdentityCaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: IdentityCase;
+};
+
+export type DecideIdentityCaseResponse = DecideIdentityCaseResponses[keyof DecideIdentityCaseResponses];
+
+export type ListMergesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/identity/merges';
+};
+
+export type ListMergesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListMergesError = ListMergesErrors[keyof ListMergesErrors];
+
+export type ListMergesResponses = {
+    /**
+     * Response Listmerges
+     *
+     * Successful Response
+     */
+    200: Array<Merge>;
+};
+
+export type ListMergesResponse = ListMergesResponses[keyof ListMergesResponses];
+
+export type SplitMergeData = {
+    body?: never;
+    path: {
+        /**
+         * Merge Id
+         */
+        merge_id: number;
+    };
+    query?: never;
+    url: '/api/v1/identity/merges/{merge_id}/split';
+};
+
+export type SplitMergeErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SplitMergeError = SplitMergeErrors[keyof SplitMergeErrors];
+
+export type SplitMergeResponses = {
+    /**
+     * Response Splitmerge
+     *
+     * Successful Response
+     */
+    202: {
+        [key: string]: string;
+    };
+};
+
+export type SplitMergeResponse = SplitMergeResponses[keyof SplitMergeResponses];
