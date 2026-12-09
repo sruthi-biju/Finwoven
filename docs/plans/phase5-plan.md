@@ -33,7 +33,7 @@ Rules for every sub-phase:
 - Deterministic, exact: money in minor units with currency; percentages as basis points or
   Decimal; half-open horizon bands; missing input means REVIEW_REQUIRED, never a default.
 
-## 5A in detail (this PR)
+## 5A in detail (merged: PR 9, 2026-12-09)
 
 ### Goal and exit criterion
 An RM opens a customer's Wealth tab, records a consented fact-find (goals with dates and amounts,
@@ -108,12 +108,104 @@ invariance (gender/education labels changed). Integration: scope and purpose on 
 idempotency, history and replay at a past known_at, consent withdrawal, flag off -> 404 and core
 suite green. e2e + axe for the Wealth tab.
 
-## 5B-5E outline (planned in detail at the start of each)
-- 5B: sector -> subsector -> issuer -> instrument catalog; synthetic, labelled research fixtures
-  with source rights; metric versions (historical, forecast, assumption, unknown kept apart);
-  policy/technology events with status (proposed .. withdrawn) and publication/effective/ingest
-  dates; aggregate sentiment with minimum sample (illustrative 50) and coverage; dossier versions
-  replayable; stale or unverified data blocks dependent outputs. Worker refresh per sector.
+## 5B in detail (owner go 2026-12-09: "start phase 5B")
+
+### Goal and exit criterion
+An RM or compliance user opens the Sector Research hub, picks a sector and sees a dossier as of
+any (business date, knowledge time): historical metrics with definition, period, geography, unit,
+source and release date; third-party forecasts and analyst assumptions kept apart with their
+issue date, target period and assumptions; policy and technology events on a timeline with
+their stage (proposed .. withdrawn; announcement .. commercial deployment), publication,
+effective and ingestion dates and a reviewed impact hypothesis; aggregate sentiment per window
+with sample size and coverage, suppressed when too small. Stale or unverified inputs are flagged
+and block the dependent section. A correction recorded later reproduces the earlier dossier when
+replayed at the earlier knowledge time.
+Exit: §18.12 "Market" rows pass: stale/unverified flagged; corrections reproduce historical
+dossier; proposed policy not treated as enacted; fabricated source or return rejected; public
+sentiment never linked to a named customer. Core suite passes with the flag off.
+
+### Data (migration 0015, institution-scoped, RLS forced)
+- `research_source` - registered sources: kind (regulator, statistics_agency, exchange_filing,
+  licensed_data, news, sentiment_aggregate), rights note, whether excerpts may be stored,
+  `synthetic` flag, verified by whom. Records from unregistered or unverified sources are
+  rejected.
+- `research_record` - every landed record (source, source record id, content hash, ingested_at,
+  structured payload, optional short excerpt only where rights allow); unique (source, id,
+  version) and hash dedup. No article bodies.
+- `sector` (sector -> subsector), `issuer`, `instrument` with classification versions
+  (`issuer_sector` valid/system time) - the catalog 5C builds on. Instruments carry family
+  (direct_equity, ipo, mutual_fund, etf, pre_ipo) only; fees and exposures come in 5C.
+- `sector_metric_version` - kind historical | forecast | assumption; metric key and
+  definition, value (Decimal as text) with unit/currency, geography; historical: period
+  start/end and release date; forecast: issued_at, target period, horizon, range low/high,
+  assumptions, model/source; bitemporal (valid = release/publication date onward, system time);
+  corrections supersede, never overwrite.
+- `market_event_version` - event key, sector, optional issuer, type (policy, technology,
+  corporate, macro), stage, published_at, effective_on, ingested record, impact hypothesis
+  (direction positive/negative/mixed/unknown, mechanism, horizon, confidence, counterevidence),
+  materiality, review status (unreviewed, approved, rejected, by whom); bitemporal versions.
+- `sentiment_window` - sector, window, positive/neutral/negative/unclassified counts, distinct
+  sources, spam removed, language coverage; index in basis points only when the classified
+  count reaches the minimum, else suppressed. Aggregate only: no person, account or customer
+  column exists.
+- `sector_dossier_version` - the worker's cached dossier per sector (content, cutoff, inputs,
+  stale flags); replays compute the same way at the requested point.
+
+### Pipeline (`app/market_intelligence`, deterministic)
+Fixture feed -> source check (registered, verified, rights) -> dedup by id/version and hash ->
+deterministic sector/issuer mapping (unmapped -> data-quality issue, not a guess) -> validate
+numbers (units, period order, positive values for growth maths, forecast needs issued_at and
+target period) -> stage rules (a proposed policy is never shown as enacted; withdrawal ends an
+event) -> material events wait for review (compliance, `research:review`, four eyes against the
+loader) -> versions written -> dossier refresh queued for the sector.
+
+### Calculations
+CAGR = (end/start)^(1/years) - 1 only for comparable positive values of the same metric,
+geography and unit; otherwise "not comparable" with the reason. Sector growth is labelled as
+sector revenue/output growth, never investor return; no return forecast is derived. Sentiment
+index = (positive - negative) / classified, shown in basis points, suppressed under the minimum.
+Freshness per section from policy thresholds; a stale or unverified section is flagged and its
+values are excluded from any downstream use (5C reads only non-blocked sections).
+
+### API (flagged; any signed-in RM, manager, compliance; research is not customer data)
+`GET /api/v1/sectors`, `GET /api/v1/sectors/{key}/dossier?valid_at=&known_at=`,
+`GET /api/v1/sectors/{key}/events`, `GET /api/v1/research/review` and
+`POST /api/v1/research/events/{id}/review` (research:review), `GET /api/v1/research/sources`.
+Machine clients 403 until 5E tools. Reads of research are not audited per view (public
+research), reviews are.
+
+### Synthetic fixtures and simulator
+A labelled synthetic research feed for 6-8 sectors from the handbook's example taxonomy
+(AI/semiconductors, renewable energy, energy storage, healthcare/biotech, cybersecurity,
+robotics/automation, infrastructure): sources marked synthetic, invented values clearly labelled
+"synthetic fixture", including a correction, a withdrawn proposed policy, a stale metric, an
+unverified source (rejected), a duplicate delivery, a small sentiment sample (suppressed) and a
+forecast revision. No real prices, returns, news or citations.
+
+### UI
+Sector Research hub (only when the flag is on): sector list with freshness; dossier page with
+as-of controls, metric table split into historical / forecasts / assumptions with source and
+release dates, event timeline with stage and review state, sentiment card with sample and
+coverage, stale/blocked banners, "synthetic research fixture, not advice" labels. Review queue
+for compliance.
+
+### Tests
+Unit: CAGR rules, sentiment suppression, stage transitions, freshness, validation (fabricated
+source, negative growth base, missing forecast assumptions). Integration: dedup and duplicate
+delivery, correction replay at an earlier known_at, proposed vs enacted, review four eyes,
+sentiment has no customer link (schema test), flag off -> 404. e2e + axe for the hub.
+
+### 5B plan choices (owner may flag)
+- Q1 Research is stored per institution (RLS like everything else), not as a shared cross-tenant
+  cache yet; a shared cache needs its own ADR.
+- Q2 Material events are reviewed by compliance (`research:review`, not the person who loaded
+  them) until an analyst role exists.
+- Q3 Illustrative thresholds: sentiment minimum sample 50; historical metric stale 400 days after
+  release; forecast stale 180 days after issue; sentiment window stale after 14 days.
+- Q4 The feed is a file of synthetic fixtures loaded by a dev command; no live feed or LLM
+  extraction in 5B (D18 still open).
+
+## 5C-5E outline (planned in detail at the start of each)
 - 5C: explicit interest (interested / unsure / not interested) updates the graph, not
   suitability; instrument comparison table with fees, liquidity, look-through exposure; allocation
   scenarios per goal with NumPy/Decimal, weights sum exactly to the investable amount, caps,

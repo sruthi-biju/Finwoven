@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query"
 import {
   Activity,
+  BookOpenCheck,
+  ChartNoAxesCombined,
   LayoutDashboard,
   ListChecks,
   Scale,
@@ -30,12 +32,16 @@ interface NavItem {
   label: string
   icon: ComponentType<{ className?: string }>
   roles: string[]
+  /** Shown only when the server reports this feature as enabled. */
+  feature?: "wealth"
 }
 
 const NAV: NavItem[] = [
   { to: "/portfolio", label: "Portfolio", icon: LayoutDashboard, roles: ["rm", "manager", "compliance"] },
   { to: "/customers", label: "Customers", icon: Users, roles: ["rm", "manager", "compliance"] },
   { to: "/actions", label: "Action queue", icon: ListChecks, roles: ["rm", "manager", "compliance"] },
+  { to: "/research", label: "Sector research", icon: ChartNoAxesCombined, roles: ["rm", "manager", "compliance"], feature: "wealth" },
+  { to: "/research-review", label: "Research review", icon: BookOpenCheck, roles: ["compliance"], feature: "wealth" },
   { to: "/team", label: "Team", icon: UsersRound, roles: ["manager"] },
   { to: "/identity", label: "Identity review", icon: ShieldCheck, roles: ["compliance"] },
   { to: "/rules", label: "Rule sets", icon: Scale, roles: ["compliance", "admin"] },
@@ -68,7 +74,9 @@ export function Layout() {
     await navigate("/login", { replace: true })
   }
 
-  const items = NAV.filter((n) => !user || n.roles.includes(user.role))
+  const items = NAV.filter(
+    (n) => !user || (n.roles.includes(user.role) && (!n.feature || (user.features ?? []).includes(n.feature))),
+  )
 
   return (
     <div className="flex min-h-screen">

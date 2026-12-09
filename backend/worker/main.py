@@ -17,7 +17,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.loop import loop_factory
 from app.core.settings import Settings, assert_synthetic, get_settings
 from app.graph.driver import create_driver
-from worker import insights, retention
+from worker import insights, research, retention
 from worker.outbox import heartbeat, process_batch
 
 log = get_logger("finwoven.worker")
@@ -65,6 +65,10 @@ async def run(settings: Settings, stop: asyncio.Event, *, owner: str | None = No
                 )
                 if purged:
                     log.info("assistant_gaps_purged", rows=purged)
+                if settings.feature_wealth:
+                    refreshed_sectors = await research.refresh_dossiers(engine)
+                    if refreshed_sectors:
+                        log.info("sector_dossiers_refreshed", sectors=refreshed_sectors)
                 keys = await retention.purge_wealth_requests(engine)
                 if keys:
                     log.info("wealth_requests_purged", rows=keys)

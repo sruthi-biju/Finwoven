@@ -454,6 +454,29 @@ allows, then restart. Company network: if `llm-check` cannot connect, check VPN 
 Only synthetic data is sent. The gateway belongs to someone else: use it only as its owner's
 terms allow.
 
+## 13. Phase 5B: sector research and market intelligence (optional module)
+
+Also behind `FINWOVEN_FEATURE_WEALTH`. Everything shown is a labelled synthetic research
+fixture, not market data or advice. PowerShell, from the repo:
+
+```powershell
+uv run --project backend python scripts\dev.py migrate                 # applies 0015
+# with FINWOVEN_FEATURE_WEALTH=true in .env:
+uv run --project backend python -m finwoven_sim research              # loads the synthetic feed, refreshes dossiers
+uv run --project backend python scripts\dev.py run
+```
+
+`dev.py seed` runs the research step for you when the flag is on. The load prints what it
+accepted, skipped as duplicates and rejected with reasons (unverified or unregistered source,
+excerpt not permitted, forecast without assumptions, unmapped sector, conflicting redelivery).
+
+Sign in as `rm.demo` and open **Sector research**: pick a sector, read historical figures,
+forecasts and assumptions separately, events with their stages, and aggregate sentiment. Enter a
+business date or an "as known at" time and press Replay to see what was known then. Robotics
+shows a stale flag and Cybersecurity a suppressed sentiment sample on purpose. Sign in as
+`compliance.demo` and open **Research review** to approve or reject material events; an
+approved event becomes usable in the dossier.
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and

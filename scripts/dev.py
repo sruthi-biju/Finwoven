@@ -631,6 +631,9 @@ def cmd_seed(args: argparse.Namespace) -> int:
         code = uv_run(["python", "-m", "finwoven_sim", "wealth", "--seed", str(args.seed)])
         if code != 0:
             return code
+        code = uv_run(["python", "-m", "finwoven_sim", "research", "--seed", str(args.seed)])
+        if code != 0:
+            return code
     # Link the demo RM and manager to the loaded RMs (customer scope); passwords unchanged.
     return devtools("seed-users")
 

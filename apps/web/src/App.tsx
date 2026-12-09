@@ -16,6 +16,8 @@ import { HealthPage } from "./pages/HealthPage"
 import { IdentityPage } from "./pages/IdentityPage"
 import { LoginPage } from "./pages/LoginPage"
 import { PortfolioPage } from "./pages/PortfolioPage"
+import { ResearchPage } from "./pages/ResearchPage"
+import { ResearchReviewPage } from "./pages/ResearchReviewPage"
 import { RulesPage } from "./pages/RulesPage"
 import { TeamPage } from "./pages/TeamPage"
 
@@ -68,6 +70,9 @@ const router = createBrowserRouter([
                   { path: "wealth", element: <CustomerWealthTab /> },
                 ],
               },
+              { path: "/research", element: <ResearchPage /> },
+              { path: "/research/:sectorKey", element: <ResearchPage /> },
+              { path: "/research-review", element: <ResearchReviewPage /> },
               { path: "/team", element: <TeamPage /> },
               { path: "/identity", element: <IdentityPage /> },
               { path: "/rules", element: <RulesPage /> },
