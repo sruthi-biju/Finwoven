@@ -704,6 +704,16 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return run_processes({"FINWOVEN_SERVE_WEB": "true"})
 
 
+def cmd_graph_rebuild(args: argparse.Namespace) -> int:
+    """Rebuild the Neo4j projection from PostgreSQL and compare counts (graph is derived data)."""
+    extra = ["--institution-id", args.institution_id] if args.institution_id else []
+    if args.all:
+        extra = ["--all"]
+    if args.check_only:
+        extra.append("--check-only")
+    return uv_run(["python", "-m", "worker.rebuild", *extra])
+
+
 def cmd_worker(args: argparse.Namespace) -> int:
     return uv_run(["python", "-m", "worker"])
 
@@ -867,6 +877,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--institution-id", help="default: the demo institution")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_reconcile)
+    p = sub.add_parser(
+        "graph-rebuild", help="rebuild the Neo4j projection from PostgreSQL and check counts"
+    )
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--institution-id", help="default: the demo institution")
+    g.add_argument("--all", action="store_true", help="every institution")
+    p.add_argument("--check-only", action="store_true", help="compare counts without rebuilding")
+    p.set_defaults(func=cmd_graph_rebuild)
     p = sub.add_parser("contracts", help="write the source data contracts as JSON Schema")
     p.add_argument("--check", action="store_true", help="fail if the committed schemas differ")
     p.set_defaults(func=cmd_contracts)

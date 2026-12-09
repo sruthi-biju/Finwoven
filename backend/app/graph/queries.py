@@ -56,6 +56,25 @@ _READ: dict[str, str] = {
                   .synthetic} AS party,
                neighbours[..$limit] AS neighbours, size(neighbours) AS total
     """,
+    # Graph reconciliation (worker.rebuild): parties and relationship versions per type.
+    "reconcile.party_count": """
+        MATCH (p:Party {institution_id: $institution_id}) RETURN count(p) AS n
+    """,
+    "reconcile.edge_counts": """
+        MATCH (:Party {institution_id: $institution_id})-[r:__PARTY_LINKS__]->()
+        RETURN type(r) AS rel, count(r) AS n
+    """,
+    # Tests only: every projected relationship of one institution, for rebuild comparisons.
+    "test.snapshot_institution": """
+        MATCH (p:Party {institution_id: $institution_id})-[r:__PARTY_LINKS__]->(n)
+        RETURN p.party_id AS party, type(r) AS rel, r.version_id AS version_id,
+               coalesce(n.party_id, n.account_id, n.loan_id, n.card_id, n.policy_key,
+                        n.holding_key, n.complaint_id, n.rm_id, toString(n.version_id)) AS target,
+               toString(r.valid_from) AS valid_from, toString(r.valid_to) AS valid_to,
+               toString(r.system_from) AS system_from, toString(r.system_to) AS system_to,
+               r.role AS role, r.share_bps AS share_bps
+        ORDER BY party, rel, target, version_id, system_from
+    """,
     "schema.constraints": "SHOW CONSTRAINTS YIELD name RETURN name ORDER BY name",
     "migrations.applied": """
         MATCH (m:FinwovenMigration)
@@ -216,6 +235,13 @@ _WRITE: dict[str, str] = {
     """,
     "migrations.forget": """
         MATCH (m:FinwovenMigration {version: $version}) DELETE m
+    """,
+    # Rebuild: delete one institution's projected nodes in batches (the graph is rebuildable).
+    "rebuild.delete_institution_batch": """
+        MATCH (n {institution_id: $institution_id})
+        WITH n LIMIT $batch
+        DETACH DELETE n
+        RETURN count(*) AS deleted
     """,
     "test.cleanup_institution": """
         MATCH (n {institution_id: $institution_id}) DETACH DELETE n
