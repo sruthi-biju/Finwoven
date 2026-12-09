@@ -6,6 +6,9 @@ import { graphElements, graphRows } from "./graph"
 const graph: CustomerGraph = {
   customer_id: "CIF0000001",
   synthetic: true,
+  valid_at: "2026-12-09",
+  known_at: "2026-12-09T00:00:00Z",
+  truncated: false,
   nodes: [
     { id: "customer:CIF0000001", kind: "customer", label: "A (synthetic)", key: "CIF0000001" },
     {

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses } from './types.gen';
+import type { DecideIdentityCaseData, DecideIdentityCaseErrors, DecideIdentityCaseResponses, GetCustomerGraphData, GetCustomerGraphErrors, GetCustomerGraphResponses, GetPipelineHealthData, GetPipelineHealthErrors, GetPipelineHealthResponses, HealthLiveData, HealthLiveResponses, HealthReadyData, HealthReadyErrors, HealthReadyResponses, ListCustomersData, ListCustomersErrors, ListCustomersResponses, ListIdentityCasesData, ListIdentityCasesErrors, ListIdentityCasesResponses, ListMergesData, ListMergesErrors, ListMergesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MeData, MeErrors, MeResponses, SplitMergeData, SplitMergeErrors, SplitMergeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Pipeline Health
+ */
+export const getPipelineHealth = <ThrowOnError extends boolean = false>(options?: Options<GetPipelineHealthData, ThrowOnError>): RequestResult<GetPipelineHealthResponses, GetPipelineHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetPipelineHealthResponses, GetPipelineHealthErrors, ThrowOnError>({ url: '/api/v1/admin/pipeline-health', ...options });
 
 /**
  * Login
@@ -59,3 +64,30 @@ export const healthLive = <ThrowOnError extends boolean = false>(options?: Optio
  * Ready
  */
 export const healthReady = <ThrowOnError extends boolean = false>(options?: Options<HealthReadyData, ThrowOnError>): RequestResult<HealthReadyResponses, HealthReadyErrors, ThrowOnError> => (options?.client ?? client).get<HealthReadyResponses, HealthReadyErrors, ThrowOnError>({ url: '/api/v1/health/ready', ...options });
+
+/**
+ * List Cases
+ */
+export const listIdentityCases = <ThrowOnError extends boolean = false>(options?: Options<ListIdentityCasesData, ThrowOnError>): RequestResult<ListIdentityCasesResponses, ListIdentityCasesErrors, ThrowOnError> => (options?.client ?? client).get<ListIdentityCasesResponses, ListIdentityCasesErrors, ThrowOnError>({ url: '/api/v1/identity/cases', ...options });
+
+/**
+ * Decide Case
+ */
+export const decideIdentityCase = <ThrowOnError extends boolean = false>(options: Options<DecideIdentityCaseData, ThrowOnError>): RequestResult<DecideIdentityCaseResponses, DecideIdentityCaseErrors, ThrowOnError> => (options.client ?? client).post<DecideIdentityCaseResponses, DecideIdentityCaseErrors, ThrowOnError>({
+    url: '/api/v1/identity/cases/{case_id}/decision',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Merges
+ */
+export const listMerges = <ThrowOnError extends boolean = false>(options?: Options<ListMergesData, ThrowOnError>): RequestResult<ListMergesResponses, ListMergesErrors, ThrowOnError> => (options?.client ?? client).get<ListMergesResponses, ListMergesErrors, ThrowOnError>({ url: '/api/v1/identity/merges', ...options });
+
+/**
+ * Split
+ */
+export const splitMerge = <ThrowOnError extends boolean = false>(options: Options<SplitMergeData, ThrowOnError>): RequestResult<SplitMergeResponses, SplitMergeErrors, ThrowOnError> => (options.client ?? client).post<SplitMergeResponses, SplitMergeErrors, ThrowOnError>({ url: '/api/v1/identity/merges/{merge_id}/split', ...options });

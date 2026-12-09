@@ -1,10 +1,44 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 1 (ontology, data contracts, synthetic sources, ingestion, reconciliation) implemented on
-branch claude/project-thread-lm6ot4; PR 3 to main open, CI green, waiting for the owner's review.
-Phase 0 merged to main 2026-12-09 (PR 1); docs PR 2 merged. Not production-ready.
+Phase: 2 (identity resolution and the living temporal graph) implemented on branch
+claude/project-thread-lm6ot4; Phase 2 PR to main open, waiting for the owner's review.
+Phase 1 merged 2026-12-09 (PR 3), Phase 0 merged 2026-12-09 (PR 1). Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
+
+## Phase 2 slices (plan: docs/plans/phase2-plan.md)
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0005: held records, identity review cases, merge lineage, match keys, link method on party identifiers; FORCE RLS | verified (CI ubuntu) |
+| S2 | Keyed-hash identity attributes (ADR-032, owner decision D1), match rules, candidate matching in ingestion, simulator identity scenarios and ground truth | verified (CI ubuntu) |
+| S3 | Review API (compliance only), decisions applied by the worker, non-deleting merges and splits (ADR-033) | verified (CI ubuntu) |
+| S4 | Central temporal service: as-of predicate and sequenced-update corrections (ADR-034) | verified (CI ubuntu) |
+| S5 | Versioned graph projection; `GET /customers/{id}/graph?valid_at=&known_at=`; migration 0006 first_known_at (ADR-035) | verified (CI ubuntu, real Neo4j) |
+| S6 | `dev.py graph-rebuild` with canonical vs graph count check; rebuild, stale and repeated event tests | verified (CI ubuntu, real Neo4j) |
+| S7 | `GET /api/v1/admin/pipeline-health` with measured projection lag (ADR-036) | verified (CI ubuntu) |
+| S8 | `dev.py backup` / `restore` / `reset-dev`; scratch-database drill test; CI restore drill | verified (CI ubuntu, real Neo4j) |
+| S9 | Runbook section 8, status, ADR-032..036 (proposed), PR | this handoff |
+
+Not yet run on the owner's Windows device, and the windows-2025 CI job runs only on the PR.
+
+## Phase 2 actual results (2026-12-09)
+- Cloud sandbox (PostgreSQL 16, no Neo4j): pytest 241 passed, 20 skipped (all need Neo4j);
+  ruff, ruff format, mypy --strict and import-linter clean; web tsc, eslint, vitest 16 passed.
+- Standard scale in a scratch institution of finwoven_test (1,000 retail + 100 corporate):
+  load 97 s; 1,838 records held for identity review; reconcile RESULT PASS; every injected
+  defect kind (including missing_xref 35, partial_identity 74, duplicate_onboarding 8,
+  unverified_xref 79) found with recall 1.0 and precision 1.0; 1,203 identity links checked
+  against ground truth, 0 linked to the wrong person; no temporal.superseded_other_record
+  issues (the simulator never overlaps its own facts). Synthetic data only: this shows the
+  pipeline handles the cases the simulator injects, not real-world matching accuracy.
+- CI ubuntu-24.04 with PostgreSQL 18.7 and Neo4j 2026.10.2 (run 48240022948, commit 4a1b926):
+  `dev.py verify --ci` passed; pytest 261 passed with no skips, branch coverage 87.0% (floor
+  80%); vitest 16 passed. Restore drill: backup, restore and graph rebuild (count check PASS:
+  27 parties, 91 HOLDS, 42 profile facts, 12 RM assignments, 7 OWNS, 3 DIRECTOR_OF); Neo4j
+  stopped, offline dump (331 KB) and load, count check PASS; reset-dev (159 graph nodes
+  deleted, database migrated to head) and re-seed; Playwright smoke tests 3 passed.
+- Bug found by the drill: neo4j-admin run directly from the install folder ignored the
+  service's configuration and found no database; it now gets NEO4J_CONF (fixed in 4a1b926).
 
 ## Phase 1 slices (plan: docs/plans/phase1-plan.md)
 | Slice | What | State |
@@ -99,6 +133,13 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   browser-only endpoints got 400 instead of 403.
 
 ## Requirement coverage
+- Phase 2: CORE-02 identity resolution (exact trusted IDs and verified cross-references first,
+  keyed-hash candidate matching with review, no name-only matching, merge/split lineage,
+  corrections re-project the affected parties); CORE-05 bitemporal history (central temporal
+  service, as-of graph reads, corrections preserved, current authorization on history);
+  CORE-04 living graph (versioned relationships, rebuild equals live projection, idempotent and
+  order-independent replay, measured projection lag); GOV-01 (compliance-only identity review,
+  app role never writes identity facts) and GOV-02 (audited decisions, backup and restore).
 - Phase 0 (foundation): GOV-01 tenant scope (RLS + app-layer checks), GOV-02 audit, outbox to
   graph projection with idempotent replay, synthetic-data guard.
 - Phase 1: CORE-01 ontology v0 and canonical model (retail first, corporate ownership,
@@ -111,18 +152,28 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- Review and merge PR 3 (CI green); approve or change ADR-029, ADR-030, ADR-031.
-- Run Phase 1 once on a Windows device (docs/runbooks/local-setup.md section 7) and paste the
-  output of `dev.py seed` and `dev.py reconcile`.
-- Optional: download UCI Bank Marketing and IBM AML yourself and run `finwoven_sim derive`
-  (runbook section 7); the sandbox cannot download them. Until then the simulator uses
-  documented hand-set values.
-- Explicit go-ahead before Phase 2.
+- Review and merge the Phase 2 PR (after CI); accept or change ADR-032..036 and, still open
+  from Phase 1, ADR-029..031.
+- Run runbook section 8 on a Windows device and paste the output of `graph-rebuild`,
+  `seed` (after `reset-dev --yes`) and `reconcile`. Phase 1's device run (section 7) is also
+  still pending.
+- Explicit go-ahead before Phase 3.
 - Still open from planning: code licence, runtime LLM provider and budget (Phase 4),
-  jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version) status,
-  FX rate source (fx_rate stays empty until a licensed source is chosen).
+  jurisdiction and data licences, production deployment target, ADR-009 (Neo4j version),
+  FX rate source, optional dataset derivation (runbook section 7).
 
 ## Known gaps and risks
+- Identity review has an API but no screens yet (Phase 4 UI); the as-of graph is API-only.
+- Match rules are deterministic and tested only on simulator scenarios (look-alikes, partial
+  identity, duplicate onboarding); thresholds are not calibrated on real data.
+- Historical graph reads show current node attributes (status, type); only relationships and
+  profile facts are historical. Loans, cards and complaints have a single interval from their
+  opening date and first load (no closing date modelled).
+- Rows that existed before migration 0006 take first_known_at from ingested_at, which can be
+  later than their first load: they appear slightly later in historical views, never earlier.
+- The offline Neo4j dump needs Neo4j stopped (Community edition); without it a restore
+  rebuilds the graph from PostgreSQL. Backups hold password hashes and keyed identity hashes:
+  they stay in var/ and are never uploaded.
 - Loading the standard scale takes about 100 s in the sandbox; Windows devices may be slower.
   Benchmark scale (10,000 customers) is defined but not run.
 - The customer list returns the first 200 parties; search and paging come with the Phase 4 UI.
@@ -135,18 +186,21 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Phase 2: identity resolution (deterministic rules over party identifiers and unverified
-cross-references, with review queue) and bitemporal history queries.
+Phase 3, core intelligence (CORE-06..08): deterministic cross-sell candidates with evidence and
+eligibility, churn risk flags with unknowns, explicit vs inferred needs, policies and action
+ranking, evidence records tied to both time axes. Only after the owner's go-ahead.
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 1 PR to main).
-Commands: README quick start and docs/runbooks/local-setup.md (section 7 for Phase 1).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 2 PR to main).
+Commands: README quick start and docs/runbooks/local-setup.md (section 8 for Phase 2).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)
 - Implemented: `scripts/windows/install-user.ps1` (no elevation; zips under
   %LOCALAPPDATA%\finwoven-tools), user-mode start/stop/status, runbook section 2b, CI job
   windows-user (install under a basic-user token, then doctor, migrate, seed tiny, reconcile,
   integration tests, stop/start).
-- Verified: pending the windows-user CI run; then the owner's work laptop run.
+- Verified in CI (windows-2025, commit 592ea65): install ran non-elevated; doctor, migrate,
+  seed tiny, reconcile PASS, 56 integration tests passed, stop/start cycle worked. Pending:
+  the owner's work laptop run.
 - Not verifiable here: AppLocker/WDAC or proxy rules on a specific managed laptop; the scripts
   report them with the site or folder to ask IT about.

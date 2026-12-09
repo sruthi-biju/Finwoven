@@ -3,7 +3,8 @@
 `reconcile()` runs read-only against one institution's canonical model (any role that can read
 it; RLS scopes it). It reports facts about the data, never fixes them:
 
-1 completeness   every landed record is loaded, rejected with an issue, or superseded
+1 completeness   every landed record is loaded, rejected with an issue, superseded, or held
+                 on an identity review case
 2 balances       ledger balance = opening balance + posted transactions, per source snapshot
 3 loans          schedule principal = loan principal; repaid principal <= principal; closed
                  loans fully repaid
@@ -89,6 +90,15 @@ def _completeness(conn: psycopg.Connection) -> Check:
         if count:
             check.breaks += int(count)
             check.examples.append(f"{count} rejected without an issue")
+    for (count,) in conn.execute(
+        "SELECT count(*) FROM source_record s WHERE s.ingest_status = 'held'"
+        " AND NOT EXISTS (SELECT 1 FROM identity_case_record r JOIN identity_review_case c"
+        "  ON c.institution_id = r.institution_id AND c.case_id = r.case_id"
+        "  WHERE r.source_record_pk = s.source_record_pk AND c.status IN ('open', 'approved'))"
+    ):
+        if count:
+            check.breaks += int(count)
+            check.examples.append(f"{count} held without an open review case")
     return check
 
 

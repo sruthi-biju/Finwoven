@@ -1,7 +1,17 @@
-"""Reads one party's current state from the canonical model for projection (worker role, RLS
-scoped to the event's institution). Current = latest system version whose valid interval
-contains today. Transactions stay in PostgreSQL; the graph gets holdings and relationships only
-(handbook §4)."""
+"""Reads one party's canonical state for projection (worker role, RLS scoped to the event's
+institution). Transactions stay in PostgreSQL; the graph gets holdings, relationships and
+profile facts only (handbook §4).
+
+Versioned projection (Phase 2 S5, handbook §5): every version of a versioned relationship is
+returned with its valid interval `[valid_from, valid_to)` (dates) and system interval
+`[system_from, system_to)` (UTC timestamps), so the graph can answer "as of valid date V, as
+known at K". Entities that are not versioned (loan, card, complaint) get one interval: valid from
+their opening date, known from `first_known_at`. Node attributes (status, type) are current
+values; only relationships and profile facts are historical.
+
+Merges are projected as MERGED_INTO relationships with the merge's system interval; each party
+keeps its own holdings and a reader expands a survivor through MERGED_INTO at the time asked.
+"""
 
 from __future__ import annotations
 
@@ -12,80 +22,118 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core.db import current_version, tenant_transaction
+from app.core.db import tenant_transaction
 
-# Fixed SQL: the f-strings interpolate only current_version() of constant aliases.
+# Fixed SQL, no interpolation of input.
 QUERIES: dict[str, str] = {
-    "accounts": f"""
+    "accounts": """
         SELECT a.account_id::text AS id, a.account_key AS key, a.account_type AS type,
                a.currency, a.status, a.opened_on AS opened_on, a.product_code, h.role,
-               h.valid_from
+               h.version_id, h.valid_from, h.valid_to, h.system_from, h.system_to
         FROM account_holder h JOIN account a USING (account_id)
-        WHERE h.party_id = :party_id AND {current_version("h")}
-        ORDER BY a.account_key
-    """,  # noqa: S608 - constant aliases only
+        WHERE h.party_id = :party_id
+        ORDER BY a.account_key, h.system_from, h.valid_from
+    """,
     "loans": """
         SELECT l.loan_id::text AS id, l.loan_key AS key, l.loan_type AS type, t.currency,
                l.status, t.disbursed_on AS opened_on, l.product_code, 'borrower' AS role,
-               t.disbursed_on AS valid_from
-        FROM loan l JOIN loan_terms t ON t.loan_id = l.loan_id AND t.system_to IS NULL
-             AND t.valid_to IS NULL
+               NULL::bigint AS version_id, t.disbursed_on AS valid_from, NULL::date AS valid_to,
+               l.first_known_at AS system_from, NULL::timestamptz AS system_to
+        FROM loan l
+        JOIN LATERAL (SELECT currency, disbursed_on FROM loan_terms t
+                      WHERE t.loan_id = l.loan_id ORDER BY t.system_from DESC, t.valid_from DESC
+                      LIMIT 1) t ON true
         WHERE l.borrower_party_id = :party_id
         ORDER BY l.loan_key
     """,
     "cards": """
         SELECT c.card_id::text AS id, c.card_key AS key, c.card_type AS type, c.currency,
                c.status, c.issued_on AS opened_on, c.product_code, 'cardholder' AS role,
-               c.issued_on AS valid_from
+               NULL::bigint AS version_id, c.issued_on AS valid_from, NULL::date AS valid_to,
+               c.first_known_at AS system_from, NULL::timestamptz AS system_to
         FROM card c WHERE c.cardholder_party_id = :party_id ORDER BY c.card_key
     """,
-    "policies": f"""
+    "policies": """
         SELECT p.policy_key AS id, p.policy_key AS key, p.policy_type AS type, p.currency,
                p.status, p.start_date AS opened_on, NULL AS product_code,
-               'policyholder' AS role, p.valid_from
-        FROM insurance_policy p WHERE p.policyholder_party_id = :party_id AND {current_version("p")}
-        ORDER BY p.policy_key
-    """,  # noqa: S608 - constant aliases only
-    "holdings": f"""
+               'policyholder' AS role,
+               p.version_id, p.valid_from, p.valid_to, p.system_from, p.system_to
+        FROM insurance_policy p
+        WHERE p.policyholder_party_id = :party_id
+        ORDER BY p.policy_key, p.system_from, p.valid_from
+    """,
+    "holdings": """
         SELECT w.holding_key AS id, w.holding_key AS key, w.instrument_type AS type,
                w.currency, 'active' AS status, w.valid_from AS opened_on, NULL AS product_code,
-               'investor' AS role, w.valid_from, w.instrument_ref
-        FROM wealth_holding w WHERE w.investor_party_id = :party_id AND {current_version("w")}
-        ORDER BY w.holding_key
-    """,  # noqa: S608 - constant aliases only
+               'investor' AS role, w.instrument_ref,
+               w.version_id, w.valid_from, w.valid_to, w.system_from, w.system_to
+        FROM wealth_holding w WHERE w.investor_party_id = :party_id
+        ORDER BY w.holding_key, w.system_from, w.valid_from
+    """,
     "complaints": """
         SELECT c.complaint_id::text AS id, c.complaint_key AS key, c.category AS type,
                c.severity, c.opened_at::date AS opened_on,
                (SELECT e.status FROM complaint_status_event e
                  WHERE e.complaint_id = c.complaint_id AND e.system_to IS NULL
-                 ORDER BY e.status_at DESC LIMIT 1) AS status
+                 ORDER BY e.status_at DESC LIMIT 1) AS status,
+               NULL::bigint AS version_id, c.opened_at::date AS valid_from,
+               NULL::date AS valid_to, c.first_known_at AS system_from,
+               NULL::timestamptz AS system_to
         FROM complaint c WHERE c.party_id = :party_id ORDER BY c.complaint_key
     """,
-    "managers": f"""
-        SELECT r.rm_id::text AS id, r.rm_key AS key, r.display_name, a.valid_from
+    "managers": """
+        SELECT r.rm_id::text AS id, r.rm_key AS key, r.display_name,
+               a.version_id, a.valid_from, a.valid_to, a.system_from, a.system_to
         FROM rm_assignment a JOIN relationship_manager r USING (rm_id)
-        WHERE a.party_id = :party_id AND {current_version("a")}
-    """,  # noqa: S608 - constant aliases only
-    "relations": f"""
+        WHERE a.party_id = :party_id
+        ORDER BY r.rm_key, a.system_from, a.valid_from
+    """,
+    # Only verified assertions are facts (ontology v0); unverified ones stay in PostgreSQL.
+    "relations": """
         SELECT o.party_id::text AS id, o.party_key AS key, o.display_name AS name,
-               o.party_kind AS kind, a.relation, a.share_bps, a.valid_from
+               o.party_kind AS kind, a.relation, a.share_bps,
+               a.version_id, a.valid_from, a.valid_to, a.system_from, a.system_to
         FROM ownership_assertion a JOIN party o ON o.party_id = a.object_party_id
         WHERE a.subject_party_id = :party_id AND a.verification_status = 'verified'
-          AND {current_version("a")}
-        ORDER BY o.party_key, a.relation
-    """,  # noqa: S608 - constant aliases only
+        ORDER BY o.party_key, a.relation, a.system_from, a.valid_from
+    """,
+    "profile_facts": """
+        SELECT f.version_id, f.fact_key AS key, f.fact_type AS type, f.amount_minor,
+               f.currency, f.verification_status,
+               f.valid_from, f.valid_to, f.system_from, f.system_to
+        FROM financial_profile_fact f WHERE f.party_id = :party_id
+        ORDER BY f.fact_type, f.system_from, f.valid_from
+    """,
+    # Merge lineage: merges have system time only (a merge is a decision, not a business fact).
+    "merged_into": """
+        SELECT s.party_id::text AS id, s.party_key AS key, s.display_name AS name,
+               s.party_kind AS kind, m.merge_id AS version_id,
+               NULL::date AS valid_from, NULL::date AS valid_to, m.system_from, m.system_to
+        FROM party_merge m JOIN party s ON s.party_id = m.survivor_party_id
+        WHERE m.merged_party_id = :party_id
+        ORDER BY m.system_from
+    """,
 }
 
 
 def _plain(value: Any) -> Any:
-    if isinstance(value, (date, datetime)):
-        return value.isoformat()[:10]
+    """JSON-friendly values for the Neo4j driver: dates as YYYY-MM-DD, timestamps as ISO 8601
+    with offset (the write queries convert them with date() and datetime())."""
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
     return value
+
+
+LISTS = tuple(QUERIES)
 
 
 async def read_party(
     engine: AsyncEngine, institution_id: UUID, party_id: UUID
 ) -> dict[str, Any] | None:
+    """Projection state of one party: its own attributes and every version of its outgoing
+    relationships."""
     async with tenant_transaction(engine, institution_id) as conn:
         row = (
             (

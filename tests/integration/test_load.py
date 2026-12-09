@@ -29,6 +29,9 @@ RULE_KIND = {
     "reference.parent_not_loaded": "parent_not_loaded",
     "temporal.backdated_correction": "backdated_correction",
     "timeliness.late_arrival": "late_arrival",
+    "identity.matched_link": "missing_xref",
+    "identity.candidate_match": "partial_identity",
+    "identity.possible_duplicate": "duplicate_onboarding",
 }
 
 
@@ -154,3 +157,56 @@ def test_corrections_keep_history(migrator: psycopg.Connection, loaded: uuid.UUI
     assert rows
     assert all(current == 1 for _, current, _ in rows)
     assert any(history > 0 for _, _, history in rows)
+
+
+def test_unlinkable_records_are_held_on_review_cases(
+    settings: Settings, migrator: psycopg.Connection, loaded: uuid.UUID
+) -> None:
+    """Unverified or conflicting cross-references never link silently and never drop records:
+    the records wait as `held` on an open review case (handbook §4 identity step 3)."""
+    held = migrator.execute(
+        "SELECT s.source_record_pk, c.reason, c.status FROM source_record s"
+        " LEFT JOIN identity_case_record r ON r.institution_id = s.institution_id"
+        "  AND r.source_record_pk = s.source_record_pk"
+        " LEFT JOIN identity_review_case c ON c.institution_id = r.institution_id"
+        "  AND c.case_id = r.case_id"
+        " WHERE s.institution_id = %s AND s.ingest_status = 'held'",
+        (loaded,),
+    ).fetchall()
+    assert held, "elevated defect rates must produce held records"
+    assert all(status == "open" for _, _, status in held)
+    truth = dict(
+        migrator.execute(
+            "SELECT s.source_record_pk, t.defect_kinds FROM source_record s"
+            " JOIN sim_truth.record_truth t ON t.institution_id = s.institution_id"
+            "  AND t.source_system = s.source_system AND t.source_record_id = s.source_record_id"
+            "  AND t.source_version = s.source_version"
+            " WHERE s.institution_id = %s AND s.ingest_status = 'held'",
+            (loaded,),
+        ).fetchall()
+    )
+    identity_kinds = {"unverified_xref", "xref_conflict", "parent_not_loaded", "partial_identity"}
+    assert all(identity_kinds & set(truth[pk]) for pk, _, _ in held)
+    reasons = dict(
+        migrator.execute(
+            "SELECT reason, count(*) FROM identity_review_case WHERE institution_id = %s"
+            " GROUP BY 1",
+            (loaded,),
+        ).fetchall()
+    )
+    assert reasons.get("unverified_xref", 0) > 0
+    conflicts = migrator.execute(
+        "SELECT count(*) FROM identity_review_case WHERE institution_id = %s"
+        " AND reason = 'xref_conflict'"
+        " AND (current_party_id IS NULL OR candidate_party_id = current_party_id)",
+        (loaded,),
+    ).fetchone()
+    assert conflicts == (0,)  # a conflict names both parties
+    # Re-running ingestion leaves held records waiting and opens no duplicate cases.
+    before = sum(reasons.values())
+    with psycopg.connect(settings.pg_conninfo("worker"), autocommit=True) as conn:
+        load(conn, loaded)
+    after = migrator.execute(
+        "SELECT count(*) FROM identity_review_case WHERE institution_id = %s", (loaded,)
+    ).fetchone()
+    assert after == (before,)
