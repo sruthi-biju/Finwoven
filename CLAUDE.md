@@ -10,7 +10,7 @@ SOLUTION_HANDBOOK.md (v0.2.2: §15.1 A1 local-first, §15.2 A2 review hardening)
 - No Docker, Compose, WSL requirement, Kubernetes or cloud.
 - PostgreSQL 18.7 and Neo4j Community 2026.10.2 (Java 21) as Windows services, bound to 127.0.0.1.
 - Backend: uv 0.13.13, Python 3.14, one universal backend/uv.lock (`uv sync --locked`). Frontend: Node 26.14.0, Vite.
-- Entry point: `python scripts/dev.py <doctor|init-secrets|init-db|migrate|seed-users|seed|ingest|reconcile|run|demo|gen-client|test|verify|graph-rebuild|backup|restore|reset-dev|llm-check>` (or `uv run python ...`); services via scripts/windows/*.ps1 or scripts/linux/*.sh.
+- Entry point: `python scripts/dev.py <doctor|init-secrets|init-db|migrate|seed-users|seed|ingest|reconcile|run|demo|gen-client|test|verify|graph-rebuild|backup|restore|reset-dev|llm-check|sim>` (or `uv run python ...`); services via scripts/windows/*.ps1 or scripts/linux/*.sh.
 - Config only from git-ignored .env; defaults sized for 8 GB devices and overridable.
 
 ## Architecture rules

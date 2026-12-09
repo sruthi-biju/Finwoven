@@ -372,7 +372,7 @@ Wealth is off by default; core works the same without it. To try it (PowerShell,
 python scripts/dev.py migrate                 # applies 0013
 python scripts/dev.py seed-users              # adds questionnaire v1 and policy v1 (illustrative)
 # in .env set FINWOVEN_FEATURE_WEALTH=true, then:
-uv run --project backend python -m finwoven_sim wealth --seed 42   # synthetic fact-finds
+uv run --project backend python scripts\dev.py sim wealth --seed 42   # synthetic fact-finds
 python scripts/dev.py run
 ```
 
@@ -462,7 +462,7 @@ fixture, not market data or advice. PowerShell, from the repo:
 ```powershell
 uv run --project backend python scripts\dev.py migrate                 # applies 0015
 # with FINWOVEN_FEATURE_WEALTH=true in .env:
-uv run --project backend python -m finwoven_sim research              # loads the synthetic feed, refreshes dossiers
+uv run --project backend python scripts\dev.py sim research          # loads the synthetic feed, refreshes dossiers
 uv run --project backend python scripts\dev.py run
 ```
 
@@ -476,6 +476,43 @@ business date or an "as known at" time and press Replay to see what was known th
 shows a stale flag and Cybersecurity a suppressed sentiment sample on purpose. Sign in as
 `compliance.demo` and open **Research review** to approve or reject material events; an
 approved event becomes usable in the dossier.
+
+## 14. Phase 5C: sector interest, product comparison and allocation scenarios (optional module)
+
+Also behind `FINWOVEN_FEATURE_WEALTH`. Product terms, sector breakdowns and return assumptions
+are synthetic and illustrative; a scenario is not a forecast and not advice. PowerShell:
+
+```powershell
+uv run --project backend python scripts\dev.py migrate          # applies 0016
+uv run --project backend python scripts\dev.py seed-users       # adds allocation policy v1 (illustrative)
+# with FINWOVEN_FEATURE_WEALTH=true in .env:
+uv run --project backend python scripts\dev.py sim research     # also loads product terms and simulated interests
+uv run --project backend python scripts\dev.py run
+```
+
+(`dev.py sim <args>` runs the simulator with the right import paths; plain
+`python -m finwoven_sim` fails with "No module named finwoven_sim".)
+
+Sign in as `rm.demo`, open a customer with consent and goals, then the Wealth tab:
+- **Sector interests**: what the customer said (interested, unsure, not interested), newest per
+  sector. "Record interest" adds a new answer; it orders the discussion and never makes a
+  product eligible. Each answer also appears in the graph as an INTERESTED_IN link to the sector.
+- **Products and scenarios**: pick a goal. Products that can be discussed come first, ordered by
+  goal fit, declared interest, diversification and evidence; the rest are hidden behind a button
+  with their reasons (research only, not ready, stale terms or research, lock-up after the goal,
+  not approved for distribution). IPOs and pre-IPO shares are never allocated.
+- **Allocation scenario**: enter an amount up to the verified investable surplus. The engine
+  splits it with capped equal weights (20% per product, 10% per issuer and 35% per sector,
+  looked through funds), shrinks the risky share to fit the loss budget, leaves out products
+  whose share would fall under their minimum, and keeps the rest in deposits. It shows fees,
+  downside / base / upside values after fees, the stress loss and the "no new investment"
+  alternative. Every run is stored with its inputs and policy version.
+
+Most synthetic fact-finds have declared (unverified) expenses or surplus, so readiness says
+"Review required" and every product is gated. To see a full scenario, record the two facts as
+verified (Financial facts, "Add or correct", with a note naming the document checked) and run
+the readiness check again. Compliance approves new allocation policy versions through
+`/api/v1/wealth/allocation-policies` (four eyes).
 
 ## Troubleshooting
 

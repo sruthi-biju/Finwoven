@@ -1,14 +1,30 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged 2026-12-09 (PR 9, merge
-7a92064, CI green). 5B (sector research, dated events, aggregate sentiment) IMPLEMENTED on branch
-claude/project-thread-lm6ot4, PR to main next; owner gave the go 2026-12-09. 5C-5E not started
-(one PR and owner approval per sub-phase). Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4),
-Phase 1 (PR 3), Phase 0 (PR 1). Not production-ready.
+Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged (PR 9, merge 7a92064),
+5B merged (PR 10, merge e9880b7), both CI green. 5C (sector interest, product comparison,
+allocation scenarios) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next. Owner
+standing approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass and continue without
+waiting. Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
+Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 5B slices (plan: docs/plans/phase5-plan.md, "5B in detail") - behind FINWOVEN_FEATURE_WEALTH
+## Phase 5C slices (plan: docs/plans/phase5-plan.md, "5C in detail") - behind FINWOVEN_FEATURE_WEALTH
+| Slice | What | State |
+|---|---|---|
+| S1 | Migration 0016: interest_feedback (insert-only), instrument_terms_version and instrument_exposure_version (bitemporal, loaded by the research loader), allocation_policy (four eyes, seed v1 illustrative), allocation_scenario (insert-only with inputs and result) | implemented, applied to dev and test DBs |
+| S2 | Interest API (consent required, newest per sector, party.changed outbox) and INTERESTED_IN graph projection | implemented, integration tested; graph path runs in CI (no local Neo4j) |
+| S3 | Pure engine `app/wealth/allocation.py`: gates, discussion ranking, capped equal-weight fill with look-through caps, loss-budget scaling, minimum-investment drop and refill, largest-remainder split, fees and downside/base/upside after fees, no-new-investment alternative | implemented, 19 unit tests |
+| S4 | API: candidates comparison, scenarios (amount capped at verified surplus; stored), allocation policies; simulator loads terms, exposures (one invalid exposure rejected on purpose) and 28 simulated interests; `dev.py sim` passthrough | implemented, 4 integration tests |
+| S5 | Web: Sector interests cards and dialog, product comparison table (gated products behind a toggle with reasons), scenario simulator with labels; primary hover contrast fixed | implemented; e2e + axe 8 passed twice locally with the flag on; screenshots /mnt/project-files/phase5c/ |
+| S6 | Full suite with the flag off (430 passed, 20 skipped for no local Neo4j), mypy, ruff, import contracts, docs, ADR-057..060 proposed, runbook section 14 | done locally; CI next |
+
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0016), `... dev.py
+seed-users` (allocation policy v1), then with the flag on `... dev.py sim research` (runbook
+section 14). Sections 11 and 13 now use `dev.py sim ...` (the earlier `python -m finwoven_sim`
+form fails without the simulator on the import path).
+
+## Phase 5B slices (plan: docs/plans/phase5-plan.md, "5B in detail") - MERGED (PR 10)
 | Slice | What | State |
 |---|---|---|
 | S1 | Migration 0015: research sources (rights, verification), delivery log, sectors and subsectors, issuers, instruments (catalog only), bitemporal metric versions (historical / forecast / assumption), market event versions with stages, insert-only compliance reviews, aggregate sentiment windows (no customer columns), dossier cache | implemented, applied to dev and test DBs |
@@ -307,10 +323,10 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   more node kinds now make it likelier. Fix with the graph explorer work in Phase 4.
 
 ## Next smallest task (after approval)
-Phase 5C (interest feedback and instrument matching) after the owner approves and merges the 5B PR.
+Merge the 5C PR when CI is green (standing approval), then Phase 5D (education, responses and outcome measurement).
 
 ## Session handoff
-Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5B PR to main).
+Date / branch: 2026-12-09 / claude/project-thread-lm6ot4 (Phase 5C PR to main).
 Commands: README quick start and docs/runbooks/local-setup.md (section 9 for Phase 3).
 
 ## No-admin Windows setup (separate PR from main, ADR-037 proposed)
