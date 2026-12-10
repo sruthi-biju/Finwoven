@@ -16,6 +16,7 @@ import {
   Sun,
   Users,
   ClipboardCheck,
+  Eraser,
 } from "lucide-react"
 import type { ComponentType } from "react"
 import { NavLink, Outlet, useNavigate } from "react-router"
@@ -44,6 +45,7 @@ const NAV: NavItem[] = [
   { to: "/actions", label: "Action queue", icon: ListChecks, roles: ["rm", "manager", "compliance"] },
   { to: "/research", label: "Sector research", icon: ChartNoAxesCombined, roles: ["rm", "manager", "compliance"], feature: "wealth" },
   { to: "/research-review", label: "Research review", icon: BookOpenCheck, roles: ["compliance"], feature: "wealth" },
+  { to: "/erasure-review", label: "Erasure requests", icon: Eraser, roles: ["compliance"], feature: "wealth" },
   { to: "/awareness", label: "Awareness", icon: GraduationCap, roles: ["rm", "manager", "compliance"], feature: "wealth" },
   { to: "/plan-review", label: "Plan review", icon: ClipboardCheck, roles: ["adviser"], feature: "wealth" },
   { to: "/team", label: "Team", icon: UsersRound, roles: ["manager"] },

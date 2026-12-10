@@ -21,6 +21,7 @@ import {
 import { useCustomerId } from "./CustomerPage"
 import { DiscoverySections } from "./WealthDiscovery"
 import { EducationSection } from "./WealthEducation"
+import { ErasureSection } from "./WealthErasure"
 import { PlansSection } from "./WealthPlans"
 
 const FAMILY_LABEL: Record<string, string> = {
@@ -542,6 +543,7 @@ export function CustomerWealthTab() {
   const canWrite = user?.permissions.includes("wealth:write") ?? false
   // Advisers only review plans; they do not run or store calculations (ADR-064).
   const canCalculate = user !== null && user.role !== "adviser"
+  const canErase = user?.permissions.includes("privacy:erase") ?? false
   const profile = useWealthProfile(customerId)
   const [dialog, setDialog] = useState<Dialog>(null)
   const close = () => { setDialog(null) }
@@ -643,6 +645,7 @@ export function CustomerWealthTab() {
       <DiscoverySections customerId={customerId} goals={p.goals} canWrite={canWrite} canCalculate={canCalculate} />
       <PlansSection customerId={customerId} canWrite={canWrite} />
       <EducationSection customerId={customerId} goals={p.goals} canWrite={canWrite} />
+      <ErasureSection customerId={customerId} canAsk={canWrite || canErase} />
 
       <FormDialog open={dialog === "consent"} title="Wealth fact-find consent" onClose={close}>
         <ConsentDialog customerId={customerId} current={p.consent?.status ?? null} onClose={close} />
