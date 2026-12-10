@@ -18,6 +18,7 @@ from app.core.db import create_engine_for
 from app.core.settings import Settings
 from app.graph.driver import GraphReader, create_driver
 from app.graph.queries import write_query
+from worker import insights as worker_insights
 from worker import main as worker_main
 from worker import projector
 from worker.outbox import process_batch
@@ -356,8 +357,17 @@ async def test_running_worker_wakes_on_notify(
     neo4j_namespace: list[uuid.UUID],
     enqueue: Callable[..., uuid.UUID],
     neo4j_available: None,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """With a 60 s poll interval, only NOTIFY can make the worker process within a few seconds."""
+
+    # The worker's first idle pass queues a daily insight refresh for every party with no
+    # snapshot from today; on a shared test database that can be hundreds of parties and keep
+    # it busy far longer than this test waits. The daily job is not what is tested here.
+    async def no_daily(*_args: object, **_kwargs: object) -> int:
+        return 0
+
+    monkeypatch.setattr(worker_insights, "enqueue_daily", no_daily)
     slow_poll = settings.model_copy(update={"worker_poll_seconds": 60.0})
     stop = asyncio.Event()
     task = asyncio.create_task(worker_main.run(slow_poll, stop, owner="test-notify"))

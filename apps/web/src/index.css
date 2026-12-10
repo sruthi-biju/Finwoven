@@ -5,55 +5,67 @@
 /* Design tokens (shadcn/ui naming). Light by default; `.dark` on <html> is the Obsidian-inspired
    dark theme (ADR-006). Semantic colours: success, warning, info, attention. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.002 270);
-  --foreground: oklch(0.21 0.02 270);
+  /* Visual system (docs/plans/ui-redesign-plan.md): cool navy family, one blue-to-indigo accent,
+     green/red reserved for status. Light is the same layout on cool grey and white. */
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: oklch(0.965 0.006 255);
+  --foreground: oklch(0.2 0.03 265);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.02 270);
-  --primary: oklch(0.5 0.17 285);
+  --card-foreground: oklch(0.2 0.03 265);
+  --surface-2: oklch(0.955 0.008 255);
+  --primary: oklch(0.5 0.19 268);
   /* Hover darkens in light mode and lightens in dark mode so text contrast only rises (WCAG AA). */
-  --primary-hover: oklch(0.44 0.17 285);
-  --primary-foreground: oklch(0.98 0.01 285);
-  --secondary: oklch(0.95 0.008 270);
-  --secondary-foreground: oklch(0.25 0.02 270);
-  --muted: oklch(0.955 0.006 270);
-  --muted-foreground: oklch(0.47 0.02 270);
-  --accent: oklch(0.94 0.025 285);
-  --accent-foreground: oklch(0.3 0.08 285);
-  --destructive: oklch(0.5 0.2 25);
-  --success: oklch(0.45 0.12 155);
-  --warning: oklch(0.5 0.13 65);
-  --info: oklch(0.46 0.12 240);
-  --border: oklch(0.9 0.008 270);
-  --input: oklch(0.88 0.01 270);
-  --ring: oklch(0.5 0.17 285);
-  --sidebar: oklch(0.97 0.005 270);
-  --graph-label: #2b2a3a;
+  --primary-hover: oklch(0.44 0.19 268);
+  --primary-foreground: oklch(0.985 0.005 268);
+  --brand-from: oklch(0.62 0.17 252);
+  --brand-to: oklch(0.52 0.21 278);
+  --secondary: oklch(0.945 0.01 255);
+  --secondary-foreground: oklch(0.25 0.03 265);
+  --muted: oklch(0.95 0.008 255);
+  --muted-foreground: oklch(0.46 0.025 265);
+  --accent: oklch(0.935 0.03 268);
+  --accent-foreground: oklch(0.32 0.12 268);
+  --destructive: oklch(0.52 0.2 25);
+  --success: oklch(0.47 0.12 155);
+  --warning: oklch(0.52 0.13 65);
+  --info: oklch(0.48 0.12 235);
+  --border: oklch(0.91 0.01 255);
+  --input: oklch(0.87 0.014 255);
+  --ring: oklch(0.55 0.19 268);
+  --sidebar: oklch(0.945 0.01 255);
+  --shadow-card: 0 1px 2px oklch(0.2 0.03 265 / 0.04), 0 4px 16px oklch(0.2 0.03 265 / 0.04);
+  --graph-label: #232742;
 }
 
 .dark {
-  --background: oklch(0.17 0.01 270);
-  --foreground: oklch(0.93 0.01 270);
-  --card: oklch(0.21 0.012 270);
-  --card-foreground: oklch(0.93 0.01 270);
-  --primary: oklch(0.74 0.14 290);
-  --primary-hover: oklch(0.8 0.12 290);
-  --primary-foreground: oklch(0.16 0.02 290);
-  --secondary: oklch(0.27 0.015 270);
-  --secondary-foreground: oklch(0.93 0.01 270);
-  --muted: oklch(0.25 0.012 270);
-  --muted-foreground: oklch(0.74 0.015 270);
-  --accent: oklch(0.3 0.03 290);
-  --accent-foreground: oklch(0.95 0.01 270);
-  --destructive: oklch(0.66 0.19 25);
-  --success: oklch(0.72 0.14 155);
-  --warning: oklch(0.8 0.13 80);
-  --info: oklch(0.74 0.11 240);
-  --border: oklch(0.32 0.015 270);
-  --input: oklch(0.36 0.015 270);
-  --ring: oklch(0.74 0.14 290);
-  --sidebar: oklch(0.15 0.01 270);
-  --graph-label: #e5e4f0;
+  color-scheme: dark;
+  --background: oklch(0.165 0.028 268);
+  --foreground: oklch(0.95 0.008 265);
+  --card: oklch(0.205 0.032 268);
+  --card-foreground: oklch(0.95 0.008 265);
+  --surface-2: oklch(0.245 0.034 268);
+  --primary: oklch(0.7 0.15 268);
+  --primary-hover: oklch(0.77 0.13 268);
+  --primary-foreground: oklch(0.16 0.03 268);
+  --brand-from: oklch(0.6 0.18 255);
+  --brand-to: oklch(0.48 0.22 280);
+  --secondary: oklch(0.255 0.034 268);
+  --secondary-foreground: oklch(0.95 0.008 265);
+  --muted: oklch(0.24 0.032 268);
+  --muted-foreground: oklch(0.75 0.025 265);
+  --accent: oklch(0.29 0.06 268);
+  --accent-foreground: oklch(0.96 0.01 265);
+  --destructive: oklch(0.68 0.19 25);
+  --success: oklch(0.74 0.15 158);
+  --warning: oklch(0.81 0.13 80);
+  --info: oklch(0.76 0.11 230);
+  --border: oklch(0.29 0.032 268);
+  --input: oklch(0.34 0.034 268);
+  --ring: oklch(0.7 0.15 268);
+  --sidebar: oklch(0.14 0.026 268);
+  --shadow-card: 0 1px 0 oklch(1 0 0 / 0.03) inset;
+  --graph-label: #e8e9f7;
 }
 
 @theme inline {
@@ -75,6 +87,11 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-sidebar: var(--sidebar);
+  --color-surface-2: var(--surface-2);
+  --color-brand-from: var(--brand-from);
+  --color-brand-to: var(--brand-to);
+  --shadow-card: var(--shadow-card);
+  --font-sans: "Inter", "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -82,6 +99,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 6px);
 }
 
 @layer base {
@@ -91,11 +109,72 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     font-feature-settings: "tnum" 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 30%, transparent);
+  }
+  /* Plain form controls used across pages pick up the same look as <Input>. */
+  select:not([data-unstyled]),
+  textarea:not([data-unstyled]) {
+    border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--input);
+    background-color: var(--card);
+    color: var(--foreground);
+    transition: border-color 120ms, box-shadow 120ms;
+  }
+  select:not([data-unstyled]):focus-visible,
+  textarea:not([data-unstyled]):focus-visible {
+    outline: none;
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 40%, transparent);
+  }
+  select:disabled,
+  textarea:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Blue-to-indigo brand gradient (logo mark, hero cards, primary emphasis). */
+  .bg-brand {
+    background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  }
+  .text-brand {
+    background-image: linear-gradient(90deg, var(--brand-from), var(--brand-to));
+    background-clip: text;
+    color: transparent;
+  }
+  /* Soft glow used behind the home hero and the sign-in panel. */
+  .glow-brand {
+    background-image:
+      radial-gradient(60% 50% at 70% 20%, color-mix(in oklch, var(--brand-from) 35%, transparent), transparent 70%),
+      radial-gradient(45% 40% at 20% 80%, color-mix(in oklch, var(--brand-to) 30%, transparent), transparent 70%);
+  }
+  /* Faint grid texture, like a chart background. */
+  .grid-texture {
+    background-image:
+      linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 

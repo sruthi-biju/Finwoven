@@ -16,7 +16,11 @@ const SCOPE_TEXT: Record<string, string> = {
 export function PortfolioPage() {
   const { user } = useAuth()
   const portfolio = usePortfolio()
-  const focus = useCustomers({ sort: "attention", has_service_actions: true, limit: 10 })
+  const focus = useCustomers({
+    sort: "attention",
+    has_service_actions: true,
+    limit: 10,
+  })
   const p = portfolio.data
 
   return (
@@ -24,32 +28,50 @@ export function PortfolioPage() {
       <PageHeader
         id="portfolio-title"
         title={user?.role === "manager" ? "Team portfolio" : "Portfolio"}
-        description={p ? SCOPE_TEXT[p.scope] ?? "" : "Your portfolio at a glance"}
+        description={p ? (SCOPE_TEXT[p.scope] ?? "") : "Your portfolio at a glance"}
       />
       {portfolio.isError && <ErrorState message={portfolio.error.message} />}
       {portfolio.isPending && <LoadingBlock label="Loading portfolio" rows={2} />}
       {p && (
         <div className="grid gap-6">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="Customers" value={p.customers} hint="in your scope today" />
-            <StatCard
-              label="Attention"
-              value={p.attention.attention}
-              tone="attention"
-              hint={`${p.attention.watch} more on watch`}
-            />
-            <StatCard
-              label="Service follow-ups"
-              value={p.customers_with_service_actions}
-              tone="warning"
-              hint="customers with a service action"
-            />
-            <StatCard
-              label="Open needs"
-              value={p.open_needs}
-              tone="info"
-              hint={`${p.customers_with_eligible_candidates} customers with eligible ideas`}
-            />
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="bg-brand relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 text-white shadow-lg shadow-primary/15 lg:col-span-5">
+              <div aria-hidden className="grid-texture pointer-events-none absolute inset-0 opacity-30" />
+              <p className="relative w-fit rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium">
+                Today&apos;s focus
+              </p>
+              <p className="relative mt-8 text-xl leading-snug font-semibold tracking-tight">
+                {p.attention.attention} customers flagged for attention and {p.customers_with_service_actions} with a
+                service follow-up.
+              </p>
+              <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-white/85">Flags are prompts for review, not probabilities.</span>
+                <Button asChild size="sm" className="bg-white text-[oklch(0.3_0.15_268)] shadow-none hover:bg-white/90">
+                  <Link to="/customers?sort=attention">Review now</Link>
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4 lg:col-span-7">
+              <StatCard label="Customers" value={p.customers} hint="in your scope today" />
+              <StatCard
+                label="Attention"
+                value={p.attention.attention}
+                tone="attention"
+                hint={`${p.attention.watch} more on watch`}
+              />
+              <StatCard
+                label="Service follow-ups"
+                value={p.customers_with_service_actions}
+                tone="warning"
+                hint="customers with a service action"
+              />
+              <StatCard
+                label="Open needs"
+                value={p.open_needs}
+                tone="info"
+                hint={`${p.customers_with_eligible_candidates} customers with eligible ideas`}
+              />
+            </div>
           </div>
           <Section
             title="Who needs you first"

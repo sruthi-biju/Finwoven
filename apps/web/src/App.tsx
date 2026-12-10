@@ -13,6 +13,7 @@ import { CustomersListPage } from "./pages/CustomersListPage"
 import { CustomerWealthTab } from "./pages/CustomerWealthTab"
 import { GapsPage } from "./pages/GapsPage"
 import { HealthPage } from "./pages/HealthPage"
+import { HomePage } from "./pages/HomePage"
 import { IdentityPage } from "./pages/IdentityPage"
 import { LoginPage } from "./pages/LoginPage"
 import { PlanReviewPage } from "./pages/PlanReviewPage"
@@ -26,7 +27,12 @@ import { TeamPage } from "./pages/TeamPage"
 
 function RequireAuth() {
   const { user, loading } = useAuth()
-  if (loading) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>
+  if (loading)
+    return (
+      <p role="status" className="grid min-h-screen place-items-center text-sm text-muted-foreground">
+        Loading…
+      </p>
+    )
   if (!user) return <Navigate to="/login" replace />
   return <Outlet />
 }
@@ -51,6 +57,8 @@ const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
+      // Public pages: marketing home (static copy, no data) and sign-in.
+      { index: true, element: <HomePage /> },
       { path: "/login", element: <LoginPage /> },
       {
         element: <RequireAuth />,
@@ -58,7 +66,7 @@ const router = createBrowserRouter([
           {
             element: <Layout />,
             children: [
-              { index: true, element: <HomeRedirect /> },
+              { path: "/app", element: <HomeRedirect /> },
               { path: "/portfolio", element: <PortfolioPage /> },
               { path: "/customers", element: <CustomersListPage /> },
               { path: "/actions", element: <ActionsPage /> },

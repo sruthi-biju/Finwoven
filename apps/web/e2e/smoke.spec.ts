@@ -49,6 +49,15 @@ async function signIn(page: Page, username = "rm.demo", home: RegExp = /portfoli
   await expect(page.getByRole("heading", { name: home, level: 1 })).toBeVisible()
 }
 
+test("public home page is accessible and leads to sign-in", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByRole("heading", { level: 1, name: /every relationship/i })).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.getByRole("link", { name: "Log in" }).first().click()
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByRole("heading", { name: "Sign in to Finwoven" })).toBeVisible()
+})
+
 test("login page is accessible and rejects a wrong password", async ({ page }) => {
   await page.goto("/login")
   await expect(page.getByRole("heading", { name: "Sign in to Finwoven" })).toBeVisible()

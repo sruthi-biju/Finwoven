@@ -78,6 +78,7 @@ Accepted design baseline (not implementation verification):
 ## Proposed (pending sruthi approval)
 - ADR-009: Neo4j Community 2026.10.2 with Java 21; fallback 5.26 LTS if driver 6.x ready check fails.
 - ADR-012: superseded by ADR-014 (everything runs natively).
+- ADR-072 (proposed 2026-12-10, owner UI redesign request; UI-01, UI-02, accessibility; handbook §140 kept): Visual system, public home page and platform entry route. One palette (cool navy family with a single blue-to-indigo accent, green/red only for status) defined as tokens in apps/web/src/index.css and used by the shared primitives; floating sidebar shell with greeting card, grouped navigation and a two-segment theme switch; the rounded content panel is the scroll container on desktop. Routes: `/` is a public, static home page (no data, no claims of customers or results), `/login` is the redesigned sign-in, `/app` sends a signed-in user to their role home; platform routes are unchanged and sign-out still lands on `/login`. Wide tables become keyboard-focusable only when they scroll sideways. No new dependencies, no web fonts (system stack, Inter if installed), no inline styles (CSP, ADR-019). Options considered: black surfaces (rejected: harsh for long sessions and fights graph colours); green accent (rejected: clashes with gain/status green). Rollback: revert the PR. Tests: e2e "public home page is accessible and leads to sign-in", axe on every e2e page. Plan: docs/plans/ui-redesign-plan.md.
 
 ## New ADR template
 ID / date / status (proposed, accepted, superseded)

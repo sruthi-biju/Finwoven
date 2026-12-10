@@ -7,8 +7,8 @@ import type { Theme } from "../lib/theme"
 import { Button } from "./ui/button"
 
 const PALETTE = {
-  light: { text: "#1f1d2b", halo: "#ffffff", edge: "#b9b6c8", ended: "#d6d3e0", select: "#6d5bd0", added: "#1d7a4f", changed: "#a76208", focus: "#b8691f" },
-  dark: { text: "#ecebf5", halo: "#191825", edge: "#4c4a62", ended: "#36354a", select: "#c4b8ff", added: "#6fd3a0", changed: "#f2b866", focus: "#f2b866" },
+  light: { text: "#1d2140", halo: "#ffffff", edge: "#b8bdd3", ended: "#d5d9e6", select: "#4a52d6", added: "#1d7a4f", changed: "#a76208", focus: "#b8691f" },
+  dark: { text: "#e8e9f7", halo: "#191d33", edge: "#454c70", ended: "#323853", select: "#a9b3ff", added: "#6fd3a0", changed: "#f2b866", focus: "#f2b866" },
 }
 
 /** Cytoscape draws to canvas; styles go through its own API (no inline style markup), so the
@@ -178,7 +178,7 @@ export function CustomerGraphCanvas({ elements, label, theme, selected, onSelect
         role="img"
         aria-label={label}
         data-testid="graph-canvas"
-        className="h-[30rem] w-full rounded-lg bg-muted/30"
+        className="h-[30rem] w-full rounded-xl bg-surface-2/50"
       />
       <div className="absolute right-2 top-2 flex flex-col gap-1">
         <Button size="icon-sm" variant="outline" aria-label="Zoom in" onClick={() => { zoom(1.25) }}>
