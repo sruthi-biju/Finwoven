@@ -134,3 +134,23 @@ def test_date_helpers() -> None:
     assert wi._date("31/2/2024") is None
     assert wi._minor("1130.555") == 113_056  # half-even on the paise
     assert wi._minor("nan") is None
+
+
+def test_stand_ins_keep_shape_but_no_real_name_ticker_or_price(workbook: Path) -> None:
+    real = wi.securities_import(wi.read_sheet(workbook, "Securities"), as_of=AS_OF)
+    fake = wi.stand_ins(real, seed=7)
+    assert len(fake.envelopes) == len(real.envelopes)
+    assert fake.rejected == real.rejected
+    real_keys = {e["payload"]["instrument_key"] for e in real.envelopes}
+    fake_keys = {e["payload"]["instrument_key"] for e in fake.envelopes}
+    assert not real_keys & fake_keys
+    assert all(k.startswith("WB") for k in fake_keys)
+    assert all("Synthetic" in n for n in fake.names.values())
+    assert sorted(e["payload"]["price_date"] for e in fake.envelopes) == sorted(
+        e["payload"]["price_date"] for e in real.envelopes
+    )
+    assert all(e["payload"]["price_minor"] % 5 == 0 for e in fake.envelopes)
+    cat = Catalog.model_validate(wi.stand_in_catalog(fake))
+    assert cat.sources[0].synthetic and all(i.synthetic for i in cat.instruments)
+    assert cat.sources[0].freshness_days is None
+    assert wi.stand_ins(real, seed=7).envelopes == fake.envelopes  # deterministic

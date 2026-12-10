@@ -353,7 +353,11 @@ class _Section:
 
 
 def _qty(value: Decimal | None) -> str | None:
-    return None if value is None else str(value)
+    """Quantities without trailing zeros, never in exponent form ("100", "2.5")."""
+    if value is None:
+        return None
+    text = format(value.normalize(), "f")
+    return "0" if text in {"-0", ""} else text
 
 
 def _account_section(
@@ -392,7 +396,7 @@ def _account_section(
                 "instrument_key": r.instrument_key,
                 "name": name,
                 "status": r.status,
-                "ledger_quantity": str(r.ledger_quantity),
+                "ledger_quantity": _qty(r.ledger_quantity),
                 "statement_quantity": _qty(r.statement_quantity),
                 "statement_as_of": _d(r.statement_as_of),
                 "last_verified_quantity": _qty(r.last_verified_quantity),
@@ -418,7 +422,7 @@ def _account_section(
                 "account": a.label,
                 "instrument_key": p.instrument_key,
                 "name": names.get(p.instrument_key, p.instrument_key),
-                "quantity": str(v.quantity),
+                "quantity": _qty(v.quantity),
                 "cost_minor": v.cost_minor,
                 "unit_cost_minor": _qty(p.unit_cost_minor),
                 "price_minor": v.price.price_minor if v.price else None,
@@ -617,7 +621,7 @@ async def build(
         "unmatched_income": match.unmatched_income,
         "watchlist": {
             "holdings": [
-                {"instrument_key": k, "name": names.get(k, k), "quantity": str(q)}
+                {"instrument_key": k, "name": names.get(k, k), "quantity": _qty(q)}
                 for k, q in sorted(verified.items())
             ],
             "interests": sorted(interested),

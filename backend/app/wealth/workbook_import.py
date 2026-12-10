@@ -274,3 +274,54 @@ def catalog_for(report: ImportReport) -> dict[str, Any]:
             for t in sorted(report.instruments)
         ],
     }
+
+
+STAND_IN_SOURCE = "workbook-shape-synthetic"
+
+
+def stand_ins(report: ImportReport, *, seed: int) -> ImportReport:
+    """Synthetic stand-ins with the workbook's shape (owner's choice 2026-12-10): the same number
+    of securities and the same price dates, but fictional tickers (WB001...), fictional names and
+    prices drawn at random between half and one and a half times a row's price, rounded to five
+    paise. No real name, ticker or price reaches the database. The rejection list is kept, so the
+    defects the workbook has are still reported."""
+    import random
+
+    rng = random.Random(seed)  # noqa: S311 - synthetic test data, not security
+    out = ImportReport(rejected=list(report.rejected), reasons=Counter(report.reasons))
+    mapping = {t: f"WB{n:03d}" for n, t in enumerate(sorted(report.instruments), start=1)}
+    for env in report.envelopes:
+        payload = dict(env["payload"])
+        key = mapping[str(payload["instrument_key"])]
+        factor = Decimal(rng.randint(50, 150)) / 100
+        price = int(payload["price_minor"]) * factor
+        price_minor = max(5, int((price / 5).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)) * 5)
+        out.instruments.add(key)
+        out.names[key] = f"Synthetic workbook company {key}"
+        out.envelopes.append(
+            {
+                **env,
+                "source_key": STAND_IN_SOURCE,
+                "source_record_id": f"wb-{key}-{payload['price_date']}",
+                "payload": {**payload, "instrument_key": key, "price_minor": price_minor},
+            }
+        )
+    return out
+
+
+def stand_in_catalog(report: ImportReport) -> dict[str, Any]:
+    """Catalog for the stand-ins: one synthetic source (never fresh) and fictional issuers and
+    instruments, all marked synthetic."""
+    base = catalog_for(report)
+    base["sources"][0] = {
+        **base["sources"][0],
+        "source_key": STAND_IN_SOURCE,
+        "name": "Synthetic stand-ins shaped like the owner's workbook",
+        "rights_note": "Synthetic fixture generated from the workbook's shape; no real names or "
+        "prices; no third-party rights.",
+        "synthetic": True,
+        "verified_note": "Synthetic fixture registered by the workbook import.",
+    }
+    for row in (*base["issuers"], *base["instruments"]):
+        row["synthetic"] = True
+    return base

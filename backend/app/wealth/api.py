@@ -143,6 +143,12 @@ class WriteOut(BaseModel):
         "choice",
         "education_preference",
         "plan",
+        "coverage",
+        "coverage_end",
+        "target",
+        "target_withdrawn",
+        "tracking_refresh",
+        "monthly_review",
     ]
     version_id: int
     replaced: list[int]

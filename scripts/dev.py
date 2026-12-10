@@ -643,6 +643,9 @@ def cmd_seed(args: argparse.Namespace) -> int:
     }:
         # Education journeys (5D) need the content and forms that seed-users adds.
         code = uv_run(["python", "-m", "finwoven_sim", "education", "--seed", str(args.seed)])
+        if code == 0:
+            # Broker records, prices and review cases (wealth tracking) need the targets' RM.
+            code = uv_run(["python", "-m", "finwoven_sim", "tracking", "--seed", str(args.seed)])
     return code
 
 

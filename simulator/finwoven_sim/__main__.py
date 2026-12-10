@@ -5,6 +5,8 @@ python -m finwoven_sim lifecycle --seed 42 --scale tiny      (quick check: 24 cu
 python -m finwoven_sim wealth --seed 42      (synthetic wealth fact-finds, after lifecycle)
 python -m finwoven_sim research --seed 42    (synthetic sector research fixtures)
 python -m finwoven_sim education --seed 42   (synthetic education journeys, after wealth)
+python -m finwoven_sim tracking --seed 42    (synthetic broker records and prices, after research)
+python -m finwoven_sim workbook PATH         (synthetic stand-ins shaped like a securities workbook)
 python -m finwoven_sim derive --uci FILE --ibm-aml FILE
 """
 
@@ -130,6 +132,64 @@ def education(argv: list[str]) -> int:
     return 0
 
 
+def tracking(argv: list[str]) -> int:
+    from finwoven_sim.tracking import simulate_tracking
+
+    parser = argparse.ArgumentParser(prog="finwoven_sim tracking")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args(argv)
+    r = simulate_tracking(get_settings(), DEMO_INSTITUTION_ID, seed=args.seed)
+    if not r.created:
+        print(r.note, file=sys.stderr)
+        return 1
+    cases = ", ".join(f"{k} {v}" for k, v in sorted(r.cases.items())) or "none"
+    print(
+        f"tracking for {r.customers} customers: {r.prices} prices, broker records accepted"
+        f" {r.accepted}, quarantined {r.quarantined}, rejected {r.rejected}; cases: {cases}"
+    )
+    return 0
+
+
+def workbook(argv: list[str]) -> int:
+    """Synthetic stand-ins shaped like a securities workbook (owner's choice 2026-12-10): no real
+    name, ticker or price is loaded; the import report lists every rejected row."""
+    import json
+    from datetime import UTC, datetime
+    from pathlib import Path
+
+    import psycopg
+
+    from app.market_intelligence.contracts import Catalog
+    from app.market_intelligence.loader import load
+    from app.wealth import workbook_import as wi
+
+    parser = argparse.ArgumentParser(prog="finwoven_sim workbook")
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--sheet", default="Securities")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--report-only", action="store_true", help="print the report, load nothing")
+    args = parser.parse_args(argv)
+    try:
+        rows = wi.read_sheet(args.path, args.sheet)
+    except (wi.WorkbookError, OSError, KeyError) as exc:
+        print(f"cannot read the workbook: {exc}", file=sys.stderr)
+        return 1
+    real = wi.securities_import(rows, as_of=datetime.now(UTC))
+    fake = wi.stand_ins(real, seed=args.seed)
+    report = fake.as_dict()
+    report["label"] = "Synthetic stand-ins shaped like the workbook; stale for every decision."
+    print(json.dumps({k: v for k, v in report.items() if k != "rejected_rows"}, indent=2))
+    for r in report["rejected_rows"]:
+        print(f"  row {r['row']}: {r['reason']}")
+    if args.report_only:
+        return 0
+    with psycopg.connect(get_settings().pg_conninfo("worker")) as conn:
+        res = load(conn, DEMO_INSTITUTION_ID, fake.envelopes,
+                   Catalog.model_validate(wi.stand_in_catalog(fake)))
+    print(f"loaded {res.accepted} prices, duplicates {res.duplicates}, rejected {res.rejected}")
+    return 0
+
+
 def ingest_run() -> int:
     from app.devtools.ingest import run
 
@@ -147,6 +207,10 @@ def main(argv: list[str] | None = None) -> int:
         return research(args[1:])
     if args and args[0] == "education":
         return education(args[1:])
+    if args and args[0] == "tracking":
+        return tracking(args[1:])
+    if args and args[0] == "workbook":
+        return workbook(args[1:])
     if args and args[0] == "derive":
         from finwoven_sim.derive import main as derive_main
 
