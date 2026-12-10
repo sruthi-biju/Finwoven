@@ -1,71 +1,76 @@
 @import "tailwindcss";
+@import "./assets/finwoven/styles/finwoven.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens (shadcn/ui naming). Light by default; `.dark` on <html> is the Obsidian-inspired
-   dark theme (ADR-006). Semantic colours: success, warning, info, attention. */
+/* The same semantic surfaces serve both themes, including browser-native controls. */
 :root {
-  /* Visual system (docs/plans/ui-redesign-plan.md): cool navy family, one blue-to-indigo accent,
-     green/red reserved for status. Light is the same layout on cool grey and white. */
   color-scheme: light;
-  --radius: 0.75rem;
-  --background: oklch(0.965 0.006 255);
-  --foreground: oklch(0.2 0.03 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.03 265);
-  --surface-2: oklch(0.955 0.008 255);
-  --primary: oklch(0.5 0.19 268);
-  /* Hover darkens in light mode and lightens in dark mode so text contrast only rises (WCAG AA). */
-  --primary-hover: oklch(0.44 0.19 268);
-  --primary-foreground: oklch(0.985 0.005 268);
-  --brand-from: oklch(0.62 0.17 252);
-  --brand-to: oklch(0.52 0.21 278);
-  --secondary: oklch(0.945 0.01 255);
-  --secondary-foreground: oklch(0.25 0.03 265);
-  --muted: oklch(0.95 0.008 255);
-  --muted-foreground: oklch(0.46 0.025 265);
-  --accent: oklch(0.935 0.03 268);
-  --accent-foreground: oklch(0.32 0.12 268);
-  --destructive: oklch(0.52 0.2 25);
-  --success: oklch(0.47 0.12 155);
-  --warning: oklch(0.52 0.13 65);
-  --info: oklch(0.48 0.12 235);
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.87 0.014 255);
-  --ring: oklch(0.55 0.19 268);
-  --sidebar: oklch(0.945 0.01 255);
-  --shadow-card: 0 1px 2px oklch(0.2 0.03 265 / 0.04), 0 4px 16px oklch(0.2 0.03 265 / 0.04);
-  --graph-label: #232742;
+  --radius: 1rem;
+  --background: #f2f6f3;
+  --foreground: #10251f;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --surface-2: #edf4ef;
+  --primary: #006846;
+  --primary-hover: #005236;
+  --primary-foreground: #ffffff;
+  --brand-from: #0a7955;
+  --brand-to: #064532;
+  --secondary: #e9f2ec;
+  --secondary-foreground: #173a2e;
+  --muted: #edf3ef;
+  --muted-foreground: #536760;
+  --accent: #d9f5e6;
+  --accent-foreground: #075739;
+  --destructive: #ab302c;
+  --success: #12724c;
+  --warning: #805200;
+  --info: #245f81;
+  --border: #dce8e0;
+  --input: #c4d7cc;
+  --ring: #18835f;
+  --sidebar: #f8fbf8;
+  --ambient: #a3ebc546;
+  --panel-sheen: #e8f7efaa;
+  --nav-glow: #b2f5d3;
+  --nav-outline: #9bdbbd77;
+  --button-highlight: #ffffff24;
+  --shadow-card: 0 1px 2px #1e46250a, 0 10px 28px #1c41280b;
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.165 0.028 268);
-  --foreground: oklch(0.95 0.008 265);
-  --card: oklch(0.205 0.032 268);
-  --card-foreground: oklch(0.95 0.008 265);
-  --surface-2: oklch(0.245 0.034 268);
-  --primary: oklch(0.7 0.15 268);
-  --primary-hover: oklch(0.77 0.13 268);
-  --primary-foreground: oklch(0.16 0.03 268);
-  --brand-from: oklch(0.6 0.18 255);
-  --brand-to: oklch(0.48 0.22 280);
-  --secondary: oklch(0.255 0.034 268);
-  --secondary-foreground: oklch(0.95 0.008 265);
-  --muted: oklch(0.24 0.032 268);
-  --muted-foreground: oklch(0.75 0.025 265);
-  --accent: oklch(0.29 0.06 268);
-  --accent-foreground: oklch(0.96 0.01 265);
-  --destructive: oklch(0.68 0.19 25);
-  --success: oklch(0.74 0.15 158);
-  --warning: oklch(0.81 0.13 80);
-  --info: oklch(0.76 0.11 230);
-  --border: oklch(0.29 0.032 268);
-  --input: oklch(0.34 0.034 268);
-  --ring: oklch(0.7 0.15 268);
-  --sidebar: oklch(0.14 0.026 268);
-  --shadow-card: 0 1px 0 oklch(1 0 0 / 0.03) inset;
-  --graph-label: #e8e9f7;
+  --background: #0a120f;
+  --foreground: #eef8f2;
+  --card: #121d18;
+  --card-foreground: var(--foreground);
+  --surface-2: #1b2a23;
+  --primary: #76e8b4;
+  --primary-hover: #9af6ce;
+  --primary-foreground: #072118;
+  --brand-from: #19724f;
+  --brand-to: #0a3627;
+  --secondary: #1b2a23;
+  --secondary-foreground: #e6f5ec;
+  --muted: #1c2923;
+  --muted-foreground: #abc1b5;
+  --accent: #203e30;
+  --accent-foreground: #b1f8d5;
+  --destructive: #ffa49d;
+  --success: #8aefb4;
+  --warning: #f8c879;
+  --info: #98d4ef;
+  --border: #293b32;
+  --input: #3a5044;
+  --ring: #77e9b5;
+  --sidebar: #0d1712;
+  --ambient: #278b6333;
+  --panel-sheen: #2d604327;
+  --nav-glow: #315a46;
+  --nav-outline: #5fd69a38;
+  --button-highlight: #ffffff38;
+  --shadow-card: inset 0 1px #e0ffec09, 0 14px 26px #00000027;
 }
 
 @theme inline {
@@ -106,15 +111,14 @@
   * {
     border-color: var(--border);
   }
-  body {
+  .fw {
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "tnum" 0;
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3 {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.035em;
   }
   ::selection {
     background: color-mix(in oklch, var(--primary) 30%, transparent);
@@ -145,27 +149,15 @@
 }
 
 @layer components {
-  /* Blue-to-indigo brand gradient (logo mark, hero cards, primary emphasis). */
+  .button-primary {
+    background-image: linear-gradient(170deg, var(--button-highlight), transparent 70%);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 20%, transparent), inset 0 1px var(--button-highlight);
+  }
+  .button-primary:hover {
+    box-shadow: 0 5px 19px color-mix(in srgb, var(--primary) 29%, transparent), inset 0 1px var(--button-highlight);
+  }
   .bg-brand {
     background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
-  }
-  .text-brand {
-    background-image: linear-gradient(90deg, var(--brand-from), var(--brand-to));
-    background-clip: text;
-    color: transparent;
-  }
-  /* Soft glow used behind the home hero and the sign-in panel. */
-  .glow-brand {
-    background-image:
-      radial-gradient(60% 50% at 70% 20%, color-mix(in oklch, var(--brand-from) 35%, transparent), transparent 70%),
-      radial-gradient(45% 40% at 20% 80%, color-mix(in oklch, var(--brand-to) 30%, transparent), transparent 70%);
-  }
-  /* Faint grid texture, like a chart background. */
-  .grid-texture {
-    background-image:
-      linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
-    background-size: 40px 40px;
   }
 }
 
@@ -186,6 +178,13 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
   }
 }
 @keyframes grow-x {
@@ -226,14 +225,11 @@
 @utility animate-fade-in {
   animation: fade-in 300ms ease-out both;
 }
+@utility animate-drawer-in {
+  animation: drawer-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 @layer components {
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-  .animate-pulse-ring {
-    animation: pulse-ring 1.8s ease-out infinite;
-  }
   .chart-grow-x {
     transform-origin: left center;
     transform-box: fill-box;
@@ -252,14 +248,15 @@
   .stagger > *:nth-child(5) { animation-delay: 200ms; }
   .stagger > *:nth-child(6) { animation-delay: 250ms; }
   .stagger > *:nth-child(n + 7) { animation-delay: 300ms; }
-  /* Cards lift slightly on hover. */
-  .card-hover {
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms, border-color 200ms;
-  }
-  .card-hover:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklch, var(--primary) 30%, var(--border));
-    box-shadow: 0 8px 24px color-mix(in oklch, var(--primary) 10%, transparent);
+  @media (hover: hover) {
+    .card-hover {
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms, border-color 180ms;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklch, var(--primary) 30%, var(--border));
+      box-shadow: var(--shadow-card), 0 8px 24px color-mix(in oklch, var(--primary) 10%, transparent);
+    }
   }
 }
 
@@ -294,6 +291,7 @@
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 

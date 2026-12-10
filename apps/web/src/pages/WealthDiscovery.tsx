@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import type { CandidateOut, GoalOut, InterestIn, Scenario } from "../client"
 import { FormDialog } from "../components/ActionDialogs"
+import { Donut } from "../components/charts"
 import { EmptyState, ErrorState, LoadingBlock, Section } from "../components/common"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -310,6 +311,7 @@ function yearsText(years: string): string {
 
 function ScenarioView({ s }: { s: Scenario }) {
   const { name } = useSectorName()
+  const tones = ["text-primary", "text-info", "text-warning", "text-success", "text-muted-foreground"]
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -331,6 +333,23 @@ function ScenarioView({ s }: { s: Scenario }) {
             <li key={r}>{reasonText(r, name)}</li>
           ))}
         </ul>
+      )}
+      {s.lines.length > 0 && (
+        <div className="fw-panel rounded-2xl border bg-card p-4 sm:p-5">
+          <h3 className="mb-4 text-base font-semibold">Illustrative allocation</h3>
+          <Donut
+            title="Illustrative allocation"
+            centreLabel="Scenario amount"
+            centreValue={formatMoney(s.amount_minor, s.currency)}
+            slices={s.lines.map((line, index) => ({
+              key: line.instrument_key,
+              label: line.name,
+              value: line.weight_bps,
+              display: bpsToPercent(line.weight_bps, false),
+              tone: tones[index % tones.length] ?? "text-primary",
+            }))}
+          />
+        </div>
       )}
       {s.lines.length > 0 && (
         <div className="overflow-x-auto rounded-lg border" tabIndex={0} role="region" aria-label="Scenario split">
@@ -362,7 +381,7 @@ function ScenarioView({ s }: { s: Scenario }) {
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-lg border p-3 text-sm">
+        <div className="fw-panel rounded-xl border bg-card p-4 text-sm">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">No new investment</p>
           <p className="tabular mt-1 font-medium">{formatMoney(s.no_new_investment.value_minor, s.currency)}</p>
           <p className="text-xs text-muted-foreground">
@@ -373,7 +392,7 @@ function ScenarioView({ s }: { s: Scenario }) {
           (["downside", "base", "upside"] as const).map((k) => {
             const p = s.projections?.[k]
             return p ? (
-              <div key={k} className="rounded-lg border p-3 text-sm">
+              <div key={k} className="fw-panel rounded-xl border bg-card p-4 text-sm">
                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{humanize(k)} assumption</p>
                 <p className="tabular mt-1 font-medium">{formatMoney(p.value_minor, s.currency)}</p>
                 <p className="text-xs text-muted-foreground">Gap to goal {formatMoney(p.funding_gap_minor, s.currency)}, after fees</p>

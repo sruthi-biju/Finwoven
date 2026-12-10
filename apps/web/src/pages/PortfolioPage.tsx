@@ -1,3 +1,4 @@
+import { ArrowUpRight, ClipboardList, Flag, ListChecks, Target, UsersRound } from "lucide-react"
 import { Link } from "react-router"
 
 import { Donut } from "../components/charts"
@@ -30,52 +31,56 @@ export function PortfolioPage() {
         id="portfolio-title"
         title={user?.role === "manager" ? "Team portfolio" : "Portfolio"}
         description={p ? (SCOPE_TEXT[p.scope] ?? "") : "Your portfolio at a glance"}
+        actions={<Button asChild variant="outline"><Link to="/actions"><ListChecks /> Action queue</Link></Button>}
       />
       {portfolio.isError && <ErrorState message={portfolio.error.message} />}
       {portfolio.isPending && <LoadingBlock label="Loading portfolio" rows={2} />}
       {p && (
         <div className="grid gap-6">
           <div className="grid gap-4 lg:grid-cols-12">
-            <div className="bg-brand relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 text-white shadow-lg shadow-primary/15 lg:col-span-5">
-              <div aria-hidden className="grid-texture pointer-events-none absolute inset-0 opacity-30" />
-              <p className="relative w-fit rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium">
+            <div className="fw-feature animate-fade-up relative flex min-h-56 flex-col justify-between overflow-hidden rounded-2xl border border-emerald-900/70 p-6 lg:col-span-5">
+              <p className="inline-flex items-center gap-2 self-start rounded-full border border-white/25 bg-emerald-950/50 px-3 py-1.5 text-xs font-semibold text-emerald-50">
+                <span aria-hidden className="size-1.5 rounded-full bg-emerald-200 shadow-[0_0_9px_#87efb5]" />
                 Today&apos;s focus
               </p>
-              <p className="relative mt-8 text-xl leading-snug font-semibold tracking-tight">
-                {p.attention.attention} customers flagged for attention and {p.customers_with_service_actions} with a
-                service follow-up.
-              </p>
-              <div className="relative mt-6 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-white/85">Flags are prompts for review, not probabilities.</span>
-                <Button asChild size="sm" className="bg-white text-[oklch(0.3_0.15_268)] shadow-none hover:bg-white/90">
-                  <Link to="/customers?sort=attention">Review now</Link>
+              <div className="mt-5">
+                <p className="tabular text-4xl leading-none font-bold tracking-tight">{p.customers_with_service_actions.toLocaleString("en-IN")}</p>
+                <p className="mt-2 text-sm font-medium text-emerald-50">Customers with a service follow-up</p>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-emerald-50">{p.attention.attention} flagged for attention</span>
+                <Button asChild size="sm" className="fw-light-button">
+                  <Link to="/customers?sort=attention">Review customers <ArrowUpRight /></Link>
                 </Button>
               </div>
             </div>
             <div className="stagger grid grid-cols-2 gap-4 lg:col-span-7">
-              <StatCard label="Customers" value={p.customers} hint="in your scope today" />
+              <StatCard label="Customers" value={p.customers} hint="In your scope" icon={UsersRound} />
               <StatCard
                 label="Attention"
                 value={p.attention.attention}
                 tone="attention"
                 hint={`${p.attention.watch} more on watch`}
+                icon={Flag}
               />
               <StatCard
                 label="Service follow-ups"
                 value={p.customers_with_service_actions}
                 tone="warning"
-                hint="customers with a service action"
+                hint="Customers with an action"
+                icon={ClipboardList}
               />
               <StatCard
                 label="Open needs"
                 value={p.open_needs}
                 tone="info"
                 hint={`${p.customers_with_eligible_candidates} customers with eligible ideas`}
+                icon={Target}
               />
             </div>
           </div>
           <div className="grid gap-6 xl:grid-cols-3">
-            <Section title="Attention mix" description="Latest attention tier of every customer in scope.">
+            <Section title="Attention mix" description="Latest attention tier of every customer in scope." className="xl:order-2">
               <Donut
                 title="Attention mix"
                 centreLabel="customers in scope"
@@ -94,7 +99,7 @@ export function PortfolioPage() {
                 ]}
               />
             </Section>
-            <div className="min-w-0 xl:col-span-2">
+            <div className="min-w-0 xl:order-1 xl:col-span-2">
               <Section
                 title="Who needs you first"
                 description="Customers with service actions, highest attention first."
@@ -108,7 +113,7 @@ export function PortfolioPage() {
                 {focus.isPending && <LoadingBlock label="Loading customers" />}
                 {focus.data &&
                   (focus.data.items.length ? (
-                    <CustomerTable rows={focus.data.items} caption="Customers with service actions" />
+                    <CustomerTable rows={focus.data.items} caption="Customers with service actions" compact />
                   ) : (
                     <EmptyState title="No service follow-ups today">
                       No customer in your scope has a service action in their current snapshot.

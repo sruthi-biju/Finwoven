@@ -61,11 +61,46 @@ async function signIn(page: Page, username = "rm.demo", home: RegExp = /portfoli
 
 test("public home page is accessible and leads to sign-in", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByRole("heading", { level: 1, name: /every relationship/i })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: /see the whole relationship/i })).toBeVisible()
+  await page.getByRole("button", { name: "Light theme" }).click()
   await expectNoAxeViolations(page)
-  await page.getByRole("link", { name: "Log in" }).first().click()
+  await page.getByRole("button", { name: "Dark theme" }).click()
+  await expectNoAxeViolations(page)
+  await page.getByRole("link", { name: "Explore workspace" }).click()
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole("heading", { name: "Sign in to Finwoven" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute("aria-pressed", "true")
+  await page.reload()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expectNoAxeViolations(page)
+})
+
+test("home reveals charts on scroll and respects reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 })
+  await page.goto("/")
+  const preview = page.getByRole("heading", { name: "Portfolio at a glance" })
+  await expect(preview.locator("..")).not.toHaveAttribute("data-revealed")
+  await preview.scrollIntoViewIfNeeded()
+  await expect(preview.locator("..")).toHaveAttribute("data-revealed", "")
+  await expect(page.getByRole("img", { name: "Illustrative service follow-ups completed per week" })).toBeVisible()
+  await page.getByText("View chart values").click()
+  await expect(page.getByText("Week 4", { exact: true })).toBeVisible()
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(page.locator("canvas[data-ribbon-ready]")).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Security and oversight" })).toBeVisible()
+})
+
+test("sign-in fits compact screens without page scrolling", async ({ page }) => {
+  await page.goto("/login")
+  for (const [width, height] of [[1440, 900], [1024, 600], [390, 600], [844, 390]] as const) {
+    await page.setViewportSize({ width, height })
+    const fit = await page.evaluate(() => ({
+      horizontal: document.documentElement.scrollWidth <= innerWidth,
+      vertical: document.documentElement.scrollHeight <= innerHeight,
+    }))
+    expect(fit, `${width} × ${height}`).toEqual({ horizontal: true, vertical: true })
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeInViewport()
+  }
 })
 
 test("login page is accessible and rejects a wrong password", async ({ page }) => {
@@ -74,9 +109,38 @@ test("login page is accessible and rejects a wrong password", async ({ page }) =
   await expectNoAxeViolations(page)
   await page.getByLabel("Username").fill("rm.demo")
   await page.getByLabel("Password").fill("definitely-not-the-password")
+  await page.getByRole("button", { name: "Show characters" }).click()
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "text")
+  await page.getByRole("button", { name: "Hide characters" }).click()
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password")
   await page.getByRole("button", { name: "Sign in" }).click()
   await expect(page.getByRole("alert")).toBeVisible()
   await expect(page).toHaveURL(/\/login$/)
+})
+
+test("compact workspace navigation and customer search", async ({ page }) => {
+  await signIn(page)
+  await expect(page.getByText("Today's focus", { exact: true })).toBeVisible()
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  const menu = page.getByRole("button", { name: "Open navigation" })
+  await menu.click()
+  const drawer = page.getByRole("dialog", { name: "Workspace navigation" })
+  await expect(drawer.getByRole("link", { name: "Customers" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(drawer).not.toBeVisible()
+  await expect(menu).toBeFocused()
+  const search = page.getByRole("textbox", { name: "Find a customer" })
+  await search.fill("first test query")
+  await search.press("Enter")
+  await expect(page.getByRole("textbox", { name: "Search by name or customer id" })).toHaveValue("first test query")
+  await search.fill("second test query")
+  await search.press("Enter")
+  await expect(page).toHaveURL(/q=second\+test\+query/)
+  await expect(page.getByRole("textbox", { name: "Search by name or customer id" })).toHaveValue("second test query")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
 test("sign in, health, sign out", async ({ page, context }) => {

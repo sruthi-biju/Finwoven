@@ -14,7 +14,7 @@ export interface KindMeta {
 }
 
 export const KIND_META: Record<string, KindMeta> = {
-  customer: { label: "Customer", ring: 0, shape: "ellipse", light: "#6d5bd0", dark: "#a594f9", swatch: "bg-[#6d5bd0] dark:bg-[#a594f9]" },
+  customer: { label: "Customer", ring: 0, shape: "ellipse", light: "#127950", dark: "#82efb8", swatch: "bg-[#127950] dark:bg-[#82efb8]" },
   account: { label: "Account", ring: 1, shape: "ellipse", light: "#2f6fb2", dark: "#6aa7e8", swatch: "bg-[#2f6fb2] dark:bg-[#6aa7e8]" },
   loan: { label: "Loan", ring: 1, shape: "ellipse", light: "#b4466a", dark: "#e58aa6", swatch: "bg-[#b4466a] dark:bg-[#e58aa6]" },
   card: { label: "Card", ring: 1, shape: "ellipse", light: "#b8691f", dark: "#eba765", swatch: "bg-[#b8691f] dark:bg-[#eba765]" },

@@ -1,5 +1,5 @@
 import { Inbox, TriangleAlert } from "lucide-react"
-import type { ReactNode } from "react"
+import type { ComponentType, ReactNode } from "react"
 
 import { helpFor } from "../lib/help"
 import { cn } from "../lib/utils"
@@ -20,17 +20,17 @@ export function PageHeader({
 }) {
   const help = helpFor(title)
   return (
-    <div className="animate-fade-up mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="fw-page-heading animate-fade-up flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h1 id={id} className="truncate text-[1.75rem] leading-tight font-semibold tracking-tight">
+          <h1 id={id} className="text-[clamp(1.8rem,3vw,2.375rem)] leading-tight font-bold tracking-tight">
             {title}
           </h1>
           {help && typeof title === "string" && <InfoTip text={help} label={title} className="mt-1" />}
         </div>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }
@@ -39,33 +39,39 @@ export function StatCard({
   label,
   value,
   hint,
+  icon: Icon,
   tone = "default",
 }: {
   label: string
   value: ReactNode
   hint?: ReactNode
+  icon?: ComponentType<{ className?: string }>
   tone?: "default" | "attention" | "warning" | "success" | "info"
 }) {
-  const dot = {
-    default: "bg-primary",
-    attention: "bg-destructive",
-    warning: "bg-warning",
-    success: "bg-success",
-    info: "bg-info",
+  const color = {
+    default: "text-primary",
+    attention: "text-destructive",
+    warning: "text-warning",
+    success: "text-success",
+    info: "text-info",
   }[tone]
   const help = helpFor(label)
   return (
-    <div className="card-hover relative rounded-2xl border bg-card p-5 shadow-card">
-      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <span aria-hidden className={cn("size-2 rounded-full", dot)} />
-        {label}
-        {help && <InfoTip text={help} label={label} />}
-      </p>
-      <p className="tabular mt-3 text-[1.875rem] leading-none font-semibold tracking-tight">
+    <div className="fw-stat card-hover relative min-w-0 rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-xs font-semibold text-muted-foreground sm:text-sm">
+          {label}
+          {help && <InfoTip text={help} label={label} />}
+        </p>
+        <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-lg border border-current/15 bg-current/5", color)}>
+          {Icon ? <Icon className="size-4" /> : <span className="size-2 rounded-full bg-current" />}
+        </span>
+      </div>
+      <p className="tabular mt-2 text-[clamp(1.375rem,2.5vw,2.125rem)] leading-tight font-semibold tracking-tight">
         {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
       </p>
       {hint && (
-        <p className="mt-3 inline-flex rounded-lg bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">{hint}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
       )}
     </div>
   )
@@ -129,29 +135,31 @@ export function Section({
   description,
   children,
   actions,
+  className,
 }: {
   title: string
   description?: ReactNode
   children: ReactNode
   actions?: ReactNode
+  className?: string
 }) {
   const id = `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
   const help = helpFor(title)
   return (
-    <section aria-labelledby={id} className="animate-fade-up min-w-0 rounded-2xl border bg-card shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
+    <section aria-labelledby={id} className={cn("fw-panel animate-fade-up min-w-0 rounded-2xl border bg-card shadow-card", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 pb-3 sm:px-5">
         <div>
           <div className="flex items-center gap-1.5">
-            <h2 id={id} className="scroll-mt-20 text-[1.0625rem] font-semibold tracking-tight">
+            <h2 id={id} tabIndex={-1} className="scroll-mt-32 rounded-sm text-[1.125rem] font-semibold tracking-tight">
               {title}
             </h2>
             {help && <InfoTip text={help} label={title} />}
           </div>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
+          {description && <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>}
         </div>
         {actions}
       </div>
-      <div className="px-5 pt-1 pb-5">{children}</div>
+      <div className="px-4 pt-1 pb-4 sm:px-5 sm:pb-5">{children}</div>
     </section>
   )
 }

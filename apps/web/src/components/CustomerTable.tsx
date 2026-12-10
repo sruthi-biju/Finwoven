@@ -3,12 +3,13 @@ import { Link } from "react-router"
 
 import type { CustomerSummary } from "../client"
 import { humanize } from "../lib/format"
+import { Avatar } from "./Brand"
 import { AttentionBadge } from "./common"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "./ui/table"
 
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, CustomerSummary>()
-const columns = helper.columns([
+const summaryColumns = helper.columns([
   helper.accessor("display_name", {
     header: "Customer",
     cell: (info) => {
@@ -16,11 +17,14 @@ const columns = helper.columns([
       return (
         <Link
           to={`/customers/${encodeURIComponent(c.customer_id)}`}
-          className="font-medium text-foreground hover:text-primary hover:underline"
+          className="group flex w-fit items-center gap-2.5 rounded-lg font-medium text-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {c.display_name}
-          <span className="block text-xs font-normal text-muted-foreground">
-            {c.customer_id} · {humanize(c.kind)}
+          <Avatar name={c.display_name} demo={c.display_name === "Meera Nair" ? "client" : undefined} className="size-8 text-[0.6875rem]" />
+          <span>
+            <span className="group-hover:underline">{c.display_name}</span>
+            <span className="block text-xs font-normal text-muted-foreground">
+              {c.customer_id} · {humanize(c.kind)}
+            </span>
           </span>
         </Link>
       )
@@ -38,6 +42,8 @@ const columns = helper.columns([
     header: "Open needs",
     cell: (info) => <span className="tabular">{info.getValue() ?? 0}</span>,
   }),
+])
+const detailColumns = helper.columns([
   helper.accessor("eligible_candidates", {
     header: "Eligible ideas",
     cell: (info) => <span className="tabular">{info.getValue() ?? 0}</span>,
@@ -51,9 +57,10 @@ const columns = helper.columns([
     cell: (info) => <span className="text-muted-foreground">{info.getValue() ?? "—"}</span>,
   }),
 ])
+const columns = [...summaryColumns, ...detailColumns]
 
-export function CustomerTable({ rows, caption }: { rows: CustomerSummary[]; caption: string }) {
-  const table = useTable({ features, columns, data: rows, getRowId: (row) => row.customer_id })
+export function CustomerTable({ rows, caption, compact = false }: { rows: CustomerSummary[]; caption: string; compact?: boolean }) {
+  const table = useTable({ features, columns: compact ? summaryColumns : columns, data: rows, getRowId: (row) => row.customer_id })
   return (
     <Table aria-label="Synthetic customers">
       <TableCaption className="sr-only">{caption}</TableCaption>

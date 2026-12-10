@@ -3,6 +3,7 @@ import { useState, type ReactNode, type SyntheticEvent } from "react"
 import { NavLink, useParams, useSearchParams } from "react-router"
 
 import type { Dossier, EventOut, Projection, SectorSummary, SentimentSection, Series } from "../client"
+import { Donut, TrendChart } from "../components/charts"
 import { EmptyState, ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -150,6 +151,15 @@ function Banner({ dossier }: { dossier: Dossier }) {
 
 function SeriesTable({ series }: { series: Series }) {
   const unit = unitLabel(series.unit, series.currency)
+  const minorDigits = series.unit === "currency_minor" && series.currency
+    ? new Intl.NumberFormat("en", { style: "currency", currency: series.currency }).resolvedOptions().maximumFractionDigits ?? 2
+    : 0
+  const observations = series.points.filter((point) => point.usable).map((point) => ({
+    at: Date.parse(point.period_end),
+    label: formatDate(point.period_end),
+    value: Number(point.value) / (10 ** minorDigits),
+    display: metricValue(point.value, series.unit, series.currency),
+  }))
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -168,6 +178,12 @@ function SeriesTable({ series }: { series: Series }) {
           </p>
         </div>
       </div>
+      {observations.length > 1 && (
+        <div className="mb-1 rounded-xl border bg-background/55 p-3">
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Verified observations · {unit}</p>
+          <TrendChart points={observations} title={`${humanize(series.metric_name)} verified observations in ${unit}`} table={false} />
+        </div>
+      )}
       <Table aria-label={`${humanize(series.metric_name)} history`} className="[&_td]:whitespace-normal">
         <TableHeader>
           <TableRow>
@@ -342,7 +358,6 @@ function EventCard({ event }: { event: EventOut }) {
 function SentimentCard({ s }: { s: SentimentSection }) {
   if (s.status === "none") return <p className="text-sm text-muted-foreground">No sentiment window for this date.</p>
   const classified = s.classified ?? 0
-  const share = (n: number | null | undefined) => (classified > 0 && n ? Math.round(((n * 100) / classified) * 10) / 10 : 0)
   return (
     <div className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -359,11 +374,13 @@ function SentimentCard({ s }: { s: SentimentSection }) {
           hint={`${String(s.distinct_sources ?? 0)} sources · ${(s.languages ?? []).join(", ") || "—"}`}
         />
       </div>
-      {classified > 0 && (
-        <div aria-label="Mix of classified mentions" role="img" className="flex h-2 overflow-hidden rounded-full bg-muted">
-          <span className="bg-success" style={{ width: `${String(share(s.positive))}%` }} />
-          <span className="bg-muted-foreground/40" style={{ width: `${String(share(s.neutral))}%` }} />
-          <span className="bg-destructive" style={{ width: `${String(share(s.negative))}%` }} />
+      {classified > 0 && s.positive != null && s.neutral != null && s.negative != null && (
+        <div className="rounded-xl border bg-background/55 p-4">
+          <Donut title="Mix of classified mentions" total={classified} centreLabel="classified mentions" slices={[
+            { key: "positive", label: "Positive", value: s.positive, tone: "text-success" },
+            { key: "neutral", label: "Neutral", value: s.neutral, tone: "text-muted-foreground" },
+            { key: "negative", label: "Negative", value: s.negative, tone: "text-destructive" },
+          ]} />
         </div>
       )}
       <p className="text-xs text-muted-foreground">

@@ -1,29 +1,24 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { ChevronLeft, LockKeyhole, Network, ShieldCheck, UserRoundSearch } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, LockKeyhole } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Link, Navigate, useNavigate } from "react-router"
 
 import { login } from "../client"
-import { PublicHeader } from "../components/PublicHeader"
+import { Brand } from "../components/Brand"
+import { ThemeSwitch } from "../components/Layout"
 import { Alert, AlertDescription } from "../components/ui/alert"
-import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import { Input } from "../components/ui/input"
 import { problemMessage, setCsrfToken } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { loginSchema, type LoginValues } from "../lib/login-schema"
 
-const POINTS = [
-  { icon: UserRoundSearch, text: "Customer 360 across every product" },
-  { icon: Network, text: "A living relationship graph" },
-  { icon: ShieldCheck, text: "Human review before any action" },
-]
-
 export function LoginPage() {
   const { user, refresh } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" },
@@ -45,34 +40,31 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip">
-      <div aria-hidden className="glow-brand pointer-events-none absolute inset-0 opacity-70" />
-      <PublicHeader sections={false} />
-      <main
-        id="main"
-        className="relative mx-auto grid w-full max-w-[75rem] flex-1 items-center gap-10 px-4 pb-16 md:px-6 lg:grid-cols-2"
-      >
-        <section aria-labelledby="signin-title" className="mx-auto w-full max-w-md lg:mx-0">
-          <div className="animate-fade-up rounded-[1.5rem] border bg-card p-7 shadow-xl shadow-primary/5 sm:p-8">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              <ChevronLeft aria-hidden className="size-4" />
-              Back to home
-            </Link>
-            <h1 id="signin-title" className="mt-5 text-[1.75rem] leading-tight font-semibold tracking-tight">
-              Sign in to Finwoven
-            </h1>
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              Use a demo user from the seed script.
-              <Badge variant="outline">
-                <span aria-hidden className="size-1.5 rounded-full bg-success" />
-                Synthetic data only
-              </Badge>
-            </p>
-            <form className="mt-7 grid gap-5" noValidate onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}>
-              <div className="grid gap-2">
+    <main id="main" className="fw-signin fw-workspace grid min-h-dvh">
+      <div className="fw-login fw-signin-art relative flex items-center border-b border-emerald-900/50 px-6 py-4 md:items-start md:border-r md:border-b-0 md:p-10 lg:p-12">
+        <Link to="/" className="inline-flex self-start rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+          <Brand onDark />
+        </Link>
+        <p className="absolute right-8 bottom-8 left-10 hidden max-w-sm text-3xl font-semibold text-white lg:block">
+          See the whole relationship.
+        </p>
+      </div>
+      <div className="flex min-w-0 flex-col">
+        <header className="fw-signin-header flex items-center justify-between gap-3 px-6 sm:px-9">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft aria-hidden className="size-4" /> Back to home
+          </Link>
+          <ThemeSwitch />
+        </header>
+        <section aria-labelledby="signin-title" className="fw-signin-body flex flex-1 items-center justify-center px-5 sm:px-8">
+          <div className="fw-panel fw-signin-card animate-fade-in w-full max-w-[29rem] rounded-[1.75rem] border bg-card shadow-card">
+            <h1 id="signin-title" className="text-[clamp(1.75rem,3vw,2.75rem)] leading-tight font-bold">Sign in to Finwoven</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Use your Finwoven demo account.</p>
+            <form className="fw-signin-form grid" noValidate onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}>
+              <div className="grid gap-1.5">
                 <label htmlFor="username" className="text-sm font-medium">
                   Username
                 </label>
@@ -90,19 +82,32 @@ export function LoginPage() {
                   </p>
                 )}
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-1.5">
                 <label htmlFor="password" className="text-sm font-medium">
                   Password
                 </label>
-                <Input
-                  id="password"
-                  type="password"
-                  className="h-11"
-                  autoComplete="current-password"
-                  aria-invalid={errors.password ? true : undefined}
-                  aria-describedby={errors.password ? "password-error" : undefined}
-                  {...form.register("password")}
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    className="h-11 pr-12"
+                    autoComplete="current-password"
+                    aria-invalid={errors.password ? true : undefined}
+                    aria-describedby={errors.password ? "password-error" : undefined}
+                    {...form.register("password")}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground"
+                    aria-label={showPassword ? "Hide characters" : "Show characters"}
+                    aria-controls="password"
+                    onClick={() => { setShowPassword(!showPassword) }}
+                  >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </Button>
+                </div>
                 {errors.password && (
                   <p id="password-error" className="text-sm text-destructive">
                     {errors.password.message}
@@ -110,7 +115,7 @@ export function LoginPage() {
                 )}
               </div>
               {error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="px-3 py-2">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
@@ -118,35 +123,13 @@ export function LoginPage() {
                 {isSubmitting ? "Signing in…" : "Sign in"}
               </Button>
             </form>
-            <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+            <p className="fw-signin-note flex items-start gap-2 border-t text-xs leading-relaxed text-muted-foreground">
               <LockKeyhole aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-              Your session is kept in a secure, HTTP-only cookie. Every page you open is limited to your role.
+              Demo workspace · Synthetic data only
             </p>
           </div>
         </section>
-        <aside aria-label="About Finwoven" className="hidden lg:block">
-          <div className="bg-brand animate-fade-up relative overflow-hidden rounded-[1.75rem] p-10 text-white shadow-2xl shadow-primary/20 [animation-delay:120ms]">
-            <div aria-hidden className="grid-texture pointer-events-none absolute inset-0 opacity-40" />
-            <div className="relative">
-              <p className="text-sm font-medium text-white/85">Relationship intelligence</p>
-              <p className="mt-3 text-[2rem] leading-tight font-semibold tracking-tight">
-                See the whole relationship, with the evidence behind every insight.
-              </p>
-              <ul className="stagger mt-8 grid gap-3">
-                {POINTS.map(({ icon: Icon, text }) => (
-                  <li
-                    key={text}
-                    className="flex items-center gap-3 rounded-2xl bg-white/12 px-4 py-3 text-sm backdrop-blur"
-                  >
-                    <Icon aria-hidden className="size-4 shrink-0" />
-                    {text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </aside>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }

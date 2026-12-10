@@ -41,6 +41,11 @@ export function CustomersListPage() {
   const canExport = user?.role === "rm" || user?.role === "manager"
   const q = params.get("q") ?? ""
   const [draft, setDraft] = useState(q)
+  const [lastSearch, setLastSearch] = useState(q)
+  if (lastSearch !== q) {
+    setLastSearch(q)
+    if (draft.trim() !== q) setDraft(q)
+  }
   const sort = pick(SORTS, params.get("sort"), "attention")
   const attention = pick(TIERS, params.get("attention"), "")
   const kind = pick(KINDS, params.get("kind"), "")
@@ -58,10 +63,19 @@ export function CustomersListPage() {
 
   // Search as you type, a moment after the last key.
   useEffect(() => {
-    if (draft === q) return
-    const t = window.setTimeout(() => { update({ q: draft.trim() }); }, 300)
+    const query = draft.trim()
+    if (query === q) return
+    const t = window.setTimeout(() => {
+      setParams((current) => {
+        const next = new URLSearchParams(current)
+        if (query) next.set("q", query)
+        else next.delete("q")
+        next.delete("page")
+        return next
+      }, { replace: true })
+    }, 300)
     return () => { window.clearTimeout(t); }
-  }, [draft])
+  }, [draft, q, setParams])
 
   const query: CustomerQuery = {
     sort,
@@ -93,8 +107,8 @@ export function CustomersListPage() {
           )
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2" role="search">
-        <div className="relative min-w-64 flex-1">
+      <div className="fw-panel mb-4 flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 shadow-card" role="search" aria-label="Filter customer list">
+        <div className="relative min-w-0 basis-full sm:min-w-56 sm:flex-1 sm:basis-auto">
           <Search aria-hidden className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
           <Input
             aria-label="Search by name or customer id"
@@ -126,7 +140,7 @@ export function CustomersListPage() {
           ))}
         </select>
       </div>
-      <div className="rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
         {customers.isError && (
           <div className="p-4">
             <ErrorState message={customers.error.message} />

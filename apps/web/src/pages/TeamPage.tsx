@@ -1,3 +1,4 @@
+import { CheckCircle2, Clock3, Inbox, ListChecks } from "lucide-react"
 import { useSearchParams } from "react-router"
 
 import { BarList } from "../components/charts"
@@ -71,23 +72,26 @@ export function TeamPage() {
       {data && (
         <>
           <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Open" value={sum((m) => m.open)} hint="Follow-ups being worked" />
+            <StatCard label="Open" value={sum((m) => m.open)} hint="Follow-ups being worked" icon={Inbox} />
             <StatCard
               label="Overdue"
               value={sum((m) => m.overdue)}
               hint="Open past their due date"
               tone={sum((m) => m.overdue) > 0 ? "warning" : "success"}
+              icon={Clock3}
             />
             <StatCard
               label="Awaiting approval"
               value={sum((m) => m.awaiting_approval)}
               hint="Sales follow-ups to review"
               tone="info"
+              icon={ListChecks}
             />
             <StatCard
               label={`Closed, last ${String(windowDays)} days`}
               value={sum((m) => m.closed_in_window)}
               hint={`${String(data.useful)} of ${String(data.feedback_given)} feedback marked useful`}
+              icon={CheckCircle2}
             />
           </div>
           {data.members.length === 0 ? (
@@ -95,9 +99,9 @@ export function TeamPage() {
               Follow-ups your branch takes on from customer insights appear here.
             </EmptyState>
           ) : (
-            <>
+            <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(16rem,0.44fr)_minmax(0,1fr)]">
               <Section title="Open follow-ups by person" description="Open and overdue follow-ups per assigned person.">
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-1">
                   <div>
                     <p className="mb-3 text-sm font-medium">Open</p>
                     <BarList
@@ -170,7 +174,7 @@ export function TeamPage() {
                   </TableBody>
                 </Table>
               </Section>
-            </>
+            </div>
           )}
         </>
       )}
