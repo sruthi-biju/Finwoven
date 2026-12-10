@@ -1,16 +1,14 @@
 # Project status
 Last updated: 2026-12-09
-Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged (PR 9), 5B (PR 10), 5C
-(PR 11, merge 897e080), 5D (PR 12, merge 175c060), all CI green. 5E (adviser-reviewed meeting
-plans, typed wealth tools, goals and plans in the graph, plan outcomes, demographic
-counterfactual suite) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next. Owner
-standing approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass.
+Phase: 6 (benchmarks, security, recovery, pilot handoff) PLANNED, docs/plans/phase6-plan.md;
+owner go 2026-12-10. Phase 5 complete: 5A (PR 9), 5B (PR 10), 5C (PR 11), 5D (PR 12), 5E (PR 13,
+merge d62e5b2), all CI green. ADR-048..051 and ADR-053..067 accepted by the owner 2026-12-10.
 Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
 Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 5E slices (plan: docs/plans/phase5-plan.md, "5E in detail") - behind FINWOVEN_FEATURE_WEALTH
+## Phase 5E slices (plan: docs/plans/phase5-plan.md, "5E in detail") - MERGED (PR 13)
 | Slice | What | State |
 |---|---|---|
 | S1 | Migration 0018: adviser role, wealth_plan, plan_review (four eyes and all checks in the database), plan_outcome; permission wealth:review; scope purpose adviser_review (institution-wide, fixed purpose, plan choice F1) | implemented, applied to dev and test DBs |
@@ -301,7 +299,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- ADR-048..051 and ADR-053..067 (Phase 5) are proposed; only the owner accepts them.
+- ADR-042..047 (Phase 4) and ADR-052 (LLM gateway) are still proposed.
 - Plan choices F1-F4 (5E): adviser sees all customers for review with a fixed purpose; plans
   expire after 30 days; wealth tools for signed-in users only; "accepted" records only.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
