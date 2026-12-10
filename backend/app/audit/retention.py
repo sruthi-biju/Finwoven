@@ -2,7 +2,7 @@
 
 This is the single list of what happens to each table's rows. tests/unit/test_retention_policy.py
 checks that every table in the database has a rule, that the erase-on-request tables match the
-erasure function (migration 0019), that the purge windows match the worker, and that
+erasure function (migration 0019, extended by 0021), that the purge windows match the worker, and that
 docs/governance/retention-policy.md is this list rendered (`render_markdown`).
 
 Rules:
@@ -112,6 +112,16 @@ RETENTION: Final[dict[str, Rule]] = {
     "wealth_plan": _erase("Meeting plans."),
     "plan_review": _erase("Adviser reviews of those plans."),
     "plan_outcome": _erase("Customer outcomes of those plans."),
+    "customer_price_target": _erase("Price targets the customer told the RM."),
+    "wealth_monthly_review": _erase("Recorded monthly portfolio reviews."),
+    "wealth_review_case": _erase("Tracking review cases for the customer."),
+    "wealth_review_event": _erase("Transitions of those review cases."),
+    # Broker feed (migration 0021): kept like other customer records, versioned.
+    "broker_coverage": _r("Authorised broker coverage and when it ended."),
+    "broker_record": _r("Broker feed records as received, with outcome and reason."),
+    "broker_trade": _r("Broker trades, versioned by source version."),
+    "broker_income": _r("Dividends and interest reported by the broker."),
+    "broker_statement": _r("Broker holding statements."),
     # Automatic purges.
     "assistant_gap": Rule(
         "purge",
@@ -146,6 +156,7 @@ RETENTION: Final[dict[str, Rule]] = {
     "market_event_review": _ref("Compliance reviews of material events."),
     "research_source": _ref("Registered research sources and their rights."),
     "research_record": _ref("Research records as received."),
+    "price_observation": _ref("Dated closing prices and NAVs with source and freshness."),
     "sentiment_window": _ref("Aggregate sentiment counts; no customer link."),
     "education_content": _ref("Neutral education cards."),
     "knowledge_form": _ref("Knowledge check forms."),

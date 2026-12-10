@@ -154,7 +154,7 @@ class TargetOut(BaseModel):
     quote_date: date | None
 
 
-class CaseOut(BaseModel):
+class TrackingCaseOut(BaseModel):
     case_id: int
     customer_id: str
     kind: str
@@ -218,7 +218,7 @@ class Tracking(BaseModel):
     watchlist: WatchlistOut
     targets: list[TargetOut]
     questions: list[str]
-    cases: list[CaseOut]
+    cases: list[TrackingCaseOut]
     cash_flow: CashFlowOut
     monthly: list[MonthlyOut]
     label: str
@@ -257,7 +257,7 @@ class MonthIn(BaseModel):
     month_start: date
 
 
-class CloseIn(BaseModel):
+class CaseCloseIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     outcome: Literal["resolved", "dismissed", "no_action"]
     note: Annotated[str, Field(min_length=1, max_length=500)]
@@ -275,7 +275,7 @@ class DeferIn(BaseModel):
 
 
 class CaseQueue(BaseModel):
-    cases: list[CaseOut]
+    cases: list[TrackingCaseOut]
     total: int
 
 
@@ -313,7 +313,7 @@ def _no_advisers(principal: Principal) -> None:
 
 async def _cases(
     conn: AsyncConnection, where: str, params: Mapping[str, object], limit: int = 200
-) -> list[CaseOut]:
+) -> list[TrackingCaseOut]:
     rows = (
         await conn.execute(
             text(
@@ -327,7 +327,7 @@ async def _cases(
             {**params, "lim": limit},
         )
     ).all()
-    return [CaseOut.model_validate(dict(r._mapping)) for r in rows]
+    return [TrackingCaseOut.model_validate(dict(r._mapping)) for r in rows]
 
 
 async def _monthly(conn: AsyncConnection, party: str) -> list[MonthlyOut]:
@@ -952,13 +952,13 @@ async def _case_in_scope(conn: AsyncConnection, principal: Principal, case_id: i
 
 @router.post(
     "/wealth/cases/{case_id}/close",
-    response_model=CaseOut,
+    response_model=TrackingCaseOut,
     operation_id="closeWealthCase",
     responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def close_case(
-    case_id: CaseId, body: CloseIn, request: Request, principal: Writer
-) -> CaseOut:
+    case_id: CaseId, body: CaseCloseIn, request: Request, principal: Writer
+) -> TrackingCaseOut:
     _no_advisers(principal)
     _no_machines(principal)
     if (body.feedback is None) != (body.feedback_reason is None):
@@ -1012,13 +1012,13 @@ async def close_case(
 
 @router.post(
     "/wealth/cases/{case_id}/defer",
-    response_model=CaseOut,
+    response_model=TrackingCaseOut,
     operation_id="deferWealthCase",
     responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def defer_case(
     case_id: CaseId, body: DeferIn, request: Request, principal: Writer
-) -> CaseOut:
+) -> TrackingCaseOut:
     _no_advisers(principal)
     _no_machines(principal)
     today = datetime.now(UTC).date()

@@ -834,6 +834,28 @@ export type CardHolding = {
 };
 
 /**
+ * CaseCloseIn
+ */
+export type CaseCloseIn = {
+    /**
+     * Feedback
+     */
+    feedback?: 'useful' | 'not_useful' | null;
+    /**
+     * Feedback Reason
+     */
+    feedback_reason?: 'accurate' | 'already_known' | 'wrong_data' | 'not_relevant' | 'bad_timing' | 'other' | null;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Outcome
+     */
+    outcome: 'resolved' | 'dismissed' | 'no_action';
+};
+
+/**
  * CaseOut
  */
 export type CaseOut = {
@@ -845,6 +867,64 @@ export type CaseOut = {
      * Value Minor
      */
     value_minor: number;
+};
+
+/**
+ * CaseQueue
+ */
+export type CaseQueue = {
+    /**
+     * Cases
+     */
+    cases: Array<TrackingCaseOut>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * CashFlowMonth
+ */
+export type CashFlowMonth = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Inflow Minor
+     */
+    inflow_minor: number;
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Outflow Minor
+     */
+    outflow_minor: number;
+};
+
+/**
+ * CashFlowOut
+ */
+export type CashFlowOut = {
+    /**
+     * From
+     */
+    from: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Months
+     */
+    months: Array<CashFlowMonth>;
+    /**
+     * To
+     */
+    to: string;
 };
 
 /**
@@ -1366,6 +1446,84 @@ export type CorrectionOut = {
 };
 
 /**
+ * CoverageEndIn
+ */
+export type CoverageEndIn = {
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+};
+
+/**
+ * CoverageIn
+ */
+export type CoverageIn = {
+    /**
+     * Account Ref
+     */
+    account_ref: string;
+    /**
+     * Authorised From
+     */
+    authorised_from: string;
+    /**
+     * Complete Through
+     */
+    complete_through?: string | null;
+    /**
+     * Ownership Bps
+     */
+    ownership_bps?: number;
+    /**
+     * Provider Key
+     */
+    provider_key: string;
+};
+
+/**
+ * CoverageOut
+ */
+export type CoverageOut = {
+    /**
+     * Account
+     */
+    account: string;
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Authorised From
+     */
+    authorised_from: string;
+    /**
+     * Authorised To
+     */
+    authorised_to: string | null;
+    /**
+     * Complete Through
+     */
+    complete_through: string | null;
+    /**
+     * Coverage Id
+     */
+    coverage_id: number;
+    /**
+     * Ownership Bps
+     */
+    ownership_bps: number;
+    /**
+     * Synthetic
+     */
+    synthetic: boolean;
+};
+
+/**
  * CurrencyTotals
  */
 export type CurrencyTotals = {
@@ -1561,6 +1719,20 @@ export type Decision = {
 };
 
 /**
+ * DeferIn
+ */
+export type DeferIn = {
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Until
+     */
+    until: string;
+};
+
+/**
  * DependencyStatus
  */
 export type DependencyStatus = {
@@ -1691,6 +1863,13 @@ export type EducationOut = {
      * Sessions
      */
     sessions: Array<SessionOut>;
+};
+
+/**
+ * EmptyIn
+ */
+export type EmptyIn = {
+    [key: string]: never;
 };
 
 /**
@@ -2543,6 +2722,70 @@ export type HttpValidationError = {
 };
 
 /**
+ * HealthOut
+ */
+export type HealthOut = {
+    /**
+     * Closed Last 30 Days
+     */
+    closed_last_30_days: number;
+    /**
+     * Deferred
+     */
+    deferred: number;
+    /**
+     * False Alerts Last 30 Days
+     *
+     * Dismissed with feedback 'wrong_data'
+     */
+    false_alerts_last_30_days: number;
+    /**
+     * Instruments With Prices
+     */
+    instruments_with_prices: number;
+    /**
+     * Median Hours To Close
+     */
+    median_hours_to_close: number | null;
+    /**
+     * No Action Last 30 Days
+     *
+     * Well-supported no-action is a completed review
+     */
+    no_action_last_30_days: number;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Open By Kind
+     */
+    open_by_kind: {
+        [key: string]: number;
+    };
+    /**
+     * Open Total
+     */
+    open_total: number;
+    /**
+     * Quarantined Deliveries Last 30 Days
+     */
+    quarantined_deliveries_last_30_days: number;
+    /**
+     * Reopened Last 30 Days
+     */
+    reopened_last_30_days: number;
+    /**
+     * Stale Price Instruments
+     */
+    stale_price_instruments: number;
+    /**
+     * Withdrawn By New Evidence Last 30 Days
+     */
+    withdrawn_by_new_evidence_last_30_days: number;
+};
+
+/**
  * HistoricalSection
  */
 export type HistoricalSection = {
@@ -2554,6 +2797,24 @@ export type HistoricalSection = {
      * Status
      */
     status: 'ok' | 'stale' | 'blocked' | 'empty' | 'suppressed' | 'none';
+};
+
+/**
+ * HoldingOut
+ */
+export type HoldingOut = {
+    /**
+     * Instrument Key
+     */
+    instrument_key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Quantity
+     */
+    quantity: string;
 };
 
 /**
@@ -2658,6 +2919,46 @@ export type Impact = {
      * Mechanism
      */
     mechanism: string | null;
+};
+
+/**
+ * IncomeOut
+ */
+export type IncomeOut = {
+    /**
+     * Account
+     */
+    account: string;
+    /**
+     * Bank Credit
+     *
+     * The matching bank credit; counted once
+     */
+    bank_credit: string | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Income Key
+     */
+    income_key: string;
+    /**
+     * Instrument Key
+     */
+    instrument_key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Net Minor
+     */
+    net_minor: number;
+    /**
+     * Pay Date
+     */
+    pay_date: string;
 };
 
 /**
@@ -3147,6 +3448,80 @@ export type MetricPoint = {
 };
 
 /**
+ * MonthIn
+ */
+export type MonthIn = {
+    /**
+     * Month Start
+     */
+    month_start: string;
+};
+
+/**
+ * MonthlyOut
+ */
+export type MonthlyOut = {
+    /**
+     * Changed Since Prior
+     */
+    changed_since_prior: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Closing Value Minor
+     */
+    closing_value_minor: number;
+    /**
+     * Computed At
+     */
+    computed_at: string;
+    /**
+     * Contributions Minor
+     */
+    contributions_minor: number;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Income Minor
+     */
+    income_minor: number;
+    /**
+     * Market Change Minor
+     */
+    market_change_minor: number;
+    /**
+     * Month Start
+     */
+    month_start: string;
+    /**
+     * Notes
+     */
+    notes: Array<string>;
+    /**
+     * Opening Value Minor
+     */
+    opening_value_minor: number;
+    /**
+     * Partial
+     */
+    partial: boolean;
+    /**
+     * Realised Minor
+     */
+    realised_minor: number;
+    /**
+     * Review Id
+     */
+    review_id: number;
+    /**
+     * Withdrawals Minor
+     */
+    withdrawals_minor: number;
+};
+
+/**
  * NoActionOut
  */
 export type NoActionOut = {
@@ -3588,6 +3963,72 @@ export type Portfolio = {
 };
 
 /**
+ * PositionOut
+ */
+export type PositionOut = {
+    /**
+     * Account
+     */
+    account: string;
+    /**
+     * Cost Minor
+     */
+    cost_minor: number;
+    /**
+     * Gain Minor
+     */
+    gain_minor: number | null;
+    /**
+     * Gaps
+     */
+    gaps: Array<string>;
+    /**
+     * Instrument Key
+     */
+    instrument_key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Position As Of
+     */
+    position_as_of: string;
+    /**
+     * Price Date
+     */
+    price_date: string | null;
+    /**
+     * Price Minor
+     */
+    price_minor: number | null;
+    /**
+     * Price Source
+     */
+    price_source: string | null;
+    /**
+     * Quantity
+     */
+    quantity: string;
+    /**
+     * Reconciliation
+     */
+    reconciliation: 'matched' | 'differs' | 'unconfirmed';
+    /**
+     * Stale
+     */
+    stale: boolean;
+    /**
+     * Unit Cost Minor
+     */
+    unit_cost_minor: string | null;
+    /**
+     * Value Minor
+     */
+    value_minor: number | null;
+};
+
+/**
  * PreferenceIn
  */
 export type PreferenceIn = {
@@ -4008,6 +4449,48 @@ export type Realized = {
      * Error
      */
     error: string | null;
+};
+
+/**
+ * ReconciliationOut
+ */
+export type ReconciliationOut = {
+    /**
+     * Account
+     */
+    account: string;
+    /**
+     * Instrument Key
+     */
+    instrument_key: string;
+    /**
+     * Last Verified As Of
+     */
+    last_verified_as_of: string | null;
+    /**
+     * Last Verified Quantity
+     */
+    last_verified_quantity: string | null;
+    /**
+     * Ledger Quantity
+     */
+    ledger_quantity: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Statement As Of
+     */
+    statement_as_of: string | null;
+    /**
+     * Statement Quantity
+     */
+    statement_quantity: string | null;
+    /**
+     * Status
+     */
+    status: 'matched' | 'differs' | 'unconfirmed';
 };
 
 /**
@@ -4650,6 +5133,82 @@ export type SuggestedAction = {
 };
 
 /**
+ * TargetIn
+ */
+export type TargetIn = {
+    /**
+     * Direction
+     */
+    direction: 'above' | 'below';
+    /**
+     * Instrument Key
+     */
+    instrument_key: string;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Stated On
+     */
+    stated_on: string;
+    /**
+     * Target Minor
+     */
+    target_minor: number;
+};
+
+/**
+ * TargetOut
+ */
+export type TargetOut = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Direction
+     */
+    direction: 'above' | 'below';
+    /**
+     * Instrument Key
+     */
+    instrument_key: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Quote Date
+     */
+    quote_date: string | null;
+    /**
+     * Quote Minor
+     */
+    quote_minor: number | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * State
+     */
+    state: 'not_reached' | 'reached' | 'suppressed_stale' | 'no_quote' | 'not_held';
+    /**
+     * Stated On
+     */
+    stated_on: string;
+    /**
+     * Target Id
+     */
+    target_id: number;
+    /**
+     * Target Minor
+     */
+    target_minor: number;
+};
+
+/**
  * TeamMember
  */
 export type TeamMember = {
@@ -4842,6 +5401,167 @@ export type ToolResult = {
 };
 
 /**
+ * TotalsOut
+ */
+export type TotalsOut = {
+    /**
+     * Cost Minor
+     */
+    cost_minor: number;
+    /**
+     * Current Share Bps
+     *
+     * Share of cost backed by a current price
+     */
+    current_share_bps: number;
+    /**
+     * Missing Prices
+     */
+    missing_prices: number;
+    /**
+     * Partial
+     */
+    partial: boolean;
+    /**
+     * Stale Prices
+     */
+    stale_prices: number;
+    /**
+     * Value Minor
+     */
+    value_minor: number;
+};
+
+/**
+ * Tracking
+ */
+export type Tracking = {
+    /**
+     * As Of
+     */
+    as_of: string;
+    /**
+     * Cases
+     */
+    cases: Array<TrackingCaseOut>;
+    cash_flow: CashFlowOut;
+    /**
+     * Coverage
+     */
+    coverage: Array<CoverageOut>;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Income
+     */
+    income: Array<IncomeOut>;
+    /**
+     * Income Total Minor
+     */
+    income_total_minor: number;
+    /**
+     * Known At
+     */
+    known_at: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Monthly
+     */
+    monthly: Array<MonthlyOut>;
+    /**
+     * Positions
+     */
+    positions: Array<PositionOut>;
+    /**
+     * Questions
+     */
+    questions: Array<string>;
+    /**
+     * Reconciliation
+     */
+    reconciliation: Array<ReconciliationOut>;
+    /**
+     * Targets
+     */
+    targets: Array<TargetOut>;
+    totals: TotalsOut;
+    /**
+     * Unmatched Income
+     */
+    unmatched_income: Array<string>;
+    watchlist: WatchlistOut;
+};
+
+/**
+ * TrackingCaseOut
+ */
+export type TrackingCaseOut = {
+    /**
+     * Case Id
+     */
+    case_id: number;
+    /**
+     * Closed At
+     */
+    closed_at: string | null;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Deferred Until
+     */
+    deferred_until: string | null;
+    /**
+     * Evidence
+     */
+    evidence: {
+        [key: string]: unknown;
+    };
+    /**
+     * Feedback
+     */
+    feedback: string | null;
+    /**
+     * Feedback Reason
+     */
+    feedback_reason: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Opened At
+     */
+    opened_at: string;
+    /**
+     * Outcome Note
+     */
+    outcome_note: string | null;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Status
+     */
+    status: 'open' | 'deferred' | 'resolved' | 'dismissed' | 'no_action' | 'withdrawn';
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * UserView
  */
 export type UserView = {
@@ -4899,6 +5619,24 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
+};
+
+/**
+ * WatchlistOut
+ */
+export type WatchlistOut = {
+    /**
+     * Holdings
+     *
+     * From verified positions only
+     */
+    holdings: Array<HoldingOut>;
+    /**
+     * Interests
+     *
+     * Sectors the customer confirmed
+     */
+    interests: Array<string>;
 };
 
 /**
@@ -4966,7 +5704,7 @@ export type WriteOut = {
     /**
      * Kind
      */
-    kind: 'consent' | 'fact' | 'goal' | 'questionnaire' | 'interest' | 'education_session' | 'knowledge_attempt' | 'choice' | 'education_preference' | 'plan';
+    kind: 'consent' | 'fact' | 'goal' | 'questionnaire' | 'interest' | 'education_session' | 'knowledge_attempt' | 'choice' | 'education_preference' | 'plan' | 'coverage' | 'coverage_end' | 'target' | 'target_withdrawn' | 'tracking_refresh' | 'monthly_review';
     /**
      * Replaced
      */
@@ -7791,6 +8529,246 @@ export type RecordWealthConsentResponses = {
 
 export type RecordWealthConsentResponse = RecordWealthConsentResponses[keyof RecordWealthConsentResponses];
 
+export type RecordBrokerCoverageData = {
+    body: CoverageIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/coverage';
+};
+
+export type RecordBrokerCoverageErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordBrokerCoverageError = RecordBrokerCoverageErrors[keyof RecordBrokerCoverageErrors];
+
+export type RecordBrokerCoverageResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordBrokerCoverageResponse = RecordBrokerCoverageResponses[keyof RecordBrokerCoverageResponses];
+
+export type EndBrokerCoverageData = {
+    body: CoverageEndIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+        /**
+         * Coverage Id
+         */
+        coverage_id: number;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/coverage/{coverage_id}/end';
+};
+
+export type EndBrokerCoverageErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type EndBrokerCoverageError = EndBrokerCoverageErrors[keyof EndBrokerCoverageErrors];
+
+export type EndBrokerCoverageResponses = {
+    /**
+     * Successful Response
+     */
+    200: WriteOut;
+};
+
+export type EndBrokerCoverageResponse = EndBrokerCoverageResponses[keyof EndBrokerCoverageResponses];
+
 export type GetEducationData = {
     body?: never;
     headers?: {
@@ -8888,6 +9866,124 @@ export type RecordInterestResponses = {
 };
 
 export type RecordInterestResponse = RecordInterestResponses[keyof RecordInterestResponses];
+
+export type RecordMonthlyReviewData = {
+    body: MonthIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/monthly-reviews';
+};
+
+export type RecordMonthlyReviewErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordMonthlyReviewError = RecordMonthlyReviewErrors[keyof RecordMonthlyReviewErrors];
+
+export type RecordMonthlyReviewResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordMonthlyReviewResponse = RecordMonthlyReviewResponses[keyof RecordMonthlyReviewResponses];
 
 export type ListWealthPlansData = {
     body?: never;
@@ -10063,6 +11159,565 @@ export type RunAllocationScenarioResponses = {
 };
 
 export type RunAllocationScenarioResponse = RunAllocationScenarioResponses[keyof RunAllocationScenarioResponses];
+
+export type DownloadWealthSnapshotData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/snapshot.xlsx';
+};
+
+export type DownloadWealthSnapshotErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type DownloadWealthSnapshotError = DownloadWealthSnapshotErrors[keyof DownloadWealthSnapshotErrors];
+
+export type DownloadWealthSnapshotResponses = {
+    /**
+     * The customer's dated wealth snapshot
+     */
+    200: unknown;
+};
+
+export type RecordPriceTargetData = {
+    body: TargetIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/targets';
+};
+
+export type RecordPriceTargetErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RecordPriceTargetError = RecordPriceTargetErrors[keyof RecordPriceTargetErrors];
+
+export type RecordPriceTargetResponses = {
+    /**
+     * Successful Response
+     */
+    201: WriteOut;
+};
+
+export type RecordPriceTargetResponse = RecordPriceTargetResponses[keyof RecordPriceTargetResponses];
+
+export type WithdrawPriceTargetData = {
+    body: EmptyIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+        /**
+         * Target Id
+         */
+        target_id: number;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/targets/{target_id}/withdraw';
+};
+
+export type WithdrawPriceTargetErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type WithdrawPriceTargetError = WithdrawPriceTargetErrors[keyof WithdrawPriceTargetErrors];
+
+export type WithdrawPriceTargetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WriteOut;
+};
+
+export type WithdrawPriceTargetResponse = WithdrawPriceTargetResponses[keyof WithdrawPriceTargetResponses];
+
+export type GetWealthTrackingData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: {
+        /**
+         * Valid At
+         */
+        valid_at?: string | null;
+        /**
+         * Known At
+         */
+        known_at?: string | null;
+    };
+    url: '/api/v1/customers/{customer_id}/wealth/tracking';
+};
+
+export type GetWealthTrackingErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetWealthTrackingError = GetWealthTrackingErrors[keyof GetWealthTrackingErrors];
+
+export type GetWealthTrackingResponses = {
+    /**
+     * Successful Response
+     */
+    200: Tracking;
+};
+
+export type GetWealthTrackingResponse = GetWealthTrackingResponses[keyof GetWealthTrackingResponses];
+
+export type RefreshWealthTrackingData = {
+    body: EmptyIn;
+    headers: {
+        /**
+         * Idempotency-Key
+         *
+         * Client-chosen key; repeating it with the same body returns the first answer
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/tracking/refresh';
+};
+
+export type RefreshWealthTrackingErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RefreshWealthTrackingError = RefreshWealthTrackingErrors[keyof RefreshWealthTrackingErrors];
+
+export type RefreshWealthTrackingResponses = {
+    /**
+     * Successful Response
+     */
+    200: WriteOut;
+};
+
+export type RefreshWealthTrackingResponse = RefreshWealthTrackingResponses[keyof RefreshWealthTrackingResponses];
 
 export type GetInsightEvidenceData = {
     body?: never;
@@ -15042,6 +16697,306 @@ export type GetAwarenessResponses = {
 
 export type GetAwarenessResponse = GetAwarenessResponses[keyof GetAwarenessResponses];
 
+export type ListWealthCasesData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'open' | 'closed' | 'all';
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/wealth/cases';
+};
+
+export type ListWealthCasesErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListWealthCasesError = ListWealthCasesErrors[keyof ListWealthCasesErrors];
+
+export type ListWealthCasesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CaseQueue;
+};
+
+export type ListWealthCasesResponse = ListWealthCasesResponses[keyof ListWealthCasesResponses];
+
+export type CloseWealthCaseData = {
+    body: CaseCloseIn;
+    path: {
+        /**
+         * Case Id
+         */
+        case_id: number;
+    };
+    query?: never;
+    url: '/api/v1/wealth/cases/{case_id}/close';
+};
+
+export type CloseWealthCaseErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type CloseWealthCaseError = CloseWealthCaseErrors[keyof CloseWealthCaseErrors];
+
+export type CloseWealthCaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrackingCaseOut;
+};
+
+export type CloseWealthCaseResponse = CloseWealthCaseResponses[keyof CloseWealthCaseResponses];
+
+export type DeferWealthCaseData = {
+    body: DeferIn;
+    path: {
+        /**
+         * Case Id
+         */
+        case_id: number;
+    };
+    query?: never;
+    url: '/api/v1/wealth/cases/{case_id}/defer';
+};
+
+export type DeferWealthCaseErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type DeferWealthCaseError = DeferWealthCaseErrors[keyof DeferWealthCaseErrors];
+
+export type DeferWealthCaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: TrackingCaseOut;
+};
+
+export type DeferWealthCaseResponse = DeferWealthCaseResponses[keyof DeferWealthCaseResponses];
+
 export type ListEducationContentData = {
     body?: never;
     path?: never;
@@ -16005,3 +17960,74 @@ export type GetCurrentQuestionnaireResponses = {
 };
 
 export type GetCurrentQuestionnaireResponse = GetCurrentQuestionnaireResponses[keyof GetCurrentQuestionnaireResponses];
+
+export type GetTrackingHealthData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/wealth/tracking-health';
+};
+
+export type GetTrackingHealthErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type GetTrackingHealthError = GetTrackingHealthErrors[keyof GetTrackingHealthErrors];
+
+export type GetTrackingHealthResponses = {
+    /**
+     * Successful Response
+     */
+    200: HealthOut;
+};
+
+export type GetTrackingHealthResponse = GetTrackingHealthResponses[keyof GetTrackingHealthResponses];

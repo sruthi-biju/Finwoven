@@ -3,7 +3,9 @@ import { Info } from "lucide-react"
 import { ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table"
 import { CHOICE_LABEL, cell, hidden, scoreText, useAwareness } from "../lib/education"
+import { useAuth } from "../lib/auth"
 import { humanize } from "../lib/format"
+import { TrackingHealthCard } from "./WealthTracking"
 
 const SCOPE_LABEL: Record<string, string> = {
   rm: "your customers",
@@ -21,6 +23,8 @@ function transitionText(key: string): string {
 
 export function AwarenessPage() {
   const report = useAwareness()
+  const { user } = useAuth()
+  const seesHealth = user?.role === "manager" || user?.role === "compliance"
   if (report.isPending) return <LoadingBlock label="Loading awareness report" rows={4} />
   if (report.isError) return <ErrorState message={report.error.message} />
   const r = report.data
@@ -37,6 +41,7 @@ export function AwarenessPage() {
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         {r.disclaimer}
       </p>
+      <TrackingHealthCard enabled={seesHealth} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Customers with consent" value={r.customers} />
         <StatCard label="Took part in education" value={r.participants} />

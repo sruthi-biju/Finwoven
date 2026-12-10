@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs" / "governance" / "retention-policy.md"
 
 
-def _migration_0019() -> object:
-    path = ROOT / "migrations" / "postgres" / "versions" / "0019_wealth_erasure.py"
-    spec = importlib.util.spec_from_file_location("m0019", path)
+def _migration_0021() -> object:
+    path = ROOT / "migrations" / "postgres" / "versions" / "0021_wealth_tracking.py"
+    spec = importlib.util.spec_from_file_location("m0021", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -26,7 +26,7 @@ def _migration_0019() -> object:
 
 
 def test_erase_tables_match_the_erasure_function() -> None:
-    assert erase_tables() == set(_migration_0019().ERASE_ORDER)  # type: ignore[attr-defined]
+    assert erase_tables() == set(_migration_0021().ERASE_ORDER)  # type: ignore[attr-defined]
 
 
 def test_purge_windows_match_the_worker_and_settings() -> None:
