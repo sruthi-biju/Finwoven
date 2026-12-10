@@ -22,8 +22,10 @@ on:
 permissions:
   contents: read
 
+# Only real bench runs share a group; a push without [bench] gets its own group, so its skipped
+# run never cancels a benchmark in progress.
 concurrency:
-  group: bench-${{ github.ref }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench]')) && format('bench-{0}', github.ref) || format('bench-skip-{0}', github.run_id) }}
   cancel-in-progress: true
 
 env:
