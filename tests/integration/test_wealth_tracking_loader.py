@@ -14,10 +14,10 @@ from typing import Any
 import psycopg
 import pytest
 
+from app.core.settings import Settings
 from app.market_intelligence.contracts import Catalog, InstrumentIn, IssuerIn, SourceIn
 from app.market_intelligence.loader import load as load_research
 from app.wealth.broker_feed import load as load_broker
-from app.core.settings import Settings
 
 pytestmark = pytest.mark.integration
 PUBLISHED = datetime(2024, 5, 18, 10, 0, tzinfo=UTC)
