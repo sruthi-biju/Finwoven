@@ -185,7 +185,10 @@ def _plan(
     list[tuple[uuid.UUID, str, str, int, date]],
 ]:
     """Coverage rows, deliveries (each loaded in order) and targets."""
-    d = lambda n: as_of - timedelta(days=n)  # noqa: E731 - short local date helper
+
+    def d(n: int) -> date:
+        return as_of - timedelta(days=n)
+
     acc = [f"ACC-{k}" for _, k in parties]
     cov: list[tuple[uuid.UUID, str, int, date, date | None, date | None]] = []
     first: list[dict[str, Any]] = []
