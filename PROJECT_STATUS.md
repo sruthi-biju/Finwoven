@@ -1,12 +1,26 @@
 # Project status
-Last updated: 2026-12-09
-Phase: 6 (benchmarks, security, recovery, pilot handoff) PLANNED, docs/plans/phase6-plan.md;
-owner go 2026-12-10. Phase 5 complete: 5A (PR 9), 5B (PR 10), 5C (PR 11), 5D (PR 12), 5E (PR 13,
-merge d62e5b2), all CI green. ADR-042..067 accepted by the owner 2026-12-10.
+Last updated: 2026-12-10
+Phase: 6 (benchmarks, security, recovery, pilot handoff) IMPLEMENTED on branch
+claude/project-thread-lm6ot4, PR to main next (owner approval needed before merge).
+Plan docs/plans/phase6-plan.md; handoff docs/PILOT_HANDOFF.md. Phase 5 complete: 5A (PR 9),
+5B (PR 10), 5C (PR 11), 5D (PR 12), 5E (PR 13, merge d62e5b2), all CI green.
+ADR-042..067 accepted by the owner 2026-12-10; ADR-068..071 proposed; ADR-009 still proposed.
 Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
-Not production-ready.
+Not production-ready: stage 7 (authorized pilot) items are listed in docs/PILOT_HANDOFF.md.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
+
+## Phase 6 slices (plan: docs/plans/phase6-plan.md)
+| Slice | What | State |
+|---|---|---|
+| S1 | `dev.py bench` harness (20 RM sessions, weighted mix, p50/p95/p99, projection probe, environment) and .github/workflows/bench.yml (dispatch or "[bench]" commit) | implemented; tests/unit/test_bench.py; local smoke run on the small dev DB |
+| S2-S3 | Benchmark-scale seed and runs on a GitHub runner, plus drill and graph rebuild timings | see docs/benchmarks/ (results recorded as measured or failed) |
+| S4 | Security review: route-by-role matrix from OpenAPI, prompt-injection cases for wealth tools, secret scan, pip-audit and npm audit, threat model docs/security/threat-model.md | implemented and verified locally; findings F-1 (adviser could store readiness/scenarios) and F-2 (research text not marked untrusted) fixed; F-3 dev-only npm advisories patched via overrides |
+| S5 | Migration 0019 + wealth erasure (RM/compliance asks, another compliance user approves; SECURITY DEFINER erase function; graph drops erased goal/plan nodes); retention policy for every table (app/audit/retention.py, docs/governance/retention-policy.md); worker purges expired sessions (finding); `dev.py drill`; `dev.py backup --prune-days` | implemented; integration tests pass locally (graph erasure test CI only); local drill PASSED (89 tables, 12,180 rows); erasure screens checked in the browser, screenshots /mnt/project-files/phase6/ |
+| S6 | docs/PILOT_HANDOFF.md, ADR-068..071 proposed, runbook section 17, this file | implemented |
+
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0019); then
+`... dev.py drill` to time a restore on that device (runbook 17).
 
 ## Phase 5E slices (plan: docs/plans/phase5-plan.md, "5E in detail") - MERGED (PR 13)
 | Slice | What | State |
