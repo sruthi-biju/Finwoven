@@ -211,11 +211,11 @@ function Portfolio({ view }: { view: Tracking }) {
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th scope="col" className="py-1 font-medium">Holding</th>
-                <th scope="col" className="py-1 text-right font-medium">Quantity</th>
+                <th scope="col" className="py-1 pl-4 text-right font-medium">Quantity</th>
                 <th scope="col" className="py-1 text-right font-medium">Cost</th>
                 <th scope="col" className="py-1 text-right font-medium">Price</th>
                 <th scope="col" className="py-1 text-right font-medium">Value</th>
-                <th scope="col" className="py-1 font-medium">Broker statement</th>
+                <th scope="col" className="py-1 pl-6 font-medium">Broker statement</th>
               </tr>
             </thead>
             <tbody>
@@ -234,7 +234,7 @@ function Portfolio({ view }: { view: Tracking }) {
                     </span>
                   </td>
                   <td className="tabular py-1.5 text-right">{p.value_minor === null ? "not valued" : formatMoney(p.value_minor, view.currency)}</td>
-                  <td className="py-1.5">
+                  <td className="py-1.5 pl-6">
                     <Badge variant={p.reconciliation === "differs" ? "destructive" : p.reconciliation === "matched" ? "secondary" : "outline"}>
                       {p.reconciliation === "matched" ? "Matches" : p.reconciliation === "differs" ? "Differs" : "Not confirmed"}
                     </Badge>
