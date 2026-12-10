@@ -2,7 +2,7 @@
 Last updated: 2026-12-09
 Phase: 6 (benchmarks, security, recovery, pilot handoff) PLANNED, docs/plans/phase6-plan.md;
 owner go 2026-12-10. Phase 5 complete: 5A (PR 9), 5B (PR 10), 5C (PR 11), 5D (PR 12), 5E (PR 13,
-merge d62e5b2), all CI green. ADR-048..051 and ADR-053..067 accepted by the owner 2026-12-10.
+merge d62e5b2), all CI green. ADR-042..067 accepted by the owner 2026-12-10.
 Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
 Not production-ready.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
@@ -299,7 +299,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- ADR-042..047 (Phase 4) and ADR-052 (LLM gateway) are still proposed.
+- ADR-009 (Neo4j version) is still proposed.
 - Plan choices F1-F4 (5E): adviser sees all customers for review with a fixed purpose; plans
   expire after 30 days; wealth tools for signed-in users only; "accepted" records only.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.
