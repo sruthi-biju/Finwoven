@@ -360,6 +360,7 @@ async def test_running_worker_wakes_on_notify(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """With a 60 s poll interval, only NOTIFY can make the worker process within a few seconds."""
+
     # The worker's first idle pass queues a daily insight refresh for every party with no
     # snapshot from today; on a shared test database that can be hundreds of parties and keep
     # it busy far longer than this test waits. The daily job is not what is tested here.
