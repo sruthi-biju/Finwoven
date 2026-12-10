@@ -421,6 +421,14 @@ def downgrade() -> None:
     spec.loader.exec_module(m0019)
     op.execute(_erase_function(m0019.ERASE_ORDER))
     op.execute("DROP TABLE IF EXISTS " + ", ".join(reversed(TABLES)))
+    # Rows only 0021 allows go first (downgrade drops tracking data like any table drop).
+    op.execute(
+        """
+        DELETE FROM research_record WHERE record_type = 'price'
+            OR source_id IN (SELECT source_id FROM research_source WHERE kind = 'owner_reference');
+        DELETE FROM research_source WHERE kind = 'owner_reference';
+        """
+    )
     op.execute(
         """
         ALTER TABLE research_record DROP CONSTRAINT research_record_record_type_check;
