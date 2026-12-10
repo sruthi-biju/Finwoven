@@ -4,14 +4,18 @@ Run after `research` (it needs the synthetic instrument catalog) and `wealth` (c
 only synthetic instruments, a synthetic broker ("SYNBROKER") and a synthetic exchange price
 source, and plants the failure cases the owner's guide names, with their expected outcome:
 
-| customer (by order of consent) | planted case                      | expected                     |
-|---|---|---|
-| 1st | holds a direct equity; target crossed at a fresh quote; two dividends; a corrected trade | target_review case |
-| 2nd | holds an instrument whose last quote is 30 days old; target crossed; a transfer-in | target suppressed (stale), totals partial |
-| 3rd | statement shows fewer units than the trades | position_discrepancy case, last verified kept |
-| 4th | statement shows a sale the trades lack; the late sale arrives next | case opened, then withdrawn |
-| 5th+6th | a joint account (50% each) holding a fund | half the units each |
-| 7th | authorisation ended; a delivery after the end | coverage_ended case, delivery quarantined |
+Planted cases, by order of consent (expected outcome after the arrow):
+- 1st: direct equity, target crossed at a fresh quote, two dividends, a corrected trade
+  -> target_review case.
+- 2nd: last quote 30 days old, target crossed, a transfer-in -> target suppressed (stale),
+  totals partial.
+- 3rd: statement shows fewer units than the trades -> position_discrepancy case, last verified
+  kept.
+- 4th: statement shows a sale the trades lack; the late sale arrives next -> case opened, then
+  withdrawn.
+- 5th and 6th: a joint account (50% each) holding a fund -> half the units each.
+- 7th: authorisation ended; a delivery after the end -> coverage_ended case, delivery
+  quarantined.
 | - | a delivery for an account nobody authorised | quarantined |
 
 `simulate_tracking()` is idempotent: loaders deduplicate, coverage and targets are inserted once.
@@ -116,9 +120,9 @@ def _catalog() -> Catalog:
     )
 
 
-def _env(rid: str, version: int, kind: str, payload: dict[str, Any], published: date) -> dict[
-    str, Any
-]:
+def _env(
+    rid: str, version: int, kind: str, payload: dict[str, Any], published: date
+) -> dict[str, Any]:
     return {
         "provider_key": PROVIDER,
         "source_record_id": rid,
@@ -129,7 +133,7 @@ def _env(rid: str, version: int, kind: str, payload: dict[str, Any], published: 
     }
 
 
-def _trade(
+def _trade(  # noqa: PLR0917 - a compact row builder for the planted cases
     acc: str, key: str, inst: str, side: str, day: date, qty: int, price: int, fees: int = 0
 ) -> dict[str, Any]:
     gross = qty * price
@@ -150,8 +154,12 @@ def _trade(
 
 
 def _statement(acc: str, inst: str, day: date, qty: int) -> dict[str, Any]:
-    return {"account_ref": acc, "instrument_key": inst, "as_of": day.isoformat(),
-            "quantity": str(qty)}
+    return {
+        "account_ref": acc,
+        "instrument_key": inst,
+        "as_of": day.isoformat(),
+        "quantity": str(qty),
+    }
 
 
 def _income(acc: str, key: str, inst: str, day: date, gross: int) -> dict[str, Any]:
@@ -171,9 +179,11 @@ def _income(acc: str, key: str, inst: str, day: date, gross: int) -> dict[str, A
 
 def _plan(
     parties: list[tuple[uuid.UUID, str]], as_of: date, last: dict[str, int]
-) -> tuple[list[tuple[uuid.UUID, str, int, date, date | None, date | None]],
-           list[list[dict[str, Any]]],
-           list[tuple[uuid.UUID, str, str, int, date]]]:
+) -> tuple[
+    list[tuple[uuid.UUID, str, int, date, date | None, date | None]],
+    list[list[dict[str, Any]]],
+    list[tuple[uuid.UUID, str, str, int, date]],
+]:
     """Coverage rows, deliveries (each loaded in order) and targets."""
     d = lambda n: as_of - timedelta(days=n)  # noqa: E731 - short local date helper
     acc = [f"ACC-{k}" for _, k in parties]
@@ -189,65 +199,151 @@ def _plan(
         first += [
             _env(f"{a}-T1", 1, "trade", buy, d(200)),
             _env(f"{a}-S1", 1, "statement", _statement(a, "ai-semis-co1-eq", d(2), 50), d(2)),
-            _env(f"{a}-D1", 1, "income", _income(a, f"{a}-D1", "ai-semis-co1-eq", d(150), 5_000),
-                 d(150)),
-            _env(f"{a}-D2", 1, "income", _income(a, f"{a}-D2", "ai-semis-co1-eq", d(60), 6_000),
-                 d(60)),
+            _env(
+                f"{a}-D1",
+                1,
+                "income",
+                _income(a, f"{a}-D1", "ai-semis-co1-eq", d(150), 5_000),
+                d(150),
+            ),
+            _env(
+                f"{a}-D2",
+                1,
+                "income",
+                _income(a, f"{a}-D2", "ai-semis-co1-eq", d(60), 6_000),
+                d(60),
+            ),
         ]
-        later.append(_env(f"{a}-T1", 2, "trade", {**buy, "fees_minor": 1_500,
-                                                  "net_minor": buy["net_minor"] + 300}, d(5)))
-        targets.append((p, "ai-semis-co1-eq", "above", max(100, last["ai-semis-co1-eq"] - 500),
-                        d(200)))
+        later.append(
+            _env(
+                f"{a}-T1",
+                2,
+                "trade",
+                {**buy, "fees_minor": 1_500, "net_minor": buy["net_minor"] + 300},
+                d(5),
+            )
+        )
+        targets.append(
+            (p, "ai-semis-co1-eq", "above", max(100, last["ai-semis-co1-eq"] - 500), d(200))
+        )
     if n >= 2:  # stale quote suppresses the target; transfer-in
         p, a = parties[1][0], acc[1]
         cov.append((p, a, 10000, d(400), None, d(1)))
         first += [
-            _env(f"{a}-T1", 1, "trade", _trade(a, f"{a}-T1", STALE_KEY, "buy", d(300), 40,
-                                               30_000, 800), d(300)),
-            _env(f"{a}-T2", 1, "trade", _trade(a, f"{a}-T2", "infra-co1-eq", "transfer_in",
-                                               d(90), 25, 40_000), d(90)),
-            _env(f"{a}-T3", 1, "trade", _trade(a, f"{a}-T3", "renewables-etf", "buy", d(80), 100,
-                                               last["renewables-etf"], 500), d(80)),
+            _env(
+                f"{a}-T1",
+                1,
+                "trade",
+                _trade(a, f"{a}-T1", STALE_KEY, "buy", d(300), 40, 30_000, 800),
+                d(300),
+            ),
+            _env(
+                f"{a}-T2",
+                1,
+                "trade",
+                _trade(a, f"{a}-T2", "infra-co1-eq", "transfer_in", d(90), 25, 40_000),
+                d(90),
+            ),
+            _env(
+                f"{a}-T3",
+                1,
+                "trade",
+                _trade(
+                    a, f"{a}-T3", "renewables-etf", "buy", d(80), 100, last["renewables-etf"], 500
+                ),
+                d(80),
+            ),
         ]
         targets.append((p, STALE_KEY, "above", 100, d(250)))
     if n >= 3:  # statement shows fewer units than the trades
         p, a = parties[2][0], acc[2]
         cov.append((p, a, 10000, d(400), None, d(1)))
         first += [
-            _env(f"{a}-T1", 1, "trade", _trade(a, f"{a}-T1", "renewables-co1-eq", "buy", d(180),
-                                               100, 45_000, 900), d(180)),
-            _env(f"{a}-S0", 1, "statement", _statement(a, "renewables-co1-eq", d(60), 100),
-                 d(60)),
+            _env(
+                f"{a}-T1",
+                1,
+                "trade",
+                _trade(a, f"{a}-T1", "renewables-co1-eq", "buy", d(180), 100, 45_000, 900),
+                d(180),
+            ),
+            _env(f"{a}-S0", 1, "statement", _statement(a, "renewables-co1-eq", d(60), 100), d(60)),
             _env(f"{a}-S1", 1, "statement", _statement(a, "renewables-co1-eq", d(3), 40), d(3)),
         ]
     if n >= 4:  # late sale: discrepancy first, then the sale arrives and the case is withdrawn
         p, a = parties[3][0], acc[3]
         cov.append((p, a, 10000, d(400), None, d(1)))
         first += [
-            _env(f"{a}-T1", 1, "trade", _trade(a, f"{a}-T1", "health-bio-co1-eq", "buy", d(220),
-                                               30, 80_000, 700), d(220)),
+            _env(
+                f"{a}-T1",
+                1,
+                "trade",
+                _trade(a, f"{a}-T1", "health-bio-co1-eq", "buy", d(220), 30, 80_000, 700),
+                d(220),
+            ),
             _env(f"{a}-S1", 1, "statement", _statement(a, "health-bio-co1-eq", d(3), 0), d(3)),
         ]
-        later.append(_env(f"{a}-T2", 1, "trade", _trade(a, f"{a}-T2", "health-bio-co1-eq",
-                                                        "sell", d(10), 30, 85_000, 700), d(2)))
+        later.append(
+            _env(
+                f"{a}-T2",
+                1,
+                "trade",
+                _trade(a, f"{a}-T2", "health-bio-co1-eq", "sell", d(10), 30, 85_000, 700),
+                d(2),
+            )
+        )
     if n >= 6:  # joint account
         joint = "ACC-JOINT-1"
         for p, _k in parties[4:6]:
             cov.append((p, joint, 5000, d(400), None, d(1)))
-        first.append(_env(f"{joint}-T1", 1, "trade", _trade(joint, f"{joint}-T1",
-                                                             "ai-semis-fund", "buy", d(100), 20,
-                                                             last["ai-semis-fund"], 0), d(100)))
+        first.append(
+            _env(
+                f"{joint}-T1",
+                1,
+                "trade",
+                _trade(
+                    joint,
+                    f"{joint}-T1",
+                    "ai-semis-fund",
+                    "buy",
+                    d(100),
+                    20,
+                    last["ai-semis-fund"],
+                    0,
+                ),
+                d(100),
+            )
+        )
     if n >= 7:  # authorisation ended; a delivery after the end is quarantined
         p, a = parties[6][0], acc[6]
         cov.append((p, a, 10000, d(400), d(20), d(21)))
-        first.append(_env(f"{a}-T1", 1, "trade", _trade(a, f"{a}-T1", "infra-co1-eq", "buy",
-                                                        d(200), 10, 40_000), d(200)))
-        later.append(_env(f"{a}-T2", 1, "trade", _trade(a, f"{a}-T2", "infra-co1-eq", "buy",
-                                                        d(5), 10, 40_000), d(5)))
+        first.append(
+            _env(
+                f"{a}-T1",
+                1,
+                "trade",
+                _trade(a, f"{a}-T1", "infra-co1-eq", "buy", d(200), 10, 40_000),
+                d(200),
+            )
+        )
+        later.append(
+            _env(
+                f"{a}-T2",
+                1,
+                "trade",
+                _trade(a, f"{a}-T2", "infra-co1-eq", "buy", d(5), 10, 40_000),
+                d(5),
+            )
+        )
     # Nobody authorised this account: quarantined, never guessed.
-    first.append(_env("ACC-UNKNOWN-T1", 1, "trade", _trade("ACC-UNKNOWN", "ACC-UNKNOWN-T1",
-                                                           "infra-co1-eq", "buy", d(30), 5,
-                                                           40_000), d(30)))
+    first.append(
+        _env(
+            "ACC-UNKNOWN-T1",
+            1,
+            "trade",
+            _trade("ACC-UNKNOWN", "ACC-UNKNOWN-T1", "infra-co1-eq", "buy", d(30), 5, 40_000),
+            d(30),
+        )
+    )
     return cov, [first, later], targets
 
 
@@ -310,8 +406,16 @@ def simulate_tracking(
                     " instrument_key, direction, target_minor, currency, stated_on, note,"
                     " recorded_by) VALUES (%s, %s, %s, %s, %s, 'INR', %s, %s, %s)"
                     " ON CONFLICT DO NOTHING",
-                    (inst, party, key, direction, minor, stated,
-                     "Simulated: level the customer mentioned", rm[0]),
+                    (
+                        inst,
+                        party,
+                        key,
+                        direction,
+                        minor,
+                        stated,
+                        "Simulated: level the customer mentioned",
+                        rm[0],
+                    ),
                 )
 
     async def refresh() -> int:

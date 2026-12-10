@@ -2,8 +2,8 @@
 
 This is the single list of what happens to each table's rows. tests/unit/test_retention_policy.py
 checks that every table in the database has a rule, that the erase-on-request tables match the
-erasure function (migration 0019, extended by 0021), that the purge windows match the worker, and that
-docs/governance/retention-policy.md is this list rendered (`render_markdown`).
+erasure function (migration 0019, extended by 0021), that the purge windows match the worker,
+and that docs/governance/retention-policy.md is this list rendered (`render_markdown`).
 
 Rules:
 - record: canonical banking and customer records. Kept; the legal retention period is set with

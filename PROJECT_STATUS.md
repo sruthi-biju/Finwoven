@@ -17,6 +17,21 @@ worker apply through ingestion, Customer 360 "Record corrections" section, compl
 /corrections). Verified locally: ruff, mypy, import-linter, web lint/typecheck/unit tests/build,
 backend unit + security + integration suites (Neo4j-dependent tests skip locally; wealth flag-off
 tests pass with FINWOVEN_FEATURE_WEALTH=false). e2e runs in CI.
+Wealth tracking layer (owner request 2026-12-10, plan docs/plans/wealth-tracking-plan.md,
+ADR-074..078 proposed, WEALTH-08..12 proposed): IMPLEMENTED on branch claude/project-thread-9ce45s;
+owner approved merging once CI is green. Migration 0021 (broker coverage and feed records,
+trades, income, statements, dated prices, price targets, review cases and events, monthly
+reviews; erasure function extended). Pure engines app/wealth/tracking.py (average-cost
+positions, statement reconciliation, stale-aware valuation with partial totals, income to bank
+credit matching, target checks, monthly summary, research-event matching); broker feed loader
+app/wealth/broker_feed.py (coverage quarantine, versioned supersede); tracking view and case
+sync app/wealth/tracking_store.py; API app/wealth/tracking_api.py (view, xlsx snapshot, coverage,
+targets, refresh, monthly reviews, case close/defer, case queue, tracking health); worker daily
+refresh; simulator `finwoven_sim tracking` with planted cases; workbook importer (stand-ins
+only, owner choice); web Wealth tab sections and Tracking health on Awareness. Verified locally:
+ruff, mypy, import-linter, web lint/typecheck/vitest/build, unit and integration tracking tests,
+retention and security tests. Not done: graph HOLDS edge, goal-progress panel, corporate
+actions beyond transfers (listed in the plan as follow-ups).
 Phase: 6 (benchmarks, security, recovery, pilot handoff) IMPLEMENTED on branch
 claude/project-thread-lm6ot4, PR to main next (owner approval needed before merge).
 Plan docs/plans/phase6-plan.md; handoff docs/PILOT_HANDOFF.md. Phase 5 complete: 5A (PR 9),

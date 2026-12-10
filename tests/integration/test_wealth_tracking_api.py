@@ -148,16 +148,23 @@ async def test_refresh_does_not_repeat_and_closed_case_stays_closed(
     h = await _login(wealth_client, world["rm"])
     k = world["keys"][0]
     base = f"/api/v1/customers/{k}/wealth"
-    r = await wealth_client.post(f"{base}/tracking/refresh", json={},
-                                 headers={**h, "Idempotency-Key": f"rf-{uuid.uuid4().hex}"})
+    r = await wealth_client.post(
+        f"{base}/tracking/refresh",
+        json={},
+        headers={**h, "Idempotency-Key": f"rf-{uuid.uuid4().hex}"},
+    )
     assert r.status_code == 200, r.text
     assert r.json()["version_id"] == 0  # nothing new: same evidence
     view = (await wealth_client.get(f"{base}/tracking")).json()
     [case] = [c for c in view["cases"] if c["kind"] == "target_review"]
     r = await wealth_client.post(
         f"/api/v1/wealth/cases/{case['case_id']}/close",
-        json={"outcome": "no_action", "note": "Customer still holds; target no longer applies.",
-              "feedback": "useful", "feedback_reason": "accurate"},
+        json={
+            "outcome": "no_action",
+            "note": "Customer still holds; target no longer applies.",
+            "feedback": "useful",
+            "feedback_reason": "accurate",
+        },
         headers=h,
     )
     assert r.status_code == 200, r.text
@@ -168,8 +175,11 @@ async def test_refresh_does_not_repeat_and_closed_case_stays_closed(
         headers=h,
     )
     assert r.status_code == 409
-    r = await wealth_client.post(f"{base}/tracking/refresh", json={},
-                                 headers={**h, "Idempotency-Key": f"rf-{uuid.uuid4().hex}"})
+    r = await wealth_client.post(
+        f"{base}/tracking/refresh",
+        json={},
+        headers={**h, "Idempotency-Key": f"rf-{uuid.uuid4().hex}"},
+    )
     view = (await wealth_client.get(f"{base}/tracking")).json()
     assert [c["status"] for c in view["cases"] if c["kind"] == "target_review"] == ["no_action"]
 
@@ -184,8 +194,12 @@ async def test_out_of_scope_rm_and_adviser_are_refused(
     h = await _login(wealth_client, world["adviser"])
     r = await wealth_client.post(
         f"/api/v1/customers/{k}/wealth/targets",
-        json={"instrument_key": "ai-semis-co1-eq", "direction": "above", "target_minor": 1,
-              "stated_on": TODAY.isoformat()},
+        json={
+            "instrument_key": "ai-semis-co1-eq",
+            "direction": "above",
+            "target_minor": 1,
+            "stated_on": TODAY.isoformat(),
+        },
         headers={**h, "Idempotency-Key": f"t-{uuid.uuid4().hex}"},
     )
     assert r.status_code == 403
@@ -203,8 +217,12 @@ async def test_target_coverage_and_monthly_review_writes(
 
     r = await wealth_client.post(
         f"{base}/targets",
-        json={"instrument_key": "ai-semis-co1-eq", "direction": "below", "target_minor": 100,
-              "stated_on": TODAY.isoformat()},
+        json={
+            "instrument_key": "ai-semis-co1-eq",
+            "direction": "below",
+            "target_minor": 100,
+            "stated_on": TODAY.isoformat(),
+        },
         headers=idem(),
     )
     assert r.status_code == 201, r.text
@@ -213,18 +231,24 @@ async def test_target_coverage_and_monthly_review_writes(
     assert r.status_code == 200, r.text
     r = await wealth_client.post(
         f"{base}/coverage",
-        json={"provider_key": "SYNBROKER2", "account_ref": "NEW-1",
-              "authorised_from": TODAY.isoformat()},
+        json={
+            "provider_key": "SYNBROKER2",
+            "account_ref": "NEW-1",
+            "authorised_from": TODAY.isoformat(),
+        },
         headers=idem(),
     )
     assert r.status_code == 201, r.text
     last_month = (TODAY.replace(day=1) - timedelta(days=1)).replace(day=1)
-    r = await wealth_client.post(f"{base}/monthly-reviews",
-                                 json={"month_start": last_month.isoformat()}, headers=idem())
+    r = await wealth_client.post(
+        f"{base}/monthly-reviews", json={"month_start": last_month.isoformat()}, headers=idem()
+    )
     assert r.status_code == 201, r.text
-    r = await wealth_client.post(f"{base}/monthly-reviews",
-                                 json={"month_start": TODAY.replace(day=1).isoformat()},
-                                 headers=idem())
+    r = await wealth_client.post(
+        f"{base}/monthly-reviews",
+        json={"month_start": TODAY.replace(day=1).isoformat()},
+        headers=idem(),
+    )
     assert r.status_code == 400  # the current month is not complete
     view = (await wealth_client.get(f"{base}/tracking")).json()
     assert view["monthly"][0]["month_start"] == last_month.isoformat()
@@ -244,11 +268,15 @@ async def test_snapshot_downloads_as_xlsx(
         assert "xl/workbook.xml" in names and "xl/worksheets/sheet2.xml" in names
         about = z.read("xl/worksheets/sheet1.xml").decode()
     assert k in about and "not advice" in about
-    audit = world["migrator"].execute(
-        "SELECT count(*) FROM audit_event WHERE institution_id = %s AND target_id = %s"
-        " AND details ->> 'view' = 'wealth_snapshot_xlsx'",
-        (world["inst"], k),
-    ).fetchone()
+    audit = (
+        world["migrator"]
+        .execute(
+            "SELECT count(*) FROM audit_event WHERE institution_id = %s AND target_id = %s"
+            " AND details ->> 'view' = 'wealth_snapshot_xlsx'",
+            (world["inst"], k),
+        )
+        .fetchone()
+    )
     assert audit is not None and audit[0] == 1
 
 
@@ -271,6 +299,7 @@ async def test_queue_and_health(wealth_client: AsyncClient, world: dict[str, Any
 
 async def test_flag_off_is_404(app_client: AsyncClient, world: dict[str, Any]) -> None:
     await _login(app_client, world["compliance"])
-    r = await app_client.get(f"/api/v1/customers/{world['keys'][0]}/wealth/tracking",
-                             headers=PURPOSE)
+    r = await app_client.get(
+        f"/api/v1/customers/{world['keys'][0]}/wealth/tracking", headers=PURPOSE
+    )
     assert r.status_code == 404

@@ -614,6 +614,40 @@ uv run --project backend python scripts\dev.py bench --sessions 20 --duration 30
 
 Reports go to `var\bench\<time>\report.md`. Results are measurements, not service levels.
 
+## 18. Wealth tracking: broker feed, prices, review cases and the workbook stand-ins
+
+Needs the wealth flag on (`FINWOVEN_FEATURE_WEALTH=true` in `.env`). PowerShell, from the
+repository folder:
+
+```powershell
+uv run --project backend python scripts\dev.py migrate                     # applies 0021 (tracking)
+uv run --project backend python scripts\dev.py sim tracking                # synthetic broker feed + prices
+uv run --project backend python scripts\dev.py sim workbook C:\path\Finwoven.xlsx --report-only
+uv run --project backend python scripts\dev.py sim workbook C:\path\Finwoven.xlsx   # loads stand-ins
+```
+
+(Ubuntu: the same commands with `/` paths.) `dev.py seed` runs `sim tracking` for you when the
+flag is on.
+
+**What the simulator plants** (first 7 customers with wealth consent): a price target that a
+fresh price crosses, a target whose price is stale (no alert), a broker statement that differs
+from the trades, a late sale that explains a discrepancy (its case is withdrawn), a joint account
+at 50% each, and an account whose access ended (a later delivery is quarantined). It also sends a
+delivery for an unknown account, which is quarantined.
+
+**Workbook.** Only the securities sheet is read. `--report-only` lists accepted rows and every
+rejected row with its reason. Loading stores synthetic stand-ins (tickers WB001..., fictional
+names, prices scaled by a seeded factor, source "workbook-shape-synthetic"); no real name or
+price from the file enters the database. The research, links, reference and OCR sheets are never
+read. Keep the workbook outside the repository.
+
+**In the web.** As `rm.demo`, open a customer, Wealth tab: **Tracked portfolio** (value with
+partial-total warning, cost, income, holdings with price date and broker statement status,
+Refresh, Download snapshot), **Review questions** (Close with an outcome and note, or Defer),
+**Price targets** (Add target, Withdraw) and **Monthly reviews** (record the last completed
+month). As `manager.demo` or `compliance.demo`, **Awareness** shows **Tracking health**.
+Advisers do not see tracking.
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and

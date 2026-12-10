@@ -184,8 +184,12 @@ def workbook(argv: list[str]) -> int:
     if args.report_only:
         return 0
     with psycopg.connect(get_settings().pg_conninfo("worker")) as conn:
-        res = load(conn, DEMO_INSTITUTION_ID, fake.envelopes,
-                   Catalog.model_validate(wi.stand_in_catalog(fake)))
+        res = load(
+            conn,
+            DEMO_INSTITUTION_ID,
+            fake.envelopes,
+            Catalog.model_validate(wi.stand_in_catalog(fake)),
+        )
     print(f"loaded {res.accepted} prices, duplicates {res.duplicates}, rejected {res.rejected}")
     return 0
 
@@ -199,18 +203,16 @@ def ingest_run() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    if args and args[0] == "lifecycle":
-        return lifecycle(args[1:])
-    if args and args[0] == "wealth":
-        return wealth(args[1:])
-    if args and args[0] == "research":
-        return research(args[1:])
-    if args and args[0] == "education":
-        return education(args[1:])
-    if args and args[0] == "tracking":
-        return tracking(args[1:])
-    if args and args[0] == "workbook":
-        return workbook(args[1:])
+    commands = {
+        "lifecycle": lifecycle,
+        "wealth": wealth,
+        "research": research,
+        "education": education,
+        "tracking": tracking,
+        "workbook": workbook,
+    }
+    if args and args[0] in commands:
+        return commands[args[0]](args[1:])
     if args and args[0] == "derive":
         from finwoven_sim.derive import main as derive_main
 

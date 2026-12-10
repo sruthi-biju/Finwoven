@@ -1,6 +1,12 @@
 # Wealth tracking layer plan (owner request 2026-12-10)
 
-Status: PLANNED (2026-12-10). Branch `claude/project-thread-9ce45s` from main c293f9a.
+Status: IMPLEMENTED (2026-12-10), PR to main. Owner decisions: card 1 "Securities catalogue +
+test cases"; card 2 "Synthetic stand-ins" (the importer loads fictional tickers and scaled
+prices only, ADR-078). Changes from this plan: broker data is a wealth-owned feed
+(app/wealth/broker_feed.py, tables broker_*), not core ingestion (ADR-075), so core never depends
+on the wealth flag. Deferred follow-ups: graph HOLDS edge, goal-progress panel, review cases in
+the Actions page, corporate actions other than transfers.
+Planned Branch `claude/project-thread-9ce45s` from main c293f9a.
 Sources: owner's "Finwoven Wealth Intelligence" guide (4 pages, "Bank + investment agency
 operating model", called **the guide** below) and the owner's workbook `Finwoven.xlsx` (called
 **the workbook**). Baseline: SOLUTION_HANDBOOK.md v0.2.2 §18, REQUIREMENTS_AND_GATES.md
@@ -131,7 +137,7 @@ tracking health metrics and customer snapshot export.
 
 ## 6. ADRs to propose
 - ADR-074 Wealth tracking layer scope and WEALTH-08..12 (handbook amendment proposal).
-- ADR-075 Broker data through core ingestion (new WEALTH record types) vs a wealth-only store.
+- ADR-075 Broker data as a wealth-owned feed (decided: not through core ingestion).
 - ADR-076 Price observations as dated research records; freshness per source; partial totals.
 - ADR-077 Wealth review cases beside the insight-bound action queue (same outcomes, feedback).
 - ADR-078 Owner workbook import: what is loaded, labels, rights, what is excluded (after card).
