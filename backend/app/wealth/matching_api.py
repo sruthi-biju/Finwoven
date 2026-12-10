@@ -45,6 +45,7 @@ from app.wealth.api import (
     _scope,
     _write,
     assess_at,
+    refuse_advisers,
     wealth_enabled,
 )
 
@@ -481,6 +482,7 @@ async def run_scenario(
 ) -> Scenario:
     """Compute and store an allocation scenario for one goal at (valid_at, known_at)."""
     _no_machines(caller.principal)
+    refuse_advisers(caller.principal)
     point = resolve_point(valid_at, known_at)
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:

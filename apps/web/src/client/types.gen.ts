@@ -1502,6 +1502,84 @@ export type EducationOut = {
 };
 
 /**
+ * ErasureDecisionIn
+ */
+export type ErasureDecisionIn = {
+    /**
+     * Decision
+     */
+    decision: 'approve' | 'reject';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * ErasureRequestIn
+ */
+export type ErasureRequestIn = {
+    /**
+     * Reason
+     */
+    reason: string;
+};
+
+/**
+ * ErasureRequestOut
+ */
+export type ErasureRequestOut = {
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Decided At
+     */
+    decided_at: string | null;
+    /**
+     * Decided By
+     */
+    decided_by: string | null;
+    /**
+     * Decision Note
+     */
+    decision_note: string | null;
+    /**
+     * Erased
+     *
+     * Rows deleted per table, once executed
+     */
+    erased: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Request Id
+     */
+    request_id: number;
+    /**
+     * Requested At
+     */
+    requested_at: string;
+    /**
+     * Requested By
+     */
+    requested_by: string;
+    /**
+     * Scope
+     */
+    scope: 'wealth';
+    /**
+     * Status
+     */
+    status: 'requested' | 'rejected' | 'executed';
+};
+
+/**
  * EventOut
  */
 export type EventOut = {
@@ -7482,6 +7560,216 @@ export type RecordEducationSessionResponses = {
 };
 
 export type RecordEducationSessionResponse = RecordEducationSessionResponses[keyof RecordEducationSessionResponses];
+
+export type ListCustomerWealthErasuresData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/erasure-requests';
+};
+
+export type ListCustomerWealthErasuresErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListCustomerWealthErasuresError = ListCustomerWealthErasuresErrors[keyof ListCustomerWealthErasuresErrors];
+
+export type ListCustomerWealthErasuresResponses = {
+    /**
+     * Response Listcustomerwealtherasures
+     *
+     * Successful Response
+     */
+    200: Array<ErasureRequestOut>;
+};
+
+export type ListCustomerWealthErasuresResponse = ListCustomerWealthErasuresResponses[keyof ListCustomerWealthErasuresResponses];
+
+export type RequestWealthErasureData = {
+    body: ErasureRequestIn;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/wealth/erasure-requests';
+};
+
+export type RequestWealthErasureErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RequestWealthErasureError = RequestWealthErasureErrors[keyof RequestWealthErasureErrors];
+
+export type RequestWealthErasureResponses = {
+    /**
+     * Successful Response
+     */
+    201: ErasureRequestOut;
+};
+
+export type RequestWealthErasureResponse = RequestWealthErasureResponses[keyof RequestWealthErasureResponses];
 
 export type RecordInvestorFactData = {
     body: FactIn;
@@ -14345,6 +14633,200 @@ export type ApproveEducationContentResponses = {
 };
 
 export type ApproveEducationContentResponse = ApproveEducationContentResponses[keyof ApproveEducationContentResponses];
+
+export type ListWealthErasureQueueData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'requested' | 'rejected' | 'executed';
+    };
+    url: '/api/v1/wealth/erasure-requests';
+};
+
+export type ListWealthErasureQueueErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListWealthErasureQueueError = ListWealthErasureQueueErrors[keyof ListWealthErasureQueueErrors];
+
+export type ListWealthErasureQueueResponses = {
+    /**
+     * Response Listwealtherasurequeue
+     *
+     * Successful Response
+     */
+    200: Array<ErasureRequestOut>;
+};
+
+export type ListWealthErasureQueueResponse = ListWealthErasureQueueResponses[keyof ListWealthErasureQueueResponses];
+
+export type DecideWealthErasureData = {
+    body: ErasureDecisionIn;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: number;
+    };
+    query?: never;
+    url: '/api/v1/wealth/erasure-requests/{request_id}/decision';
+};
+
+export type DecideWealthErasureErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type DecideWealthErasureError = DecideWealthErasureErrors[keyof DecideWealthErasureErrors];
+
+export type DecideWealthErasureResponses = {
+    /**
+     * Successful Response
+     */
+    200: ErasureRequestOut;
+};
+
+export type DecideWealthErasureResponse = DecideWealthErasureResponses[keyof DecideWealthErasureResponses];
 
 export type ListPlanReviewQueueData = {
     body?: never;

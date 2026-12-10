@@ -19,6 +19,7 @@ import { PlanReviewPage } from "./pages/PlanReviewPage"
 import { PortfolioPage } from "./pages/PortfolioPage"
 import { ResearchPage } from "./pages/ResearchPage"
 import { ResearchReviewPage } from "./pages/ResearchReviewPage"
+import { ErasureReviewPage } from "./pages/ErasureReviewPage"
 import { AwarenessPage } from "./pages/AwarenessPage"
 import { RulesPage } from "./pages/RulesPage"
 import { TeamPage } from "./pages/TeamPage"
@@ -76,6 +77,7 @@ const router = createBrowserRouter([
               { path: "/research", element: <ResearchPage /> },
               { path: "/research/:sectorKey", element: <ResearchPage /> },
               { path: "/research-review", element: <ResearchReviewPage /> },
+              { path: "/erasure-review", element: <ErasureReviewPage /> },
               { path: "/awareness", element: <AwarenessPage /> },
               { path: "/plan-review", element: <PlanReviewPage /> },
               { path: "/team", element: <TeamPage /> },

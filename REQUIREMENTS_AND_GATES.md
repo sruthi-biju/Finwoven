@@ -1,5 +1,6 @@
 # Release traceability checklist
 Status for every item: NOT_STARTED. Mark VERIFIED only with test path, command, commit and actual result. Handbook v0.2 remains detailed authority.
+Evidence as of Phase 6 (synthetic data only): docs/PILOT_HANDOFF.md, "Requirement evidence". LIVE-01 not started.
 
 | ID | Priority | Requirement and acceptance evidence |
 |---|---|---|

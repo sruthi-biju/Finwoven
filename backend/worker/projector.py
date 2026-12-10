@@ -74,6 +74,8 @@ async def _apply_party(
             "status": party["status"],
         },
     )
+    result = await tx.run(write_query("party.private_nodes"), common)
+    private = (await result.single(strict=True))["ids"]
     # Rebuild this party's outgoing relationships (every version) from the canonical model.
     await tx.run(write_query("party.clear_links"), common)
     for name, query in HOLDINGS.items():
@@ -102,6 +104,8 @@ async def _apply_party(
         await tx.run(write_query("party.attach_goals"), {**common, "items": state["goals"]})
     if state["plans"]:
         await tx.run(write_query("party.attach_plans"), {**common, "items": state["plans"]})
+    if private:
+        await tx.run(write_query("party.drop_unlinked"), {**common, "ids": private})
 
 
 async def apply(

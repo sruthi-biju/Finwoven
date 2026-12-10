@@ -1,16 +1,28 @@
 # Project status
-Last updated: 2026-12-09
-Phase: 5 (Behavioral Wealth Intelligence, sub-phases 5A-5E). 5A merged (PR 9), 5B (PR 10), 5C
-(PR 11, merge 897e080), 5D (PR 12, merge 175c060), all CI green. 5E (adviser-reviewed meeting
-plans, typed wealth tools, goals and plans in the graph, plan outcomes, demographic
-counterfactual suite) IMPLEMENTED on branch claude/project-thread-lm6ot4, PR to main next. Owner
-standing approval 2026-12-09: merge each of 5C, 5D, 5E when checks pass.
+Last updated: 2026-12-10
+Phase: 6 (benchmarks, security, recovery, pilot handoff) IMPLEMENTED on branch
+claude/project-thread-lm6ot4, PR to main next (owner approval needed before merge).
+Plan docs/plans/phase6-plan.md; handoff docs/PILOT_HANDOFF.md. Phase 5 complete: 5A (PR 9),
+5B (PR 10), 5C (PR 11), 5D (PR 12), 5E (PR 13, merge d62e5b2), all CI green.
+ADR-042..071 accepted by the owner 2026-12-10; only ADR-009 still proposed.
 Phase 4 merged (PR 7), Phase 3 (PR 6), Phase 2 (PR 4), Phase 1 (PR 3), Phase 0 (PR 1).
-Not production-ready.
+Not production-ready: stage 7 (authorized pilot) items are listed in docs/PILOT_HANDOFF.md.
 Approved baseline: SOLUTION_HANDBOOK.md v0.2.2 (A1 local-first, A2 review hardening).
 Core P0 mandatory; wealth P1 committed. See REQUIREMENTS_AND_GATES.md.
 
-## Phase 5E slices (plan: docs/plans/phase5-plan.md, "5E in detail") - behind FINWOVEN_FEATURE_WEALTH
+## Phase 6 slices (plan: docs/plans/phase6-plan.md)
+| Slice | What | State |
+|---|---|---|
+| S1 | `dev.py bench` harness (20 RM sessions, weighted mix, p50/p95/p99, projection probe, environment) and .github/workflows/bench.yml (dispatch or "[bench]" commit) | implemented; tests/unit/test_bench.py; local smoke run on the small dev DB |
+| S2-S3 | Benchmark-scale seed and runs on a GitHub runner, plus drill and graph rebuild timings | see docs/benchmarks/ (results recorded as measured or failed) |
+| S4 | Security review: route-by-role matrix from OpenAPI, prompt-injection cases for wealth tools, secret scan, pip-audit and npm audit, threat model docs/security/threat-model.md | implemented and verified locally; findings F-1 (adviser could store readiness/scenarios) and F-2 (research text not marked untrusted) fixed; F-3 dev-only npm advisories patched via overrides |
+| S5 | Migration 0019 + wealth erasure (RM/compliance asks, another compliance user approves; SECURITY DEFINER erase function; graph drops erased goal/plan nodes); retention policy for every table (app/audit/retention.py, docs/governance/retention-policy.md); worker purges expired sessions (finding); `dev.py drill`; `dev.py backup --prune-days` | implemented; integration tests pass locally (graph erasure test CI only); local drill PASSED (89 tables, 12,180 rows); erasure screens checked in the browser, screenshots /mnt/project-files/phase6/ |
+| S6 | docs/PILOT_HANDOFF.md, ADR-068..071 (accepted by the owner 2026-12-10), runbook section 17, this file | implemented |
+
+Device upgrade: `uv run --project backend python scripts\dev.py migrate` (0019); then
+`... dev.py drill` to time a restore on that device (runbook 17).
+
+## Phase 5E slices (plan: docs/plans/phase5-plan.md, "5E in detail") - MERGED (PR 13)
 | Slice | What | State |
 |---|---|---|
 | S1 | Migration 0018: adviser role, wealth_plan, plan_review (four eyes and all checks in the database), plan_outcome; permission wealth:review; scope purpose adviser_review (institution-wide, fixed purpose, plan choice F1) | implemented, applied to dev and test DBs |
@@ -301,7 +313,7 @@ Community 2026.10.2 (Java 21) with every service required, and passed.
   cross-references is Phase 2.
 
 ## Owner decisions needed
-- ADR-048..051 and ADR-053..067 (Phase 5) are proposed; only the owner accepts them.
+- ADR-009 (Neo4j version) is still proposed.
 - Plan choices F1-F4 (5E): adviser sees all customers for review with a fixed purpose; plans
   expire after 30 days; wealth tools for signed-in users only; "accepted" records only.
 - Review and merge the Phase 3 PR (after CI). ADR-029..041 accepted by the owner 2026-12-09.

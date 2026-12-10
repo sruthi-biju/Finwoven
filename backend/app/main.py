@@ -32,6 +32,7 @@ from app.education import api as education_api
 from app.graph.driver import GraphReader, create_driver
 from app.market_intelligence import api as research_api
 from app.wealth import api as wealth_api
+from app.wealth import erasure_api as wealth_erasure
 from app.wealth import governance as wealth_governance
 from app.wealth import matching_api as wealth_matching
 from app.wealth import plans_api as wealth_plans
@@ -90,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Wealth (P1) routes are always registered; with FINWOVEN_FEATURE_WEALTH off they answer 404.
     app.include_router(wealth_api.router)
     app.include_router(wealth_governance.router)
+    app.include_router(wealth_erasure.router)
     app.include_router(research_api.router)
     app.include_router(wealth_matching.router)
     app.include_router(wealth_plans.router)

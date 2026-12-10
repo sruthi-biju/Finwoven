@@ -669,6 +669,17 @@ def cmd_llm_check(args: argparse.Namespace) -> int:
     return devtools("llm-check", *(["--models"] if args.models else []))
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    """Mixed-load benchmark against a running API (runbook section 17). --setup first creates
+    the synthetic benchmark RM users."""
+    extra = ["--sessions", str(args.sessions)]
+    if args.setup:
+        return devtools("bench", "--setup", *extra)
+    extra += ["--base-url", args.base_url, "--duration", str(args.duration)]
+    extra += ["--think-ms", str(args.think_ms), "--probe-seconds", str(args.probe_seconds)]
+    return devtools("bench", *extra, "--seed", str(args.seed), "--wait-idle", str(args.wait_idle))
+
+
 def cmd_contracts(args: argparse.Namespace) -> int:
     """Source data contracts -> docs/contracts/contracts.schema.json (JSON Schema)."""
     return devtools("contracts", *(["--check"] if args.check else []))
@@ -746,11 +757,22 @@ def cmd_graph_rebuild(args: argparse.Namespace) -> int:
 
 
 def cmd_backup(args: argparse.Namespace) -> int:
-    """PostgreSQL dump (+ optional offline Neo4j dump) into var/backups/<UTC time>/."""
+    """PostgreSQL dump (+ optional offline Neo4j dump) into var/backups/<UTC time>/, or with
+    --prune-days N list (and with --yes delete) backups older than N days."""
+    if args.prune_days is not None:
+        return devtools(
+            "backup", "--prune-days", str(args.prune_days), *(["--yes"] if args.yes else [])
+        )
     extra = ["--with-neo4j"] if args.with_neo4j else []
     if args.out:
         extra += ["--out", args.out]
     return devtools("backup", *extra)
+
+
+def cmd_drill(args: argparse.Namespace) -> int:
+    """Timed restore drill: back up the dev database, restore it into a scratch database, compare
+    every table's row count, drop the scratch database, report times (var/drill/)."""
+    return devtools("drill", *(["--keep"] if args.keep else []))
 
 
 def cmd_restore(args: argparse.Namespace) -> int:
@@ -964,6 +986,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--models", action="store_true", help="only list the gateway's model ids")
     p.set_defaults(func=cmd_llm_check)
+    p = sub.add_parser("bench", help="mixed-load benchmark against a running API (synthetic data)")
+    p.add_argument("--setup", action="store_true", help="create the synthetic benchmark RM users")
+    p.add_argument("--base-url", default="http://127.0.0.1:8000")
+    p.add_argument("--sessions", type=int, default=20, help="concurrent RM sessions")
+    p.add_argument("--duration", type=int, default=300, help="seconds of load")
+    p.add_argument("--think-ms", type=int, default=1000, help="mean pause between calls")
+    p.add_argument(
+        "--probe-seconds", type=int, default=15, help="projection probe interval (0 = off)"
+    )
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument(
+        "--wait-idle", type=int, default=0, help="first wait up to N s for the projection backlog"
+    )
+    p.set_defaults(func=cmd_bench)
     p = sub.add_parser(
         "graph-rebuild", help="rebuild the Neo4j projection from PostgreSQL and check counts"
     )
@@ -975,7 +1011,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("backup", help="back up PostgreSQL (and, offline, Neo4j) to var/backups")
     p.add_argument("--with-neo4j", action="store_true", help="also dump Neo4j (must be stopped)")
     p.add_argument("--out", help="folder (default var/backups/<UTC time>)")
+    p.add_argument(
+        "--prune-days", type=int, help="list backups older than N days instead (delete with --yes)"
+    )
+    p.add_argument("--yes", action="store_true", help="with --prune-days: delete them")
     p.set_defaults(func=cmd_backup)
+    p = sub.add_parser("drill", help="timed restore drill into a scratch database")
+    p.add_argument("--keep", action="store_true", help="keep the scratch database afterwards")
+    p.set_defaults(func=cmd_drill)
     p = sub.add_parser("restore", help="replace the dev database with a backup (destructive)")
     p.add_argument("--from", dest="source", help="backup folder (default: the latest)")
     p.add_argument("--with-neo4j", action="store_true", help="load the Neo4j dump (stopped)")

@@ -26,6 +26,7 @@ Permission = Literal[
     "wealth:write",
     "research:review",
     "wealth:review",
+    "privacy:erase",
 ]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
@@ -52,6 +53,9 @@ ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
             "rules:approve",
             # Material sector research events (Phase 5B) until an analyst role exists.
             "research:review",
+            # Erasure of a customer's optional wealth data on request (Phase 6, ADR-069):
+            # decided by a compliance user who did not ask (four eyes).
+            "privacy:erase",
         }
     ),
     "admin": frozenset({"audit:read", "pipeline:read", "rules:read", "rules:write"}),

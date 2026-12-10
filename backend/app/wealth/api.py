@@ -329,6 +329,14 @@ async def assess_at(conn: AsyncConnection, party: str, point: AsOf) -> Assessmen
     return AssessmentRun(assessment, inputs, policy_row, response, stress, facts, goals)
 
 
+def refuse_advisers(principal: Principal) -> None:
+    """Readiness checks and scenarios store a record, so they are writes. Advisers write nothing
+    except plan reviews (ADR-064; security review 2026-12-10). Compliance may still run them with
+    a stated purpose, as Phase 5A allowed."""
+    if principal.role == "adviser":
+        raise Problem(403, "Advisers review plans; they do not run or store calculations.")
+
+
 def _no_machines(principal: Principal) -> None:
     if principal.kind != "user":
         raise Problem(403, "Wealth data is not available to machine clients.")
@@ -790,6 +798,7 @@ async def evaluate_readiness(
     used. Missing, stale, unverified or disputed inputs make it abstain (REVIEW_REQUIRED)."""
     # Refuse machine clients before validating the as-of point, so they always get 403.
     _no_machines(caller.principal)
+    refuse_advisers(caller.principal)
     point = resolve_point(valid_at, known_at)
     principal = caller.principal
     async with tenant_transaction(request.app.state.pg_engine, principal.institution_id) as conn:

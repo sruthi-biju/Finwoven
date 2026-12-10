@@ -577,6 +577,43 @@ uv run --project backend python scripts\dev.py run
 Wealth tools for signed-in users: `GET /api/v1/tools/wealth` lists them;
 `POST /api/v1/tools/wealth/<name>` runs one (read-only, audited).
 
+## 17. Phase 6: benchmarks, erasure, retention and the restore drill
+
+PowerShell, from the repository folder:
+
+```powershell
+uv run --project backend python scripts\dev.py migrate           # applies 0019 (erasure)
+uv run --project backend python scripts\dev.py drill             # timed backup + restore check
+uv run --project backend python scripts\dev.py backup --prune-days 35        # lists old backups
+uv run --project backend python scripts\dev.py backup --prune-days 35 --yes  # deletes them
+```
+
+**Restore drill.** Backs up the dev database, restores the copy into a scratch database
+`finwoven_drill`, compares every table's row count and the migration revision, then drops the
+scratch database (`--keep` keeps it). Needs `FINWOVEN_PG_SUPERUSER_PASSWORD` in `.env`. The report
+goes to `var\drill\<time>\`. The dev database and graph are not changed. Times are for your
+device and data size only.
+
+**Erasing a customer's wealth data** (flag on). As `rm.demo`, Wealth tab > **Erase wealth data**
+> "Request erasure" with the reason. As `compliance.demo`, **Erasure requests** > Approve (or
+Reject with a note). Approval deletes the fact-find, goals, answers, readiness results,
+interests, scenarios, education records, choices and plans at once; core records, decision
+snapshots and the audit trail stay. Nobody can decide their own request. Backups made before the
+erasure still contain the data until you prune them.
+
+**Retention.** docs/governance/retention-policy.md lists every table's rule. The worker purges
+assistant gaps (180 days), wealth idempotency keys (30 days) and expired sessions daily.
+
+**Benchmark.** Runs on GitHub (owner's choice 2026-12-10): Actions > bench > Run workflow, or a
+commit message containing `[bench]` on the branch. Locally, against a running app:
+
+```powershell
+uv run --project backend python scripts\dev.py bench --setup --sessions 20
+uv run --project backend python scripts\dev.py bench --sessions 20 --duration 300
+```
+
+Reports go to `var\bench\<time>\report.md`. Results are measurements, not service levels.
+
 ## Troubleshooting
 
 - `.\scripts\windows\status.ps1` shows both services (or, in user mode, both processes) and

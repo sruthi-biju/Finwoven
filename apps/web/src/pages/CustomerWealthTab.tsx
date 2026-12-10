@@ -21,6 +21,7 @@ import {
 import { useCustomerId } from "./CustomerPage"
 import { DiscoverySections } from "./WealthDiscovery"
 import { EducationSection } from "./WealthEducation"
+import { ErasureSection } from "./WealthErasure"
 import { PlansSection } from "./WealthPlans"
 
 const FAMILY_LABEL: Record<string, string> = {
@@ -205,7 +206,7 @@ function ReadinessView({ r }: { r: Readiness }) {
   )
 }
 
-function ReadinessSection({ customerId }: { customerId: string }) {
+function ReadinessSection({ customerId, canWrite }: { customerId: string; canWrite: boolean }) {
   const evaluate = useEvaluate(customerId)
   const history = useReadinessHistory(customerId)
   return (
@@ -213,10 +214,12 @@ function ReadinessSection({ customerId }: { customerId: string }) {
       title="Readiness to discuss investments"
       description="Deterministic gates on consent, verified finances, goals and the questionnaire. Missing or unverified inputs make it abstain."
       actions={
-        <Button size="sm" onClick={() => { evaluate.mutate() }} disabled={evaluate.isPending}>
-          <ShieldCheck aria-hidden />
-          {evaluate.isPending ? "Checking…" : "Run readiness check"}
-        </Button>
+        canWrite ? (
+          <Button size="sm" onClick={() => { evaluate.mutate() }} disabled={evaluate.isPending}>
+            <ShieldCheck aria-hidden />
+            {evaluate.isPending ? "Checking…" : "Run readiness check"}
+          </Button>
+        ) : undefined
       }
     >
       {evaluate.isError && <ErrorState message={evaluate.error.message} />}
@@ -538,6 +541,9 @@ export function CustomerWealthTab() {
   const customerId = useCustomerId()
   const { user } = useAuth()
   const canWrite = user?.permissions.includes("wealth:write") ?? false
+  // Advisers only review plans; they do not run or store calculations (ADR-064).
+  const canCalculate = user !== null && user.role !== "adviser"
+  const canErase = user?.permissions.includes("privacy:erase") ?? false
   const profile = useWealthProfile(customerId)
   const [dialog, setDialog] = useState<Dialog>(null)
   const close = () => { setDialog(null) }
@@ -554,7 +560,7 @@ export function CustomerWealthTab() {
 
   return (
     <div className="grid gap-5">
-      <ReadinessSection customerId={customerId} />
+      <ReadinessSection customerId={customerId} canWrite={canCalculate} />
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Section title="Consent" actions={add("consent", "Record consent")}>
@@ -636,9 +642,10 @@ export function CustomerWealthTab() {
         </Section>
       </div>
 
-      <DiscoverySections customerId={customerId} goals={p.goals} canWrite={canWrite} />
+      <DiscoverySections customerId={customerId} goals={p.goals} canWrite={canWrite} canCalculate={canCalculate} />
       <PlansSection customerId={customerId} canWrite={canWrite} />
       <EducationSection customerId={customerId} goals={p.goals} canWrite={canWrite} />
+      <ErasureSection customerId={customerId} canAsk={canWrite || canErase} />
 
       <FormDialog open={dialog === "consent"} title="Wealth fact-find consent" onClose={close}>
         <ConsentDialog customerId={customerId} current={p.consent?.status ?? null} onClose={close} />

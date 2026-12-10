@@ -270,6 +270,19 @@ _WRITE: dict[str, str] = {
         FOREACH (_ IN CASE WHEN g IS NULL THEN [] ELSE [1] END |
             MERGE (w)-[:ADDRESSES_GOAL]->(g))
     """,
+    # Goal and plan nodes belong to one customer. Collected before the links are rebuilt; any
+    # that no longer has a HAS_GOAL or HAS_PLAN link afterwards was erased in the canonical model
+    # (Phase 6 erasure) and is deleted, with its ADDRESSES_GOAL links.
+    "party.private_nodes": """
+        MATCH (p:Party {institution_id: $institution_id, party_id: $party_id})
+              -[:HAS_GOAL|HAS_PLAN]->(n)
+        RETURN collect(DISTINCT elementId(n)) AS ids
+    """,
+    "party.drop_unlinked": """
+        MATCH (n) WHERE elementId(n) IN $ids AND n.institution_id = $institution_id
+              AND NOT ()-[:HAS_GOAL|HAS_PLAN]->(n)
+        DETACH DELETE n
+    """,
     "migrations.record": """
         MERGE (m:FinwovenMigration {version: $version})
         ON CREATE SET m.name = $name, m.applied_at = datetime(), m.checksum = $checksum

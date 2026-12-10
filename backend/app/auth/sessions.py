@@ -149,14 +149,3 @@ async def delete_session(engine: AsyncEngine, institution_id: UUID, token: str) 
         return
     async with tenant_transaction(engine, institution_id) as conn:
         await conn.execute(text("DELETE FROM user_session WHERE session_hash = :h"), {"h": digest})
-
-
-async def purge_expired(engine: AsyncEngine, institution_id: UUID) -> int:
-    async with tenant_transaction(engine, institution_id) as conn:
-        result = await conn.execute(
-            text(
-                "DELETE FROM user_session WHERE idle_expires_at <= now() "
-                "OR absolute_expires_at <= now()"
-            )
-        )
-    return int(result.rowcount or 0)
