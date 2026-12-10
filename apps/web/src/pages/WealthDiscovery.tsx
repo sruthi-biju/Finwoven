@@ -464,7 +464,7 @@ function ScenarioHistory({ customerId }: { customerId: string }) {
 
 // ---------------------------------------------------------------- page section
 
-export function DiscoverySections({ customerId, goals, canWrite }: { customerId: string; goals: GoalOut[]; canWrite: boolean }) {
+export function DiscoverySections({ customerId, goals, canWrite, canCalculate }: { customerId: string; goals: GoalOut[]; canWrite: boolean; canCalculate: boolean }) {
   const active = goals.filter((g) => g.status === "active")
   const [goalKey, setGoalKey] = useState<string | null>(null)
   const goal = active.find((g) => g.goal_key === goalKey) ?? active[0] ?? null
@@ -498,7 +498,11 @@ export function DiscoverySections({ customerId, goals, canWrite }: { customerId:
             <ComparisonView customerId={customerId} goalKey={goal.goal_key} currency={goal.currency} />
             <div className="grid gap-3 border-t pt-4">
               <h3 className="text-sm font-semibold">Allocation scenario</h3>
-              <ScenarioForm key={goal.goal_key} customerId={customerId} goal={goal} />
+              {canCalculate ? (
+                <ScenarioForm key={goal.goal_key} customerId={customerId} goal={goal} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Advisers review plans and do not run scenarios; earlier ones are listed below.</p>
+              )}
               <ScenarioHistory customerId={customerId} />
             </div>
           </div>
