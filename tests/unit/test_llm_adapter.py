@@ -234,3 +234,23 @@ def test_check_command_disabled(
     assert llm_check.run() == 2
     assert llm_check.run(models=True) == 2
     assert "disabled" in capsys.readouterr().out
+
+
+def test_check_command_runs_on_the_platform_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """psycopg async cannot use Windows' ProactorEventLoop: llm-check must pass loop_factory."""
+    seen: list[object] = []
+
+    def fake_run(coro: Any, *, loop_factory: object = None) -> int:
+        coro.close()
+        seen.append(loop_factory)
+        return 0
+
+    sentinel = object()
+    monkeypatch.setattr(llm_check.asyncio, "run", fake_run)
+    monkeypatch.setattr(llm_check, "loop_factory", lambda: sentinel)
+    with fake_gateway() as gw:
+        s = _settings(gw.url)
+        monkeypatch.setattr(llm_check, "get_settings", lambda: s)
+        assert llm_check.run() == 0
+        assert llm_check.run(models=True) == 0
+    assert seen == [sentinel, sentinel]
