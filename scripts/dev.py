@@ -757,11 +757,22 @@ def cmd_graph_rebuild(args: argparse.Namespace) -> int:
 
 
 def cmd_backup(args: argparse.Namespace) -> int:
-    """PostgreSQL dump (+ optional offline Neo4j dump) into var/backups/<UTC time>/."""
+    """PostgreSQL dump (+ optional offline Neo4j dump) into var/backups/<UTC time>/, or with
+    --prune-days N list (and with --yes delete) backups older than N days."""
+    if args.prune_days is not None:
+        return devtools(
+            "backup", "--prune-days", str(args.prune_days), *(["--yes"] if args.yes else [])
+        )
     extra = ["--with-neo4j"] if args.with_neo4j else []
     if args.out:
         extra += ["--out", args.out]
     return devtools("backup", *extra)
+
+
+def cmd_drill(args: argparse.Namespace) -> int:
+    """Timed restore drill: back up the dev database, restore it into a scratch database, compare
+    every table's row count, drop the scratch database, report times (var/drill/)."""
+    return devtools("drill", *(["--keep"] if args.keep else []))
 
 
 def cmd_restore(args: argparse.Namespace) -> int:
@@ -1000,7 +1011,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("backup", help="back up PostgreSQL (and, offline, Neo4j) to var/backups")
     p.add_argument("--with-neo4j", action="store_true", help="also dump Neo4j (must be stopped)")
     p.add_argument("--out", help="folder (default var/backups/<UTC time>)")
+    p.add_argument(
+        "--prune-days", type=int, help="list backups older than N days instead (delete with --yes)"
+    )
+    p.add_argument("--yes", action="store_true", help="with --prune-days: delete them")
     p.set_defaults(func=cmd_backup)
+    p = sub.add_parser("drill", help="timed restore drill into a scratch database")
+    p.add_argument("--keep", action="store_true", help="keep the scratch database afterwards")
+    p.set_defaults(func=cmd_drill)
     p = sub.add_parser("restore", help="replace the dev database with a backup (destructive)")
     p.add_argument("--from", dest="source", help="backup folder (default: the latest)")
     p.add_argument("--with-neo4j", action="store_true", help="load the Neo4j dump (stopped)")

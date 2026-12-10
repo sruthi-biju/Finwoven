@@ -35,6 +35,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0912, PLR09
     p.add_argument("--out")
     p.add_argument("--with-neo4j", action="store_true")
     p.add_argument("--database")
+    p.add_argument("--prune-days", type=int)
+    p.add_argument("--yes", action="store_true")
+    p = sub.add_parser("drill")
+    p.add_argument("--keep", action="store_true")
     p = sub.add_parser("restore")
     p.add_argument("--from", dest="source")
     p.add_argument("--with-neo4j", action="store_true")
@@ -87,6 +91,14 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0912, PLR09
         from app.devtools import ingest
 
         return ingest.run(institution_id=args.institution_id, database=args.database)
+    if args.command == "backup" and args.prune_days is not None:
+        from app.devtools import drill
+
+        return drill.run_prune(days=args.prune_days, apply=args.yes)
+    if args.command == "drill":
+        from app.devtools import drill
+
+        return drill.run_drill(keep=args.keep)
     if args.command == "backup":
         from app.devtools import backup
 
