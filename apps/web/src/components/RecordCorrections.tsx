@@ -211,7 +211,7 @@ export function RecordCorrections({ customerId }: { customerId: string }) {
                     {r.source_system === "core_banking" ? "Core banking" : "Registry"} · version {r.source_version}
                   </p>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => { setTarget(r) }} aria-label={`Request a correction to ${r.title}`}>
+                <Button size="sm" variant="outline" onClick={() => { setTarget(r) }} aria-label={`Correct ${r.title}`}>
                   <FilePenLine />
                   Correct
                 </Button>

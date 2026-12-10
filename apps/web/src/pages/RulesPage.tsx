@@ -320,7 +320,7 @@ export function RulesPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={`Edit ${ENGINE_LABEL[engine]} thresholds`}
+                      aria-label={`Edit thresholds: ${ENGINE_LABEL[engine]}`}
                       onClick={() => {
                         setEditing(approved ?? versions[0] ?? null)
                       }}
