@@ -18,7 +18,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 id={id} className="truncate text-2xl font-semibold tracking-tight">
+        <h1 id={id} className="truncate text-[1.75rem] leading-tight font-semibold tracking-tight">
           {title}
         </h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
@@ -39,7 +39,7 @@ export function StatCard({
   hint?: ReactNode
   tone?: "default" | "attention" | "warning" | "success" | "info"
 }) {
-  const bar = {
+  const dot = {
     default: "bg-primary",
     attention: "bg-destructive",
     warning: "bg-warning",
@@ -47,19 +47,25 @@ export function StatCard({
     info: "bg-info",
   }[tone]
   return (
-    <div className="relative overflow-hidden rounded-xl border bg-card p-4">
-      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", bar)} />
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p className="tabular mt-1 text-2xl font-semibold">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    <div className="relative overflow-hidden rounded-2xl border bg-card p-5 shadow-card">
+      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <span aria-hidden className={cn("size-2 rounded-full", dot)} />
+        {label}
+      </p>
+      <p className="tabular mt-3 text-[1.875rem] leading-none font-semibold tracking-tight">{value}</p>
+      {hint && (
+        <p className="mt-3 inline-flex rounded-lg bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">{hint}</p>
+      )}
     </div>
   )
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-10 text-center">
-      <Inbox aria-hidden className="size-8 text-muted-foreground" />
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-surface-2/40 p-10 text-center">
+      <span aria-hidden className="mb-1 grid size-12 place-items-center rounded-xl bg-card text-muted-foreground shadow-card">
+        <Inbox className="size-6" />
+      </span>
       <p className="font-medium">{title}</p>
       {children && <div className="max-w-md text-sm text-muted-foreground">{children}</div>}
     </div>
@@ -70,7 +76,7 @@ export function ErrorState({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+      className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
     >
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
       <p>{message}</p>
@@ -82,7 +88,7 @@ export function LoadingBlock({ label, rows = 4 }: { label: string; rows?: number
   return (
     <div role="status" aria-label={label} className="grid gap-2">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-10 animate-pulse rounded-md bg-muted" />
+        <div key={i} className="h-10 animate-pulse rounded-lg bg-surface-2" />
       ))}
       <span className="sr-only">{label}</span>
     </div>
@@ -120,17 +126,17 @@ export function Section({
 }) {
   const id = `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+    <section aria-labelledby={id} className="min-w-0 rounded-2xl border bg-card shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
         <div>
-          <h2 id={id} className="scroll-mt-20 font-semibold">
+          <h2 id={id} className="scroll-mt-20 text-[1.0625rem] font-semibold tracking-tight">
             {title}
           </h2>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}
         </div>
         {actions}
       </div>
-      <div className="p-4">{children}</div>
+      <div className="px-5 pt-1 pb-5">{children}</div>
     </section>
   )
 }
