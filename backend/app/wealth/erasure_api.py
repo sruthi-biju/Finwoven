@@ -63,7 +63,7 @@ class ErasureRequestOut(BaseModel):
 
 _SELECT = """
     SELECT e.request_id, p.party_key AS customer_id, e.scope, e.reason, e.status,
-           r.display_name AS requested_by, e.requested_at, d.display_name AS decided_by,
+           r.username AS requested_by, e.requested_at, d.username AS decided_by,
            e.decided_at, e.decision_note, e.erased
     FROM erasure_request e
     JOIN party p ON p.institution_id = e.institution_id AND p.party_id = e.party_id
@@ -86,7 +86,7 @@ def _may_ask(principal: Principal) -> None:
     response_model=ErasureRequestOut,
     status_code=201,
     operation_id="requestWealthErasure",
-    responses=problem_responses(401, 403, 404, 409, 422),
+    responses=problem_responses(400, 401, 403, 404, 409, 422),
 )
 async def request_erasure(
     customer_id: CustomerId, body: ErasureRequestIn, request: Request, caller: ScopedReader
