@@ -1,7 +1,7 @@
 # Project status
 Last updated: 2026-12-10
-UI redesign (owner request 2026-12-10, plan docs/plans/ui-redesign-plan.md, ADR-072 proposed):
-IMPLEMENTED on branch claude/project-thread-0ias5w, PR next (owner approval needed before merge).
+UI redesign (owner request 2026-12-10, plan docs/plans/ui-redesign-plan.md, ADR-072 accepted
+by the owner 2026-12-10): MERGED (PR 15), CI green on ubuntu and windows.
 New visual system, public home page at `/`, redesigned sign-in, platform entry `/app`, new app
 shell. Presentation only: no API, permission or business-logic change. Verified locally: web
 lint, typecheck, 46 unit tests, build; e2e 10 of 12 pass in demo mode on a machine without
