@@ -103,6 +103,18 @@ export const HELP: Record<string, string> = {
   Opportunities: "Thresholds for product eligibility ideas, such as maturity windows and balance levels.",
   "Churn attention": "Thresholds for the attention flag, such as activity decline and complaint age.",
   "Next best action": "Weights and limits used to rank suggested follow-ups.",
+
+  // Wealth tracking
+  "Tracked portfolio":
+    "Holdings built from an authorised broker feed: trades at average cost, dated prices, and the broker's own statement. Holdings without a fresh price are left out of the value and the total says so. Synthetic data only.",
+  "Review questions":
+    "Questions raised when a price crosses a customer's stated target, the broker statement differs from the trades, access ends, or approved research touches a holding. They are prompts for a conversation, never advice. Closing one needs an outcome; no action is a valid outcome.",
+  "Price targets":
+    "Prices the customer told you they care about. A question opens only when a fresh price crosses the target; a stale price never raises one.",
+  "Monthly reviews":
+    "A stored summary of a completed calendar month: opening and closing value, contributions, withdrawals, income and market change. It is marked partial when some holdings had no fresh price.",
+  "Tracking health":
+    "How tracking questions are handled across your scope: open cases, cases closed in the last 30 days, instruments whose price is stale, and broker deliveries held back because coverage was missing or ended.",
 }
 
 export function helpFor(title: unknown): string | undefined {

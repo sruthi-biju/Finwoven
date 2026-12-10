@@ -23,6 +23,7 @@ import { DiscoverySections } from "./WealthDiscovery"
 import { EducationSection } from "./WealthEducation"
 import { ErasureSection } from "./WealthErasure"
 import { PlansSection } from "./WealthPlans"
+import { TrackingSections } from "./WealthTracking"
 
 const FAMILY_LABEL: Record<string, string> = {
   deposits: "Fixed and recurring deposits",
@@ -644,6 +645,7 @@ export function CustomerWealthTab() {
 
       <DiscoverySections customerId={customerId} goals={p.goals} canWrite={canWrite} canCalculate={canCalculate} />
       <PlansSection customerId={customerId} canWrite={canWrite} />
+      {canCalculate && <TrackingSections customerId={customerId} canWrite={canWrite} />}
       <EducationSection customerId={customerId} goals={p.goals} canWrite={canWrite} />
       <ErasureSection customerId={customerId} canAsk={canWrite || canErase} />
 

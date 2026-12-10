@@ -16,6 +16,11 @@ Kept. The legal period is set with the institution before a pilot.
 | `account_holder` | Account holders, bitemporal. |
 | `action_task` | Follow-up tasks; no external contact is ever made. |
 | `app_user` | Users; disabled, not deleted, so audit actors stay resolvable. |
+| `broker_coverage` | Authorised broker coverage and when it ended. |
+| `broker_income` | Dividends and interest reported by the broker. |
+| `broker_record` | Broker feed records as received, with outcome and reason. |
+| `broker_statement` | Broker holding statements. |
+| `broker_trade` | Broker trades, versioned by source version. |
 | `card` | Cards. |
 | `card_limit` | Card limits, versioned. |
 | `card_statement` | Card statements. |
@@ -68,6 +73,7 @@ Erased after compliance four-eyes approval (ADR-069).
 | Table | Rule |
 | --- | --- |
 | `allocation_scenario` | Stored allocation scenarios with their inputs. |
+| `customer_price_target` | Price targets the customer told the RM. |
 | `education_preference` | Education opt-out. |
 | `education_session` | Education sessions. |
 | `interest_feedback` | Declared sector interest. |
@@ -80,7 +86,10 @@ Erased after compliance four-eyes approval (ADR-069).
 | `suitability_result` | Stored readiness results with their inputs. |
 | `wealth_choice` | Customer choices (no action, keep saving, ...). |
 | `wealth_consent` | Wealth processing consent, versioned. |
+| `wealth_monthly_review` | Recorded monthly portfolio reviews. |
 | `wealth_plan` | Meeting plans. |
+| `wealth_review_case` | Tracking review cases for the customer. |
+| `wealth_review_event` | Transitions of those review cases. |
 
 ## purge
 
@@ -111,6 +120,7 @@ Kept, versioned; not personal data.
 | `knowledge_form` | Knowledge check forms. |
 | `market_event_review` | Compliance reviews of material events. |
 | `market_event_version` | Research events by stage. |
+| `price_observation` | Dated closing prices and NAVs with source and freshness. |
 | `product_offering` | Products. |
 | `questionnaire_version` | Questionnaire versions. |
 | `research_record` | Research records as received. |

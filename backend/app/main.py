@@ -38,6 +38,7 @@ from app.wealth import governance as wealth_governance
 from app.wealth import matching_api as wealth_matching
 from app.wealth import plans_api as wealth_plans
 from app.wealth import tools_api as wealth_tools
+from app.wealth import tracking_api as wealth_tracking
 from app.web import mount_web
 
 log = get_logger(__name__)
@@ -98,6 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(wealth_matching.router)
     app.include_router(wealth_plans.router)
     app.include_router(wealth_tools.router)
+    app.include_router(wealth_tracking.router)
     app.include_router(education_api.router)
     if settings.serve_web:
         mount_web(app, settings.web_dist)  # last: its catch-all must not shadow API routes
