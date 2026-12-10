@@ -43,6 +43,15 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0912, PLR09
     sub.add_parser("reset-dev")
     p = sub.add_parser("llm-check")
     p.add_argument("--models", action="store_true")
+    p = sub.add_parser("bench")
+    p.add_argument("--setup", action="store_true")
+    p.add_argument("--base-url", default="http://127.0.0.1:8000")
+    p.add_argument("--sessions", type=int, default=20)
+    p.add_argument("--duration", type=int, default=300)
+    p.add_argument("--think-ms", type=int, default=1000)
+    p.add_argument("--probe-seconds", type=int, default=15)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--wait-idle", type=int, default=0)
     args = parser.parse_args(argv)
 
     if args.command == "init-db":
@@ -97,6 +106,20 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911, PLR0912, PLR09
         from app.devtools import reset
 
         return reset.run()
+    if args.command == "bench":
+        from app.devtools import bench
+
+        if args.setup:
+            return bench.setup(args.sessions)
+        return bench.run(
+            base_url=args.base_url,
+            sessions=args.sessions,
+            duration=args.duration,
+            think_ms=args.think_ms,
+            probe_seconds=args.probe_seconds,
+            seed=args.seed,
+            wait_idle_s=args.wait_idle,
+        )
     if args.command == "llm-check":
         from app.devtools import llm_check
 

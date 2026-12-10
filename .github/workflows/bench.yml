@@ -1,0 +1,108 @@
+# Finwoven mixed-load benchmark (Phase 6, PERF-01). Runs on demand, or on a push whose commit
+# message contains "[bench]" (owner decision 2026-12-10: long runs go to GitHub). Synthetic data
+# only. Results are a measurement on a GitHub-hosted runner, not a service level.
+name: bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: "Synthetic data scale"
+        type: choice
+        options: [benchmark, standard, tiny]
+        default: benchmark
+      sessions:
+        description: "Concurrent RM sessions"
+        default: "20"
+      duration:
+        description: "Seconds of load"
+        default: "600"
+  push:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FINWOVEN_ENV: ci
+  FINWOVEN_FEATURE_WEALTH: "true"
+  PYTHONUTF8: "1"
+
+jobs:
+  bench:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      SCALE: ${{ inputs.scale || 'benchmark' }}
+      SESSIONS: ${{ inputs.sessions || '20' }}
+      DURATION: ${{ inputs.duration || '600' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Remove the runner's preinstalled PostgreSQL cluster (frees port 5432)
+        run: |
+          if command -v pg_lsclusters >/dev/null; then
+            pg_lsclusters -h | while read -r ver name _; do sudo pg_dropcluster --stop "$ver" "$name"; done
+          fi
+
+      - name: Install and start native services
+        run: |
+          bash scripts/linux/install.sh --skip-uv --skip-node
+          bash scripts/linux/start-services.sh
+
+      - name: Initialise, migrate, seed users
+        run: |
+          dev() { uv run --project backend --locked python scripts/dev.py "$@"; }
+          dev init-db
+          dev migrate
+          dev seed-users
+
+      - name: Seed synthetic data (timed)
+        run: |
+          start=$(date +%s)
+          uv run --project backend --locked python scripts/dev.py seed --scale "$SCALE"
+          echo "SEED_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Start API and worker
+        run: |
+          nohup uv run --project backend --locked python scripts/dev.py run > run.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/health/ready >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "API did not become ready"; cat run.log; exit 1
+
+      - name: Benchmark
+        run: |
+          dev() { uv run --project backend --locked python scripts/dev.py "$@"; }
+          dev bench --setup --sessions "$SESSIONS"
+          dev bench --sessions "$SESSIONS" --duration "$DURATION" --wait-idle 5400
+          {
+            echo "Scale: $SCALE; seed took ${SEED_SECONDS} s."
+            echo
+            cat "$(ls -d var/bench/*/ | tail -1)report.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Scale: $SCALE; seed took ${SEED_SECONDS} s."
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-report
+          path: |
+            var/bench
+            run.log
+          retention-days: 30
+          if-no-files-found: ignore
