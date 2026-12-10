@@ -37,6 +37,7 @@ from app.market_intelligence.contracts import (
     EventPayload,
     ExposurePayload,
     MetricPayload,
+    PricePayload,
     SentimentPayload,
     TermsPayload,
 )
@@ -81,8 +82,9 @@ def register_catalog(conn: psycopg.Connection, inst: uuid.UUID, catalog: Catalog
     for s in catalog.sources:
         conn.execute(
             "INSERT INTO research_source (institution_id, source_key, name, kind, rights_note,"
-            " excerpts_allowed, synthetic, verified_at, verified_note) VALUES (%s, %s, %s, %s,"
-            " %s, %s, %s, CASE WHEN %s::text IS NULL THEN NULL ELSE clock_timestamp() END, %s)"
+            " excerpts_allowed, synthetic, verified_at, verified_note, freshness_days) VALUES"
+            " (%s, %s, %s, %s, %s, %s, %s,"
+            " CASE WHEN %s::text IS NULL THEN NULL ELSE clock_timestamp() END, %s, %s)"
             " ON CONFLICT (institution_id, source_key) DO NOTHING",
             (
                 inst,
@@ -94,6 +96,7 @@ def register_catalog(conn: psycopg.Connection, inst: uuid.UUID, catalog: Catalog
                 s.synthetic,
                 s.verified_note,
                 s.verified_note,
+                s.freshness_days,
             ),
         )
     for sec in sorted(catalog.sectors, key=lambda x: x.parent_key is not None):
@@ -364,6 +367,44 @@ class Loader:
                     "issuers": Jsonb(values["issuers"]),
                 },
             )
+
+        elif isinstance(payload, PricePayload):
+            self._price(env, payload, digest)
+
+    def _price(self, env: Envelope, payload: PricePayload, digest: str) -> None:
+        """A dated price (wealth tracking, ADR-076); a redelivery for the same instrument and
+        date closes the previous observation's system interval (a correction)."""
+        self._instrument(payload.instrument_key)
+        if env.published_at.date() < payload.price_date:
+            raise Rejected("price published before its date")
+        currency = self.conn.execute(
+            "SELECT currency FROM instrument WHERE instrument_key = %s",
+            (payload.instrument_key,),
+        ).fetchone()
+        if currency is None or currency[0] != payload.currency:
+            raise Rejected("price currency differs from the instrument's currency")
+        record = self._record(env, digest, "accepted", None)
+        self.conn.execute(
+            "UPDATE price_observation SET system_to = clock_timestamp()"
+            " WHERE instrument_key = %s AND price_date = %s AND system_to IS NULL",
+            (payload.instrument_key, payload.price_date),
+        )
+        self.conn.execute(
+            "INSERT INTO price_observation (institution_id, instrument_key, price_date, kind,"
+            " price_minor, currency, source_key, record_id, published_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                self.inst,
+                payload.instrument_key,
+                payload.price_date,
+                payload.kind,
+                payload.price_minor,
+                payload.currency,
+                env.source_key,
+                record,
+                env.published_at,
+            ),
+        )
 
     def _instrument(self, key: str) -> None:
         if key not in self.instruments:

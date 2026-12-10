@@ -187,11 +187,24 @@ class ExposurePayload(_Strict):
         return self
 
 
+class PricePayload(_Strict):
+    """A dated closing price or fund value (wealth tracking, ADR-076). Exact minor units; the
+    source's freshness limit decides whether it may be used for decisions."""
+
+    instrument_key: Key
+    price_date: date
+    kind: Literal["close", "nav"]
+    price_minor: Annotated[int, Field(gt=0, strict=True)]
+    currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
+
+
 class Envelope(_Strict):
     source_key: Key
     source_record_id: Key
     source_version: Annotated[int, Field(ge=1)]
-    record_type: Literal["metric", "event", "sentiment", "classification", "terms", "exposure"]
+    record_type: Literal[
+        "metric", "event", "sentiment", "classification", "terms", "exposure", "price"
+    ]
     published_at: datetime
     payload: dict[str, object]
     excerpt: Annotated[str, Field(max_length=300)] | None = None
@@ -210,6 +223,7 @@ PAYLOADS: dict[str, type[_Strict]] = {
     "classification": ClassificationPayload,
     "terms": TermsPayload,
     "exposure": ExposurePayload,
+    "price": PricePayload,
 }
 
 
@@ -223,11 +237,15 @@ class SourceIn(_Strict):
         "licensed_data",
         "news",
         "sentiment_aggregate",
+        "owner_reference",
     ]
     rights_note: Text
     excerpts_allowed: bool = False
     synthetic: bool
     verified_note: Annotated[str, Field(max_length=500)] | None = None
+    # Days a price from this source may be old and still be used for decisions (wealth
+    # tracking). None: never fresh enough (owner reference data, ADR-078).
+    freshness_days: Annotated[int, Field(ge=0, le=3650)] | None = None
 
 
 class SectorIn(_Strict):
