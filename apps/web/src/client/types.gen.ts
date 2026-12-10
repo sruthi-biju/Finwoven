@@ -1174,6 +1174,198 @@ export type ContentOut = {
 };
 
 /**
+ * CorrectableField
+ */
+export type CorrectableField = {
+    /**
+     * Choices
+     */
+    choices?: Array<string> | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Field
+     */
+    field: 'display_name' | 'segment' | 'status' | 'amount_minor' | 'verification_status';
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Minor Unit
+     */
+    minor_unit?: number | null;
+    /**
+     * Value
+     *
+     * Current value; amounts in minor units
+     */
+    value: string | null;
+};
+
+/**
+ * CorrectableRecord
+ */
+export type CorrectableRecord = {
+    /**
+     * Entity Type
+     */
+    entity_type: 'party' | 'profile_fact';
+    /**
+     * Fields
+     */
+    fields: Array<CorrectableField>;
+    /**
+     * Source Record Id
+     */
+    source_record_id: string;
+    /**
+     * Source System
+     */
+    source_system: 'core_banking' | 'registry';
+    /**
+     * Source Version
+     */
+    source_version: number;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * CorrectionDecisionIn
+ */
+export type CorrectionDecisionIn = {
+    /**
+     * Decision
+     */
+    decision: 'approve' | 'reject';
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * CorrectionIn
+ */
+export type CorrectionIn = {
+    /**
+     * Field
+     */
+    field: 'display_name' | 'segment' | 'status' | 'amount_minor' | 'verification_status';
+    /**
+     * Proposed Value
+     *
+     * New value. Amounts in major units as a decimal string, e.g. 125000.50
+     */
+    proposed_value: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Source Record Id
+     */
+    source_record_id: string;
+    /**
+     * Source System
+     */
+    source_system: 'core_banking' | 'registry';
+};
+
+/**
+ * CorrectionOut
+ */
+export type CorrectionOut = {
+    /**
+     * Applied At
+     */
+    applied_at: string | null;
+    /**
+     * Applied Version
+     */
+    applied_version: number | null;
+    /**
+     * Base Version
+     */
+    base_version: number;
+    /**
+     * Correction Id
+     */
+    correction_id: number;
+    /**
+     * Currency
+     *
+     * For amounts: the fact's currency (values in minor units)
+     */
+    currency: string | null;
+    /**
+     * Current Value
+     */
+    current_value: string | null;
+    /**
+     * Customer Id
+     */
+    customer_id: string;
+    /**
+     * Decided At
+     */
+    decided_at: string | null;
+    /**
+     * Decided By
+     */
+    decided_by: string | null;
+    /**
+     * Decision Note
+     */
+    decision_note: string | null;
+    /**
+     * Entity Type
+     */
+    entity_type: string;
+    /**
+     * Failure
+     */
+    failure: string | null;
+    /**
+     * Field
+     */
+    field: 'display_name' | 'segment' | 'status' | 'amount_minor' | 'verification_status';
+    /**
+     * Proposed Value
+     */
+    proposed_value: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Requested At
+     */
+    requested_at: string;
+    /**
+     * Requested By
+     */
+    requested_by: string;
+    /**
+     * Source Record Id
+     */
+    source_record_id: string;
+    /**
+     * Source System
+     */
+    source_system: string;
+    /**
+     * Status
+     */
+    status: 'requested' | 'rejected' | 'approved' | 'applied' | 'failed';
+};
+
+/**
  * CurrencyTotals
  */
 export type CurrencyTotals = {
@@ -6162,6 +6354,186 @@ export type MeResponses = {
 
 export type MeResponse = MeResponses[keyof MeResponses];
 
+export type ListCorrectionQueueData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'requested' | 'rejected' | 'approved' | 'applied' | 'failed';
+    };
+    url: '/api/v1/corrections';
+};
+
+export type ListCorrectionQueueErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListCorrectionQueueError = ListCorrectionQueueErrors[keyof ListCorrectionQueueErrors];
+
+export type ListCorrectionQueueResponses = {
+    /**
+     * Response Listcorrectionqueue
+     *
+     * Successful Response
+     */
+    200: Array<CorrectionOut>;
+};
+
+export type ListCorrectionQueueResponse = ListCorrectionQueueResponses[keyof ListCorrectionQueueResponses];
+
+export type DecideRecordCorrectionData = {
+    body: CorrectionDecisionIn;
+    path: {
+        /**
+         * Correction Id
+         */
+        correction_id: number;
+    };
+    query?: never;
+    url: '/api/v1/corrections/{correction_id}/decision';
+};
+
+export type DecideRecordCorrectionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type DecideRecordCorrectionError = DecideRecordCorrectionErrors[keyof DecideRecordCorrectionErrors];
+
+export type DecideRecordCorrectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CorrectionOut;
+};
+
+export type DecideRecordCorrectionResponse = DecideRecordCorrectionResponses[keyof DecideRecordCorrectionResponses];
+
 export type ListCustomersData = {
     body?: never;
     headers?: {
@@ -6355,6 +6727,308 @@ export type ExportCustomersResponses = {
      */
     200: unknown;
 };
+
+export type ListCorrectableRecordsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/correctable-records';
+};
+
+export type ListCorrectableRecordsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListCorrectableRecordsError = ListCorrectableRecordsErrors[keyof ListCorrectableRecordsErrors];
+
+export type ListCorrectableRecordsResponses = {
+    /**
+     * Response Listcorrectablerecords
+     *
+     * Successful Response
+     */
+    200: Array<CorrectableRecord>;
+};
+
+export type ListCorrectableRecordsResponse = ListCorrectableRecordsResponses[keyof ListCorrectableRecordsResponses];
+
+export type ListCustomerCorrectionsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/corrections';
+};
+
+export type ListCustomerCorrectionsErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type ListCustomerCorrectionsError = ListCustomerCorrectionsErrors[keyof ListCustomerCorrectionsErrors];
+
+export type ListCustomerCorrectionsResponses = {
+    /**
+     * Response Listcustomercorrections
+     *
+     * Successful Response
+     */
+    200: Array<CorrectionOut>;
+};
+
+export type ListCustomerCorrectionsResponse = ListCustomerCorrectionsResponses[keyof ListCustomerCorrectionsResponses];
+
+export type RequestRecordCorrectionData = {
+    body: CorrectionIn;
+    headers?: {
+        /**
+         * X-Finwoven-Purpose
+         *
+         * Why the caller needs customer data. Required for compliance users (complaint_review, identity_review or audit_review); recorded in the audit log.
+         */
+        'X-Finwoven-Purpose'?: 'relationship_service' | 'complaint_review' | 'identity_review' | 'audit_review' | 'machine_tool' | 'adviser_review' | null;
+    };
+    path: {
+        /**
+         * Customer Id
+         */
+        customer_id: string;
+    };
+    query?: never;
+    url: '/api/v1/customers/{customer_id}/corrections';
+};
+
+export type RequestRecordCorrectionErrors = {
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    400: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    401: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    403: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    404: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    409: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+    /**
+     * Problem
+     *
+     * RFC 9457 problem details (application/problem+json).
+     */
+    422: {
+        detail?: string;
+        instance?: string;
+        request_id?: string;
+        status: number;
+        title: string;
+        type: string;
+        [key: string]: unknown;
+    };
+};
+
+export type RequestRecordCorrectionError = RequestRecordCorrectionErrors[keyof RequestRecordCorrectionErrors];
+
+export type RequestRecordCorrectionResponses = {
+    /**
+     * Successful Response
+     */
+    201: CorrectionOut;
+};
+
+export type RequestRecordCorrectionResponse = RequestRecordCorrectionResponses[keyof RequestRecordCorrectionResponses];
 
 export type GetCustomerGraphData = {
     body?: never;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { RuleSet } from "../client"
-import { thresholdRows } from "./governance"
+import { parseThresholdEdits, thresholdRows } from "./governance"
 
 function rule(id: number, status: RuleSet["status"], thresholds: Record<string, unknown>): RuleSet {
   return {
@@ -37,5 +37,18 @@ describe("thresholdRows", () => {
     expect(rows.added).toMatchObject({ value: "true", approved: "—", changed: true })
     expect(rows.old).toMatchObject({ value: "—", approved: "1", changed: true })
     expect(rows["nested.a"]).toMatchObject({ value: "1", approved: "1", changed: false })
+  })
+})
+
+describe("parseThresholdEdits", () => {
+  it("keeps each threshold's JSON type", () => {
+    const base = { days: 30, ratio: "0.5", on: true, list: ["loan", "card"], untouched: 7 }
+    expect(parseThresholdEdits(base, { days: "45", ratio: " 0.25 ", on: false, list: "loan, card ,wealth" })).toEqual({
+      days: 45,
+      ratio: "0.25",
+      on: false,
+      list: ["loan", "card", "wealth"],
+      untouched: 7,
+    })
   })
 })

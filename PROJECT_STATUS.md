@@ -6,6 +6,17 @@ New visual system, public home page at `/`, redesigned sign-in, platform entry `
 shell. Presentation only: no API, permission or business-logic change. Verified locally: web
 lint, typecheck, 46 unit tests, build; e2e 10 of 12 pass in demo mode on a machine without
 Neo4j (the two failures need the worker's graph projection and insights: CI covers them).
+UI round 2 and correction requests (owner request 2026-12-10, ADR-073 accepted by the owner 2026-12-10): IMPLEMENTED in PR 18
+(branch claude/project-thread-0ias5w; owner merges). Sidebar
+"Synthetic data only" card removed (header badge kept); page and card animations (off with
+reduced motion); thin scrollbars; info icons with hover/focus help on pages, sections and stats
+(apps/web/src/lib/help.ts); SVG charts (portfolio attention ring, Customer 360 totals bars, team
+follow-up bars, correction outcomes ring); threshold editing on Rule sets (draft, then approval by
+another compliance user); correction requests for bank records (migration 0020, /api/v1/corrections,
+worker apply through ingestion, Customer 360 "Record corrections" section, compliance page
+/corrections). Verified locally: ruff, mypy, import-linter, web lint/typecheck/unit tests/build,
+backend unit + security + integration suites (Neo4j-dependent tests skip locally; wealth flag-off
+tests pass with FINWOVEN_FEATURE_WEALTH=false). e2e runs in CI.
 Phase: 6 (benchmarks, security, recovery, pilot handoff) IMPLEMENTED on branch
 claude/project-thread-lm6ot4, PR to main next (owner approval needed before merge).
 Plan docs/plans/phase6-plan.md; handoff docs/PILOT_HANDOFF.md. Phase 5 complete: 5A (PR 9),

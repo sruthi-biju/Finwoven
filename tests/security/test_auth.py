@@ -54,6 +54,7 @@ async def test_login_success_sets_secure_cookie_and_returns_csrf(
         "action:propose",
         "customer:read",
         "insight:review",
+        "records:correct",
         "wealth:write",
     ]
     assert len(body["csrf_token"]) == 64

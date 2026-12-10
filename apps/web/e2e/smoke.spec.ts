@@ -37,6 +37,16 @@ test.afterEach(({ page }) => {
 })
 
 async function expectNoAxeViolations(page: Page) {
+  // Check the settled page: entrance animations fade content in from transparent, which axe
+  // would otherwise measure mid-fade. Looping decorations (iterations: Infinity) never finish.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([])
 }

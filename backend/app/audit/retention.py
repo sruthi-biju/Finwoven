@@ -93,6 +93,9 @@ RETENTION: Final[dict[str, Rule]] = {
     "action_event": Rule("audit", "Every transition of a follow-up task."),
     "identity_case_record": Rule("audit", "Decisions on identity cases."),
     "erasure_request": Rule("audit", "Who asked for an erasure, who decided, and row counts."),
+    "record_correction": Rule(
+        "audit", "Correction requests for bank records: who asked, who decided, what changed."
+    ),
     "llm_usage": Rule("audit", "Model calls: tokens and cost only, no prompt or answer text."),
     # Optional wealth data (Behavioral Wealth Intelligence), erased on request.
     "wealth_consent": _erase("Wealth processing consent, versioned."),

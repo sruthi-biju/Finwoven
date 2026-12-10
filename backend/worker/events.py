@@ -32,10 +32,22 @@ class MergeSplitRequested(BaseModel):
     requested_by: UUID
 
 
+class RecordCorrectionApproved(BaseModel):
+    """A different user approved a correction request (ADR-073); the worker lands and loads
+    the corrected source record (app.corrections.apply)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    correction_id: int = Field(gt=0)
+
+
 EVENT_TYPES: dict[str, type[BaseModel]] = {
     "party.changed": PartyChanged,
     "identity.case_decided": IdentityCaseDecided,
     "identity.merge_split_requested": MergeSplitRequested,
+    "record.correction_approved": RecordCorrectionApproved,
 }
-# Events applied to PostgreSQL by the worker (identity decisions), not projected to Neo4j.
-CANONICAL_EVENTS = frozenset({"identity.case_decided", "identity.merge_split_requested"})
+# Events applied to PostgreSQL by the worker (identity decisions, approved record corrections),
+# not projected to Neo4j. Their changes queue party.changed events of their own.
+CANONICAL_EVENTS = frozenset(
+    {"identity.case_decided", "identity.merge_split_requested", "record.correction_approved"}
+)

@@ -1,7 +1,10 @@
 import { Inbox, TriangleAlert } from "lucide-react"
 import type { ReactNode } from "react"
 
+import { helpFor } from "../lib/help"
 import { cn } from "../lib/utils"
+import { InfoTip } from "./InfoTip"
+import { AnimatedNumber } from "./charts"
 import { Badge } from "./ui/badge"
 
 export function PageHeader({
@@ -15,12 +18,16 @@ export function PageHeader({
   actions?: ReactNode
   id?: string
 }) {
+  const help = helpFor(title)
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="animate-fade-up mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 id={id} className="truncate text-[1.75rem] leading-tight font-semibold tracking-tight">
-          {title}
-        </h1>
+        <div className="flex items-center gap-2">
+          <h1 id={id} className="truncate text-[1.75rem] leading-tight font-semibold tracking-tight">
+            {title}
+          </h1>
+          {help && typeof title === "string" && <InfoTip text={help} label={title} className="mt-1" />}
+        </div>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
@@ -46,13 +53,17 @@ export function StatCard({
     success: "bg-success",
     info: "bg-info",
   }[tone]
+  const help = helpFor(label)
   return (
-    <div className="relative overflow-hidden rounded-2xl border bg-card p-5 shadow-card">
+    <div className="card-hover relative rounded-2xl border bg-card p-5 shadow-card">
       <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <span aria-hidden className={cn("size-2 rounded-full", dot)} />
         {label}
+        {help && <InfoTip text={help} label={label} />}
       </p>
-      <p className="tabular mt-3 text-[1.875rem] leading-none font-semibold tracking-tight">{value}</p>
+      <p className="tabular mt-3 text-[1.875rem] leading-none font-semibold tracking-tight">
+        {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
+      </p>
       {hint && (
         <p className="mt-3 inline-flex rounded-lg bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">{hint}</p>
       )}
@@ -125,13 +136,17 @@ export function Section({
   actions?: ReactNode
 }) {
   const id = `section-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
+  const help = helpFor(title)
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-2xl border bg-card shadow-card">
+    <section aria-labelledby={id} className="animate-fade-up min-w-0 rounded-2xl border bg-card shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3">
         <div>
-          <h2 id={id} className="scroll-mt-20 text-[1.0625rem] font-semibold tracking-tight">
-            {title}
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 id={id} className="scroll-mt-20 text-[1.0625rem] font-semibold tracking-tight">
+              {title}
+            </h2>
+            {help && <InfoTip text={help} label={title} />}
+          </div>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}
         </div>
         {actions}
