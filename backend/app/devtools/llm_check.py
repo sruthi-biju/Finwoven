@@ -21,6 +21,7 @@ from app.assistant.llm import GatewayAdapter
 from app.assistant.llm_budget import CapReached, PgSpendLedger, micro_to_usd
 from app.assistant.llm_client import GatewayClient, GatewayError
 from app.core.db import create_engine_for
+from app.core.loop import loop_factory
 from app.core.settings import Settings, get_settings
 
 CHECK_PROMPT = "Reply with the single word: ready"
@@ -168,8 +169,8 @@ def run(*, models: bool = False) -> int:
         if (url.scheme != "https" and not local) or not settings.llm_api_key.get_secret_value():
             print("Set FINWOVEN_LLM_BASE_URL (https://...) and FINWOVEN_LLM_API_KEY in .env first.")
             return 2
-        return asyncio.run(_list_models(settings))
+        return asyncio.run(_list_models(settings), loop_factory=loop_factory())
     if not settings.llm_enabled:
         print("Model gateway: disabled (FINWOVEN_LLM_ENABLED is not true). Nothing to check.")
         return 2
-    return asyncio.run(_check(settings))
+    return asyncio.run(_check(settings), loop_factory=loop_factory())
