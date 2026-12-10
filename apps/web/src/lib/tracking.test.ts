@@ -3,8 +3,14 @@ import { describe, expect, it } from "vitest"
 import type { Tracking } from "../client"
 import { lastCompletedMonth, totalsCaveat } from "./tracking"
 
-const totals = (missing: number, stale: number, partial: boolean) =>
-  ({ cost_minor: 0, value_minor: 0, current_share_bps: 0, missing_prices: missing, stale_prices: stale, partial }) as Tracking["totals"]
+const totals = (missing: number, stale: number, partial: boolean): Tracking["totals"] => ({
+  cost_minor: 0,
+  value_minor: 0,
+  current_share_bps: 0,
+  missing_prices: missing,
+  stale_prices: stale,
+  partial,
+})
 
 describe("wealth tracking helpers", () => {
   it("says when the total leaves holdings out", () => {
