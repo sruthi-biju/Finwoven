@@ -23,6 +23,7 @@ import os
 import platform
 import random
 import secrets
+import sys
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -175,7 +176,7 @@ def _users() -> list[tuple[str, str]]:
 
 def _memory_bytes() -> int | None:
     try:
-        if os.name == "nt":
+        if sys.platform == "win32":  # mypy checks each platform branch on its own runner
             import ctypes
 
             class _Status(ctypes.Structure):
@@ -193,7 +194,7 @@ def _memory_bytes() -> int | None:
 
             status = _Status()
             status.length = ctypes.sizeof(_Status)
-            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))  # type: ignore[attr-defined]
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
             return int(status.total)
         return int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"))
     except OSError, ValueError, AttributeError:
