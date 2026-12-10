@@ -6,8 +6,8 @@ New visual system, public home page at `/`, redesigned sign-in, platform entry `
 shell. Presentation only: no API, permission or business-logic change. Verified locally: web
 lint, typecheck, 46 unit tests, build; e2e 10 of 12 pass in demo mode on a machine without
 Neo4j (the two failures need the worker's graph projection and insights: CI covers them).
-UI round 2 and correction requests (owner request 2026-12-10, ADR-073 PROPOSED): IMPLEMENTED on
-branch claude/project-thread-0ias5w, PR next (owner approval needed before merge). Sidebar
+UI round 2 and correction requests (owner request 2026-12-10, ADR-073 accepted by the owner 2026-12-10): IMPLEMENTED in PR 18
+(branch claude/project-thread-0ias5w; owner merges). Sidebar
 "Synthetic data only" card removed (header badge kept); page and card animations (off with
 reduced motion); thin scrollbars; info icons with hover/focus help on pages, sections and stats
 (apps/web/src/lib/help.ts); SVG charts (portfolio attention ring, Customer 360 totals bars, team
