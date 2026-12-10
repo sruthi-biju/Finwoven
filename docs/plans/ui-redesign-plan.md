@@ -142,3 +142,22 @@ research prototype on synthetic data; not financial advice.
 
 ADR-072 (proposed): public home route at `/`, platform entry at `/app`, and the visual system
 above as the single source for tokens. Owner approval needed before it is marked accepted.
+
+## 7. Round 2 (owner request 2026-12-10)
+
+Asked: remove the sidebar "Synthetic data only" box; more smooth animation, imagery and symbols;
+charts wherever they help; minimal scrollbars; an info icon with hover help on features; editing
+of field data and thresholds based on the user's role (owner chose to include correction requests
+for bank records).
+
+- Motion: `animate-fade-up` / `animate-fade-in` utilities, staggered card grids, page fade on
+  section change, floating chips and a pulse ring on the home illustration; all disabled under
+  `prefers-reduced-motion`.
+- Scrollbars: thin, token-coloured (`scrollbar-width: thin` plus WebKit rules).
+- Help: `InfoTip` (button with `aria-label` "About X", tooltip on hover, focus or click, Escape
+  closes) wired into `PageHeader`, `Section` and `StatCard` from one dictionary
+  (`lib/help.ts`), so the text says what the feature does and how, without new claims.
+- Charts (`components/charts.tsx`, SVG, no new dependency): `Donut` with legend and values,
+  `BarList` with values, `AnimatedNumber` with the real value for screen readers.
+- Editing: Rule sets "Edit thresholds" (users with rules:write) saves a draft for approval by a
+  different compliance user; correction requests per ADR-073.

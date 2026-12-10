@@ -53,7 +53,7 @@ export function LoginPage() {
         className="relative mx-auto grid w-full max-w-[75rem] flex-1 items-center gap-10 px-4 pb-16 md:px-6 lg:grid-cols-2"
       >
         <section aria-labelledby="signin-title" className="mx-auto w-full max-w-md lg:mx-0">
-          <div className="rounded-[1.5rem] border bg-card p-7 shadow-xl shadow-primary/5 sm:p-8">
+          <div className="animate-fade-up rounded-[1.5rem] border bg-card p-7 shadow-xl shadow-primary/5 sm:p-8">
             <Link
               to="/"
               className="inline-flex items-center gap-1 rounded text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -125,14 +125,14 @@ export function LoginPage() {
           </div>
         </section>
         <aside aria-label="About Finwoven" className="hidden lg:block">
-          <div className="bg-brand relative overflow-hidden rounded-[1.75rem] p-10 text-white shadow-2xl shadow-primary/20">
+          <div className="bg-brand animate-fade-up relative overflow-hidden rounded-[1.75rem] p-10 text-white shadow-2xl shadow-primary/20 [animation-delay:120ms]">
             <div aria-hidden className="grid-texture pointer-events-none absolute inset-0 opacity-40" />
             <div className="relative">
               <p className="text-sm font-medium text-white/85">Relationship intelligence</p>
               <p className="mt-3 text-[2rem] leading-tight font-semibold tracking-tight">
                 See the whole relationship, with the evidence behind every insight.
               </p>
-              <ul className="mt-8 grid gap-3">
+              <ul className="stagger mt-8 grid gap-3">
                 {POINTS.map(({ icon: Icon, text }) => (
                   <li
                     key={text}

@@ -17,9 +17,10 @@ import {
   Users,
   ClipboardCheck,
   Eraser,
+  FilePenLine,
 } from "lucide-react"
 import type { ComponentType } from "react"
-import { Link, NavLink, Outlet, useNavigate } from "react-router"
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router"
 
 import { logout } from "../client"
 import { setCsrfToken, setPurpose } from "../lib/api"
@@ -113,6 +114,13 @@ const NAV: NavItem[] = [
     to: "/identity",
     label: "Identity review",
     icon: ShieldCheck,
+    roles: ["compliance"],
+    group: "governance",
+  },
+  {
+    to: "/corrections",
+    label: "Record corrections",
+    icon: FilePenLine,
     roles: ["compliance"],
     group: "governance",
   },
@@ -229,6 +237,9 @@ export function Layout() {
   const { user } = useAuth()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
+  const location = useLocation()
+  // Fade in when moving between sections (not between a customer's tabs).
+  const section = location.pathname.split("/")[1] ?? ""
   const queryClient = useQueryClient()
 
   async function onLogout() {
@@ -307,15 +318,6 @@ export function Layout() {
               )
             })}
           </nav>
-          <div className="bg-brand rounded-2xl p-4 text-white shadow-sm">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <ShieldCheck aria-hidden className="size-4" />
-              Synthetic data only
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-white/90">
-              Rule-based insights are prompts for review, not advice.
-            </p>
-          </div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col md:h-screen md:py-3 md:pr-3">
@@ -357,7 +359,9 @@ export function Layout() {
             </div>
           </header>
           <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 md:px-8 md:py-8">
-            <Outlet />
+            <div key={section} className="animate-fade-in">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

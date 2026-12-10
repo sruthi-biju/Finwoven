@@ -27,6 +27,8 @@ Permission = Literal[
     "research:review",
     "wealth:review",
     "privacy:erase",
+    "records:correct",
+    "records:approve",
 ]
 
 ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
@@ -35,9 +37,20 @@ ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
     # their own (four eyes, enforced in the database too).
     # Wealth fact-finds (consent, finances, goals, questionnaire) are recorded by the people who
     # serve the customer; compliance reads them with a purpose but does not write them.
-    "rm": frozenset({"customer:read", "insight:review", "action:propose", "wealth:write"}),
+    # Correction requests (ADR-073): the people who serve the customer, and compliance, may ask
+    # for a bank record to be corrected; only compliance approves, never its own request.
+    "rm": frozenset(
+        {"customer:read", "insight:review", "action:propose", "wealth:write", "records:correct"}
+    ),
     "manager": frozenset(
-        {"customer:read", "insight:review", "action:propose", "action:approve", "wealth:write"}
+        {
+            "customer:read",
+            "insight:review",
+            "action:propose",
+            "action:approve",
+            "wealth:write",
+            "records:correct",
+        }
     ),
     # Identity decisions sit with compliance, not relationship managers (separation of duties).
     # Rule versions: admin or compliance may draft; only compliance approves, and never its own
@@ -56,6 +69,8 @@ ROLE_PERMISSIONS: Final[dict[str, frozenset[str]]] = {
             # Erasure of a customer's optional wealth data on request (Phase 6, ADR-069):
             # decided by a compliance user who did not ask (four eyes).
             "privacy:erase",
+            "records:correct",
+            "records:approve",
         }
     ),
     "admin": frozenset({"audit:read", "pipeline:read", "rules:read", "rules:write"}),

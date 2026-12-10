@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout"
 import { AuthProvider, useAuth } from "./lib/auth"
 import { ThemeProvider } from "./lib/theme"
 import { ActionsPage } from "./pages/ActionsPage"
+import { CorrectionsPage } from "./pages/CorrectionsPage"
 import { CustomerAskTab } from "./pages/CustomerAskTab"
 import { CustomerGraphTab } from "./pages/CustomerGraphTab"
 import { CustomerInsightsTab } from "./pages/CustomerInsightsTab"
@@ -90,6 +91,7 @@ const router = createBrowserRouter([
               { path: "/plan-review", element: <PlanReviewPage /> },
               { path: "/team", element: <TeamPage /> },
               { path: "/identity", element: <IdentityPage /> },
+              { path: "/corrections", element: <CorrectionsPage /> },
               { path: "/rules", element: <RulesPage /> },
               { path: "/assistant-gaps", element: <GapsPage /> },
               { path: "/health", element: <HealthPage /> },

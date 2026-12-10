@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import {
   approveRuleSet,
+  createRuleSetDraft,
   decideIdentityCase,
   getPipelineHealth,
   getTeamSummary,
@@ -105,6 +106,39 @@ export function useApproveRuleSet() {
     },
     onSuccess: invalidate,
   })
+}
+
+export function useCreateRuleSetDraft() {
+  const invalidate = useInvalidate("rules")
+  return useMutation({
+    mutationFn: async (body: { engine: RuleSet["engine"]; label: string; thresholds: Record<string, unknown> }) => {
+      const result = await createRuleSetDraft({ body })
+      if (!result.data) throw new Error(problemMessage(result.error, "Could not save the draft."))
+      return result.data
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/** Turn edited form strings back into the JSON types the engine's threshold model expects. */
+export function parseThresholdEdits(
+  base: Record<string, unknown>,
+  edits: Record<string, string | boolean>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [key, was] of Object.entries(base)) {
+    const v = edits[key]
+    if (v === undefined) out[key] = was
+    else if (typeof was === "boolean") out[key] = Boolean(v)
+    else if (typeof was === "number") out[key] = Number(v)
+    else if (Array.isArray(was))
+      out[key] = String(v)
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+    else out[key] = String(v).trim()
+  }
+  return out
 }
 
 export function usePipelineHealth(enabled: boolean) {

@@ -2,11 +2,14 @@ import { CircleCheck, CircleX } from "lucide-react"
 import type { ReactNode } from "react"
 
 import type { Overview } from "../client"
+import { BarList } from "../components/charts"
 import { EmptyState, Section } from "../components/common"
+import { RecordCorrections } from "../components/RecordCorrections"
 import { Badge } from "../components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table"
 import { formatDate, formatMoney, humanize } from "../lib/format"
 import { useOverview } from "../lib/queries"
+import { cn } from "../lib/utils"
 import { useCustomerId } from "./CustomerPage"
 
 function Money({ minor, currency }: { minor: number | null | undefined; currency: string }) {
@@ -41,38 +44,37 @@ function SimpleTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 function Totals({ o }: { o: Overview }) {
   if (!o.totals.length) return <EmptyState title="Nothing held today" />
   return (
-    <div className="grid gap-3 md:grid-cols-2">
-      {o.totals.map((t) => (
-        <div key={t.currency} className="rounded-lg border p-4">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.currency}</p>
-          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Deposits</dt>
-            <dd className="text-right font-semibold">
-              <Money minor={t.deposits_minor} currency={t.currency} />
-            </dd>
-            <dt className="text-muted-foreground">of which joint</dt>
-            <dd className="text-right">
-              <Money minor={t.deposits_joint_minor} currency={t.currency} />
-            </dd>
-            <dt className="text-muted-foreground">Loans outstanding</dt>
-            <dd className="text-right">
-              <Money minor={t.loans_outstanding_minor} currency={t.currency} />
-            </dd>
-            <dt className="text-muted-foreground">Card balances</dt>
-            <dd className="text-right">
-              <Money minor={t.card_balances_minor} currency={t.currency} />
-            </dd>
-            <dt className="text-muted-foreground">Investments (cost)</dt>
-            <dd className="text-right">
-              <Money minor={t.investments_cost_minor} currency={t.currency} />
-            </dd>
-            <dt className="text-muted-foreground">Insurance cover</dt>
-            <dd className="text-right text-muted-foreground">
-              <Money minor={t.insurance_cover_minor} currency={t.currency} />
-            </dd>
-          </dl>
-        </div>
-      ))}
+    <div className={cn("stagger grid gap-3", o.totals.length > 1 && "md:grid-cols-2")}>
+      {o.totals.map((t) => {
+        const rows: [string, string, number | null | undefined][] = [
+          ["deposits", "Deposits", t.deposits_minor],
+          ["loans", "Loans outstanding", t.loans_outstanding_minor],
+          ["cards", "Card balances", t.card_balances_minor],
+          ["investments", "Investments (cost)", t.investments_cost_minor],
+          ["insurance", "Insurance cover", t.insurance_cover_minor],
+        ]
+        return (
+          <div key={t.currency} className="card-hover rounded-xl border bg-background/40 p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.currency}</p>
+              <p className="text-xs text-muted-foreground">
+                of which joint <Money minor={t.deposits_joint_minor} currency={t.currency} />
+              </p>
+            </div>
+            <div className="mt-3">
+              <BarList
+                title={`Holdings in ${t.currency}`}
+                bars={rows.map(([key, label, minor]) => ({
+                  key,
+                  label,
+                  value: minor ?? 0,
+                  display: <Money minor={minor} currency={t.currency} />,
+                }))}
+              />
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -208,6 +210,7 @@ export function CustomerOverviewTab() {
           )}
         </Section>
       </div>
+      <RecordCorrections customerId={customerId} />
       <ul className="list-disc pl-5 text-xs text-muted-foreground">
         {o.notes.map((n) => (
           <li key={n}>{n}</li>

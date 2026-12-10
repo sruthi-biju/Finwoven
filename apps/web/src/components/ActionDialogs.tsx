@@ -35,7 +35,7 @@ export function FormDialog({
       ref={ref}
       onClose={onClose}
       aria-labelledby={id}
-      className="m-auto w-full max-w-lg rounded-xl border bg-card p-0 text-card-foreground backdrop:bg-black/50"
+      className="m-auto w-full max-w-lg rounded-2xl border bg-card p-0 text-card-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:animate-fade-up"
     >
       <div className="flex items-center justify-between border-b px-5 py-3">
         <h2 id={id} className="font-semibold">

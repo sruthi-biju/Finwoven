@@ -121,6 +121,31 @@ function Pill({ children }: { children: ReactNode }) {
   )
 }
 
+function FloatingChip({
+  className,
+  icon: Icon,
+  text,
+}: {
+  className?: string
+  icon: ComponentType<{ className?: string }>
+  text: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "animate-float absolute z-10 hidden items-center gap-2 rounded-full border bg-card/90 px-3 py-1.5 text-xs font-medium shadow-lg backdrop-blur sm:inline-flex",
+        className,
+      )}
+    >
+      <span className="bg-brand grid size-5 place-items-center rounded-full text-white">
+        <Icon className="size-3" />
+      </span>
+      {text}
+    </span>
+  )
+}
+
 /** Abstract product picture drawn with CSS. It shows layout only: no names, figures or results. */
 function ProductIllustration() {
   const node = "absolute rounded-full ring-4 ring-card"
@@ -166,7 +191,7 @@ function ProductIllustration() {
                   <line x1="60" y1="118" x2="30" y2="75" />
                 </g>
               </svg>
-              <span className={cn(node, "bg-brand top-[42%] left-[46%] size-6")} />
+              <span className={cn(node, "bg-brand animate-pulse-ring top-[42%] left-[46%] size-6")} />
               <span className={cn(node, "top-[20%] left-[21%] size-3.5 bg-info")} />
               <span className={cn(node, "top-[18%] left-[76%] size-3.5 bg-success")} />
               <span className={cn(node, "top-[70%] left-[18%] size-3.5 bg-warning")} />
@@ -198,7 +223,7 @@ export function HomePage() {
           aria-labelledby="hero-title"
           className="mx-auto grid max-w-[75rem] items-center gap-12 px-4 pt-10 pb-20 md:px-6 lg:grid-cols-12 lg:pt-16"
         >
-          <div className="lg:col-span-6">
+          <div className="stagger lg:col-span-6">
             <div className="flex flex-wrap gap-2">
               <Pill>
                 <span aria-hidden className="size-1.5 rounded-full bg-success" />
@@ -240,7 +265,10 @@ export function HomePage() {
               A research prototype running on generated data. Nothing here is financial advice.
             </p>
           </div>
-          <div className="lg:col-span-6">
+          <div className="animate-fade-up relative lg:col-span-6 [animation-delay:150ms]">
+            <FloatingChip className="-top-4 left-6 [animation-delay:0s]" icon={ShieldCheck} text="Scope checked" />
+            <FloatingChip className="top-1/3 -right-3 [animation-delay:1.5s]" icon={Network} text="Living graph" />
+            <FloatingChip className="-bottom-2 left-1/4 [animation-delay:3s]" icon={BookOpenCheck} text="Evidence cited" />
             <ProductIllustration />
           </div>
         </section>
@@ -254,9 +282,9 @@ export function HomePage() {
           <h2 id="features-title" className="mt-2 max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
             One workspace for the whole customer relationship
           </h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="stagger mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body, tag }) => (
-              <div key={title} className="rounded-2xl border bg-card p-6 shadow-card">
+              <div key={title} className="card-hover rounded-2xl border bg-card p-6 shadow-card">
                 <div className="flex items-center justify-between">
                   <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-primary/12 text-primary">
                     <Icon className="size-5" />
@@ -280,7 +308,7 @@ export function HomePage() {
               <h2 id="how-title" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
                 From scattered records to a reviewed next step
               </h2>
-              <ol className="mt-10 grid gap-6 md:grid-cols-3">
+              <ol className="stagger mt-10 grid gap-6 md:grid-cols-3">
                 {STEPS.map(({ icon: Icon, title, body }, i) => (
                   <li key={title} className="rounded-2xl border bg-background/70 p-6 backdrop-blur">
                     <div className="flex items-center gap-3">
@@ -314,9 +342,9 @@ export function HomePage() {
                 deterministic rules. Regulated recommendations need a human reviewer.
               </p>
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:col-span-7">
+            <ul className="stagger grid gap-3 sm:grid-cols-2 lg:col-span-7">
               {GOVERNANCE.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="flex gap-4 rounded-2xl border bg-card p-5 shadow-card">
+                <li key={title} className="card-hover flex gap-4 rounded-2xl border bg-card p-5 shadow-card">
                   <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
                   <div>
                     <p className="font-medium">{title}</p>

@@ -1,5 +1,6 @@
 import { Link } from "react-router"
 
+import { Donut } from "../components/charts"
 import { CustomerTable } from "../components/CustomerTable"
 import { EmptyState, ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
 import { Button } from "../components/ui/button"
@@ -51,7 +52,7 @@ export function PortfolioPage() {
                 </Button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4 lg:col-span-7">
+            <div className="stagger grid grid-cols-2 gap-4 lg:col-span-7">
               <StatCard label="Customers" value={p.customers} hint="in your scope today" />
               <StatCard
                 label="Attention"
@@ -73,26 +74,49 @@ export function PortfolioPage() {
               />
             </div>
           </div>
-          <Section
-            title="Who needs you first"
-            description="Customers with service actions, highest attention first."
-            actions={
-              <Button asChild variant="outline" size="sm">
-                <Link to="/customers?sort=attention">All customers</Link>
-              </Button>
-            }
-          >
-            {focus.isError && <ErrorState message={focus.error.message} />}
-            {focus.isPending && <LoadingBlock label="Loading customers" />}
-            {focus.data &&
-              (focus.data.items.length ? (
-                <CustomerTable rows={focus.data.items} caption="Customers with service actions" />
-              ) : (
-                <EmptyState title="No service follow-ups today">
-                  No customer in your scope has a service action in their current snapshot.
-                </EmptyState>
-              ))}
-          </Section>
+          <div className="grid gap-6 xl:grid-cols-3">
+            <Section title="Attention mix" description="Latest attention tier of every customer in scope.">
+              <Donut
+                title="Attention mix"
+                centreLabel="customers in scope"
+                total={p.customers}
+                slices={[
+                  { key: "attention", label: "Attention", value: p.attention.attention, tone: "text-destructive" },
+                  { key: "watch", label: "Watch", value: p.attention.watch, tone: "text-warning" },
+                  { key: "unknown", label: "Unknown (missing data)", value: p.attention.unknown, tone: "text-info" },
+                  { key: "none", label: "No flag", value: p.attention.none, tone: "text-success" },
+                  {
+                    key: "not_computed",
+                    label: "Not computed yet",
+                    value: p.attention.not_computed,
+                    tone: "text-muted-foreground/60",
+                  },
+                ]}
+              />
+            </Section>
+            <div className="min-w-0 xl:col-span-2">
+              <Section
+                title="Who needs you first"
+                description="Customers with service actions, highest attention first."
+                actions={
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/customers?sort=attention">All customers</Link>
+                  </Button>
+                }
+              >
+                {focus.isError && <ErrorState message={focus.error.message} />}
+                {focus.isPending && <LoadingBlock label="Loading customers" />}
+                {focus.data &&
+                  (focus.data.items.length ? (
+                    <CustomerTable rows={focus.data.items} caption="Customers with service actions" />
+                  ) : (
+                    <EmptyState title="No service follow-ups today">
+                      No customer in your scope has a service action in their current snapshot.
+                    </EmptyState>
+                  ))}
+              </Section>
+            </div>
+          </div>
           <p className="text-xs text-muted-foreground">
             {p.note} Snapshots computed between {formatDateTime(p.oldest_snapshot_at)} and{" "}
             {formatDateTime(p.newest_snapshot_at)}

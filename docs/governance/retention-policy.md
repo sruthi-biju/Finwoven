@@ -59,6 +59,7 @@ Kept, including after an erasure.
 | `erasure_request` | Who asked for an erasure, who decided, and row counts. |
 | `identity_case_record` | Decisions on identity cases. |
 | `llm_usage` | Model calls: tokens and cost only, no prompt or answer text. |
+| `record_correction` | Correction requests for bank records: who asked, who decided, what changed. |
 
 ## erase_on_request
 
