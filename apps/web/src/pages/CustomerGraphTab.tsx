@@ -365,12 +365,12 @@ export function CustomerGraphTab() {
         {compare.isError && <p className="mt-3 text-sm text-destructive">{compare.error.message}</p>}
       </Section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.42fr)] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <Section
           title="Relationship graph"
           description={`${String(g.nodes.length)} nodes, ${String(g.edges.length)} relationships${g.truncated ? " (more exist than shown: use the table filters or a narrower date)" : ""}`}
           actions={
-            <div role="radiogroup" aria-label="Lens" className="inline-flex rounded-lg border p-0.5">
+            <div role="radiogroup" aria-label="Lens" className="flex flex-wrap rounded-lg border bg-card p-0.5">
               {LENSES.filter((l) => l.id !== "wealth" || wealthOn).map((l) => (
                 <button
                   key={l.id}
@@ -380,8 +380,8 @@ export function CustomerGraphTab() {
                   title={l.description}
                   onClick={() => { setLens(l.id) }}
                   className={cn(
-                    "rounded-md px-2.5 py-1 text-xs font-medium",
-                    lens === l.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                    "rounded-md px-2.5 py-1.5 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring",
+                    lens === l.id ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {l.label}
@@ -412,7 +412,7 @@ export function CustomerGraphTab() {
             )}
           </div>
         </Section>
-        <Section title={diff ? "Changes" : "Details"}>
+        <Section title={diff ? "Changes" : "Details"} description={diff ? undefined : "Evidence for the selected relationship."}>
           {diff ? (
             <DiffList diff={diff} graph={g} />
           ) : (
@@ -429,7 +429,8 @@ export function CustomerGraphTab() {
           selected={selected}
           onSelect={(id) => {
             setSelected(id)
-            document.getElementById("section-relationship-graph")?.scrollIntoView({ behavior: "smooth", block: "start" })
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            document.getElementById("section-relationship-graph")?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block: "start" })
           }}
           caption="Synthetic customer, holdings, complaints, profile facts, relationship manager and related parties, from the living graph."
         />

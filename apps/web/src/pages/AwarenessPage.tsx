@@ -1,7 +1,8 @@
 import { Info } from "lucide-react"
 
+import { BarList } from "../components/charts"
 import { ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableRow } from "../components/ui/table"
 import { CHOICE_LABEL, cell, hidden, scoreText, useAwareness } from "../lib/education"
 import { useAuth } from "../lib/auth"
 import { humanize } from "../lib/format"
@@ -31,6 +32,11 @@ export function AwarenessPage() {
   const k = r.knowledge
   const ic = r.informed_choice
   const min = r.min_cell
+  const knowledge = [
+    { key: "before", label: "Average before", value: k.mean_pre_points },
+    { key: "after", label: "Average after", value: k.mean_post_points },
+  ]
+  const hasKnowledge = knowledge.some((item) => item.value !== null)
   return (
     <div className="grid gap-5">
       <PageHeader
@@ -55,11 +61,24 @@ export function AwarenessPage() {
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Section title="Knowledge before and after" description="100 x correct / answered on equivalent illustrative forms. Only customers with both checks count; skipped questions are not scored as wrong.">
+          {hasKnowledge && (
+            <div className="mb-3 rounded-xl border bg-background/55 p-3">
+              <BarList
+                title="Average knowledge score out of 100"
+                maximum={100}
+                bars={knowledge.map(({ key, label, value }) => ({
+                  key, label, value: value === null ? null : Number(value),
+                  display: value === null ? "Hidden" : `${value} / 100`,
+                }))}
+              />
+            </div>
+          )}
           <Table aria-label="Knowledge before and after">
             <TableBody>
               <TableRow><TableHead scope="row">Customers with both checks</TableHead><TableCell className="tabular">{cell(k.paired_n, min)}</TableCell></TableRow>
-              <TableRow><TableHead scope="row">Average before</TableHead><TableCell className="tabular">{hidden(k.mean_pre_points)}</TableCell></TableRow>
-              <TableRow><TableHead scope="row">Average after</TableHead><TableCell className="tabular">{hidden(k.mean_post_points)}</TableCell></TableRow>
+              {!hasKnowledge && knowledge.map(({ key, label, value }) => (
+                <TableRow key={key}><TableHead scope="row">{label}</TableHead><TableCell className="tabular">{hidden(value)}</TableCell></TableRow>
+              ))}
               <TableRow><TableHead scope="row">Average change (points)</TableHead><TableCell className="tabular font-medium">{hidden(k.mean_gain_points)}</TableCell></TableRow>
               <TableRow><TableHead scope="row">Before only (no later check)</TableHead><TableCell className="tabular">{cell(k.pre_only, min)}</TableCell></TableRow>
               <TableRow><TableHead scope="row">After only</TableHead><TableCell className="tabular">{cell(k.post_only, min)}</TableCell></TableRow>
@@ -68,16 +87,9 @@ export function AwarenessPage() {
           </Table>
         </Section>
         <Section title="Choices recorded" description="Latest documented voluntary choice per customer who took part. There is no target to increase investment.">
-          <Table aria-label="Choices recorded">
-            <TableHeader>
-              <TableRow><TableHead>Choice</TableHead><TableHead>Customers</TableHead></TableRow>
-            </TableHeader>
-            <TableBody>
-              {Object.entries(ic.choice_mix).map(([choice, n]) => (
-                <TableRow key={choice}><TableCell>{CHOICE_LABEL[choice] ?? humanize(choice)}</TableCell><TableCell className="tabular">{cell(n, min)}</TableCell></TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <BarList title="Customers by recorded choice" bars={Object.entries(ic.choice_mix).map(([choice, value]) => ({
+            key: choice, label: CHOICE_LABEL[choice] ?? humanize(choice), value, display: cell(value, min),
+          }))} />
         </Section>
       </div>
       <Section
@@ -97,16 +109,9 @@ export function AwarenessPage() {
       </Section>
       <Section title="Sector interest: first answer to latest" description="Counts of how customers' stated interest moved. Stated interest is not suitability or intent to buy.">
         {Object.keys(r.interest_transitions).length ? (
-          <Table aria-label="Sector interest transitions">
-            <TableHeader>
-              <TableRow><TableHead>Change</TableHead><TableHead>Customer-sector pairs</TableHead></TableRow>
-            </TableHeader>
-            <TableBody>
-              {Object.entries(r.interest_transitions).map(([t, n]) => (
-                <TableRow key={t}><TableCell>{transitionText(t)}</TableCell><TableCell className="tabular">{cell(n, min)}</TableCell></TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <BarList title="Customer-sector pairs by change in interest" bars={Object.entries(r.interest_transitions).map(([key, value]) => ({
+            key, label: transitionText(key), value, display: cell(value, min),
+          }))} />
         ) : (
           <p className="text-sm text-muted-foreground">No interest recorded.</p>
         )}

@@ -1,20 +1,21 @@
 import cytoscape from "cytoscape"
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { KIND_META, type CyElement } from "../lib/graph"
 import type { Theme } from "../lib/theme"
 import { Button } from "./ui/button"
 
 const PALETTE = {
-  light: { text: "#1d2140", halo: "#ffffff", edge: "#b8bdd3", ended: "#d5d9e6", select: "#4a52d6", added: "#1d7a4f", changed: "#a76208", focus: "#b8691f" },
-  dark: { text: "#e8e9f7", halo: "#191d33", edge: "#454c70", ended: "#323853", select: "#a9b3ff", added: "#6fd3a0", changed: "#f2b866", focus: "#f2b866" },
+  light: { text: "#142b22", halo: "#f8fdf9", edge: "#88a99a", ended: "#a9bfb6", select: "#0b7751", added: "#26865a", changed: "#a76208", focus: "#b8691f" },
+  dark: { text: "#edf9f2", halo: "#14241d", edge: "#547467", ended: "#476458", select: "#86f8c3", added: "#6fd3a0", changed: "#f2b866", focus: "#f2b866" },
 }
 
 /** Cytoscape draws to canvas; styles go through its own API (no inline style markup), so the
  * strict CSP holds. The table next to it is the accessible equivalent. */
 function stylesheet(theme: Theme): cytoscape.StylesheetJson {
   const p = PALETTE[theme]
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   return [
     {
       selector: "node",
@@ -35,14 +36,17 @@ function stylesheet(theme: Theme): cytoscape.StylesheetJson {
         "border-width": 2,
         "border-color": p.halo,
         "transition-property": "opacity",
-        "transition-duration": 150,
+        "transition-duration": reducedMotion ? 0 : 150,
       },
     },
     ...Object.entries(KIND_META).map(([kind, m]) => ({
       selector: `node[kind = "${kind}"]`,
       style: { "background-color": m[theme], shape: m.shape },
     })),
-    { selector: 'node[kind = "customer"]', style: { width: 44, height: 44, "font-size": 13, "font-weight": 700 } },
+    { selector: 'node[kind = "customer"]', style: {
+      width: 48, height: 48, "font-size": 13, "font-weight": 700,
+      "underlay-color": p.select, "underlay-opacity": 0.23, "underlay-padding": 10, "underlay-shape": "ellipse",
+    } },
     // Labels sit on the outside of each ring, away from the edges into the centre.
     { selector: 'node[lp = "right"]', style: { "text-halign": "right", "text-valign": "center", "text-margin-x": 6 } },
     { selector: 'node[lp = "left"]', style: { "text-halign": "left", "text-valign": "center", "text-margin-x": -6 } },
@@ -94,6 +98,7 @@ export interface CanvasProps {
 export function CustomerGraphCanvas({ elements, label, theme, selected, onSelect, focus, added, changed }: CanvasProps) {
   const container = useRef<HTMLDivElement>(null)
   const cyRef = useRef<cytoscape.Core | null>(null)
+  const [zoomLevel, setZoomLevel] = useState(100)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
 
@@ -124,6 +129,9 @@ export function CustomerGraphCanvas({ elements, label, theme, selected, onSelect
     cy.fit(undefined, 48)
     if (cy.zoom() > 1.4) cy.zoom({ level: 1.4, position: cy.nodes('[kind = "customer"]').first().position() })
     cy.center()
+    const reportZoom = () => { setZoomLevel(Math.round(cy.zoom() * 100)) }
+    cy.on("zoom", reportZoom)
+    reportZoom()
     cy.on("tap", "node", (evt) => {
       const target = evt.target as cytoscape.NodeSingular
       onSelectRef.current(target.id())
@@ -178,16 +186,17 @@ export function CustomerGraphCanvas({ elements, label, theme, selected, onSelect
         role="img"
         aria-label={label}
         data-testid="graph-canvas"
-        className="h-[30rem] w-full rounded-xl bg-surface-2/50"
+        className="fw-graph h-80 w-full rounded-xl border bg-background/70 sm:h-[29rem]"
       />
-      <div className="absolute right-2 top-2 flex flex-col gap-1">
-        <Button size="icon-sm" variant="outline" aria-label="Zoom in" onClick={() => { zoom(1.25) }}>
-          <ZoomIn className="size-4" />
-        </Button>
-        <Button size="icon-sm" variant="outline" aria-label="Zoom out" onClick={() => { zoom(0.8) }}>
+      <div className="absolute top-2 right-2 flex items-center gap-0.5 rounded-xl border bg-card/95 p-1 shadow-card">
+        <Button size="icon-sm" variant="ghost" aria-label="Zoom out" onClick={() => { zoom(0.8) }}>
           <ZoomOut className="size-4" />
         </Button>
-        <Button size="icon-sm" variant="outline" aria-label="Fit graph to view" onClick={() => cyRef.current?.fit(undefined, 48)}>
+        <output aria-label="Zoom level" className="tabular min-w-10 text-center text-xs font-semibold">{zoomLevel}%</output>
+        <Button size="icon-sm" variant="ghost" aria-label="Zoom in" onClick={() => { zoom(1.25) }}>
+          <ZoomIn className="size-4" />
+        </Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Fit graph to view" onClick={() => cyRef.current?.fit(undefined, 48)}>
           <Maximize2 className="size-4" />
         </Button>
       </div>

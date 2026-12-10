@@ -113,7 +113,7 @@ function factValue(f: WealthProfile["facts"][number]): string {
 
 function Axis({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border p-3">
+    <div className="fw-panel rounded-xl border bg-card p-4 shadow-card">
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</p>
       <div className="mt-1.5 text-sm">{children}</div>
     </div>

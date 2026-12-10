@@ -1,0 +1,25 @@
+@font-face{font-family:Inter;src:url(../fonts/Inter_400Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(../fonts/Inter_700Bold.ttf);font-weight:700;font-display:swap}
+:root{--ink:#07191b;--muted:#526463;--surface:#fff;--canvas:#f7f9f9;--edge:#dce4e2;--primary:#006042;--hover:#004b36;--mint:#cbf9e3;--amber:#ffedbe;--warning:#744400;--danger:#b42318;--radius:14px;--gap:20px;--rail:232px;--bar:72px;--motion:180ms ease-out}
+.fw{font:400 15px/1.5 Inter,sans-serif;color:var(--ink);background:var(--canvas);font-variant-numeric:tabular-nums}
+.fw *{box-sizing:border-box}
+.fw h1,.fw h2{letter-spacing:-.04em;line-height:1.15}
+.fw-card{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:22px;box-shadow:0 2px 6px #002c1807}
+.fw-btn,.fw-field{font:inherit;border:1px solid var(--edge);border-radius:9px;background:white;color:var(--ink);padding:10px 16px;min-height:44px;transition:background var(--motion)}
+.fw-btn{cursor:pointer;font-weight:700}
+.fw-btn:hover,.fw-active{background:var(--mint)}
+.fw-primary{background:var(--primary);color:white;border-color:transparent}
+.fw-primary:hover{background:var(--hover)}
+.fw-btn:disabled{background:#e9edec;color:#596260;cursor:default}
+.fw :focus-visible{outline:3px solid #00855b;outline-offset:3px}
+.fw-pill{display:inline-block;border-radius:30px;padding:4px 10px;background:var(--mint);color:var(--hover);font-size:13px}
+.fw-warn{background:var(--amber);color:var(--warning)}
+.fw-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.fw-hero{background:#002e24 url(../art/hero.webp) center/cover;color:white;padding:7%}
+.fw-login{background:#002e24 url(../art/login.webp) center/cover}
+.fw-grid{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+.fw-table{width:100%;border-collapse:collapse;text-align:left}
+.fw-table :is(td,th){padding:14px;border-bottom:1px solid var(--edge)}
+.fw-table tbody tr:hover{background:#effbf5}
+@media(max-width:760px){:root{--rail:0px;--gap:12px;--bar:56px}.fw-hero{background-position:left}.fw-card{padding:16px}}
+@media(prefers-reduced-motion:reduce){.fw *{animation:none!important;transition:none!important}}

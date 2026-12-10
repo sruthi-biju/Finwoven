@@ -1,31 +1,30 @@
-import { ArrowRight, LogIn } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router"
 
 import { useAuth } from "../lib/auth"
-import { BrandMark, ThemeSwitch } from "./Layout"
+import { Brand } from "./Brand"
+import { ThemeSwitch } from "./Layout"
 import { Button } from "./ui/button"
 
 /** Top bar of the public pages: brand, pill section nav (home only), theme switch, Log in. */
 export function PublicHeader({ sections = true }: { sections?: boolean }) {
   const { user } = useAuth()
   return (
-    <header className="relative z-10 mx-auto flex w-full max-w-[75rem] items-center gap-4 px-4 py-5 md:px-6">
+    <header className="relative z-10 mx-auto flex min-h-18 w-full max-w-[88rem] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
       <Link
         to="/"
         className="flex items-center gap-2.5 rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <BrandMark />
-        <span className="text-[1.0625rem] font-semibold tracking-tight">Finwoven</span>
+        <Brand />
       </Link>
       {sections && (
         <nav
           aria-label="Home sections"
-          className="mx-auto hidden items-center gap-1 rounded-full border bg-card/70 p-1 text-sm shadow-card backdrop-blur md:flex"
+          className="ml-auto hidden items-center gap-1 rounded-full border bg-card/85 p-1 text-sm shadow-card md:flex"
         >
           {[
-            ["#features", "Features"],
-            ["#how", "How it works"],
-            ["#governance", "Governance"],
+            ["#features", "Platform"],
+            ["#governance", "Security"],
           ].map(([href, label]) => (
             <a
               key={href}
@@ -37,19 +36,18 @@ export function PublicHeader({ sections = true }: { sections?: boolean }) {
           ))}
         </nav>
       )}
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-2">
         <ThemeSwitch />
         {user ? (
           <Button asChild size="sm">
             <Link to="/app">
               Open workspace
-              <ArrowRight />
+              <ArrowUpRight />
             </Link>
           </Button>
         ) : sections ? (
-          <Button asChild size="sm" variant="outline">
+          <Button asChild size="sm">
             <Link to="/login">
-              <LogIn />
               Log in
             </Link>
           </Button>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { Activity, CircleAlert, Database, GitBranch, Zap } from "lucide-react"
 
 import { healthLive, healthReady, type DependencyStatus, type PipelineHealth } from "../client"
 import { ErrorState, LoadingBlock, PageHeader, Section, StatCard } from "../components/common"
@@ -30,15 +31,16 @@ function Pipeline() {
   return (
     <Section title="Pipeline" description={PIPELINE_LABEL[p.status]}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="pipeline-health" data-status={p.status}>
-        <StatCard label="Pending events" value={p.pending_events} hint={`Oldest ${seconds(p.oldest_pending_seconds)}`} tone={tone} />
-        <StatCard label="Quarantined" value={p.quarantined_events} hint="Events that failed and need an operator" tone={p.quarantined_events > 0 ? "attention" : "success"} />
+        <StatCard label="Pending events" value={p.pending_events} hint={`Oldest ${seconds(p.oldest_pending_seconds)}`} tone={tone} icon={Zap} />
+        <StatCard label="Quarantined" value={p.quarantined_events} hint="Events that failed and need an operator" tone={p.quarantined_events > 0 ? "attention" : "success"} icon={CircleAlert} />
         <StatCard
           label="Projection lag p50 / p95"
           value={`${seconds(p.projection_lag.p50_seconds)} / ${seconds(p.projection_lag.p95_seconds)}`}
           hint={`Last ${String(p.projection_lag.window_events)} applied events`}
           tone="info"
+          icon={Activity}
         />
-        <StatCard label="Identity cases waiting" value={p.identity_cases_waiting} hint="Open, or approved and not yet applied" />
+        <StatCard label="Identity cases waiting" value={p.identity_cases_waiting} hint="Open, or approved and not yet applied" icon={GitBranch} />
       </div>
       <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted-foreground">Worker</dt>
@@ -77,11 +79,18 @@ export function HealthPage() {
   return (
     <div className="grid gap-6">
       <PageHeader id="health-title" title="System health" description="Local services this instance depends on. Refreshes every 15 seconds." />
-      <Section title="Services" description={undefined} actions={<span data-testid="health-state" data-state={state} className="text-sm font-medium">{HEALTH_LABEL[state]}</span>}>
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Dependencies">
+      <Section
+        title="Services"
+        actions={<Badge data-testid="health-state" data-state={state} variant="outline" className="border-primary/20 bg-accent/45 text-accent-foreground">{HEALTH_LABEL[state]}</Badge>}
+      >
+        {ready.isPending && <LoadingBlock label="Loading services" rows={2} />}
+        <ul className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Dependencies">
           {(ready.data?.checks ?? []).map((c) => (
-            <li key={c.name} className="flex items-center justify-between rounded-lg border px-3 py-2">
-              <span className="text-sm">{c.name}</span>
+            <li key={c.name} className="flex items-center gap-3 rounded-xl border bg-background/70 px-4 py-3">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary">
+                {c.name.toLowerCase().includes("neo4j") ? <GitBranch className="size-4" /> : <Database className="size-4" />}
+              </span>
+              <span className="flex-1 text-sm font-semibold">{c.name}</span>
               <Badge variant="outline" className={c.ok ? "border-success/40 text-success" : "border-destructive/40 text-destructive"}>
                 {c.ok ? "Up" : "Down"}
               </Badge>

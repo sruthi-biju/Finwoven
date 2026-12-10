@@ -1,11 +1,13 @@
-import { CircleCheck, CircleX } from "lucide-react"
+import { ArrowUpRight, CircleCheck, CircleX, Landmark } from "lucide-react"
 import type { ReactNode } from "react"
+import { Link } from "react-router"
 
 import type { Overview } from "../client"
 import { BarList } from "../components/charts"
 import { EmptyState, Section } from "../components/common"
 import { RecordCorrections } from "../components/RecordCorrections"
 import { Badge } from "../components/ui/badge"
+import { Button } from "../components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table"
 import { formatDate, formatMoney, humanize } from "../lib/format"
 import { useOverview } from "../lib/queries"
@@ -54,9 +56,14 @@ function Totals({ o }: { o: Overview }) {
           ["insurance", "Insurance cover", t.insurance_cover_minor],
         ]
         return (
-          <div key={t.currency} className="card-hover rounded-xl border bg-background/40 p-4">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.currency}</p>
+          <div key={t.currency} className="rounded-xl border bg-background/60 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                  <Landmark aria-hidden className="size-4 text-primary" /> Deposits · {t.currency}
+                </p>
+                <p className="mt-1.5 text-2xl font-semibold tracking-tight"><Money minor={t.deposits_minor} currency={t.currency} /></p>
+              </div>
               <p className="text-xs text-muted-foreground">
                 of which joint <Money minor={t.deposits_joint_minor} currency={t.currency} />
               </p>
@@ -87,14 +94,18 @@ export function CustomerOverviewTab() {
     <div className="grid gap-5">
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Section title="Totals by currency" description={`Held on ${formatDate(o.as_of)}; nothing is added across currencies.`}>
+          <Section
+            title="Totals by currency"
+            description={`Balances on ${formatDate(o.as_of)}. Each currency is shown separately.`}
+            actions={<Button asChild size="sm" variant="outline"><Link to="../graph">View graph <ArrowUpRight /></Link></Button>}
+          >
             <Totals o={o} />
           </Section>
         </div>
         <Section title="Data freshness and checks">
-          <ul className="grid gap-2 text-sm">
+          <ul className="grid divide-y text-sm">
             {o.freshness.map((f) => (
-              <li key={f.source} className="flex items-center justify-between gap-2">
+              <li key={f.source} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>{humanize(f.source)}</span>
                 <span className="flex items-center gap-2">
                   <span className="text-muted-foreground">{formatDate(f.latest)}</span>
