@@ -1,4 +1,4 @@
-import { CalendarCheck, Download, RefreshCw, Target } from "lucide-react"
+import { Archive, CalendarCheck, CircleCheck, Clock3, Coins, Download, Inbox, Landmark, RefreshCw, Target, WalletCards } from "lucide-react"
 import { useState } from "react"
 
 import type { CaseCloseIn, Tracking, TrackingCaseOut } from "../client"
@@ -198,9 +198,9 @@ function Portfolio({ view }: { view: Tracking }) {
   return (
     <div className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Tracked value" value={formatMoney(view.totals.value_minor, view.currency)} hint={caveat ?? "All holdings priced"} tone={caveat ? "warning" : "default"} />
-        <StatCard label="Cost" value={formatMoney(view.totals.cost_minor, view.currency)} />
-        <StatCard label="Income received" value={formatMoney(view.income_total_minor, view.currency)} hint={`${String(view.income.length)} payments`} />
+        <StatCard label="Tracked value" value={formatMoney(view.totals.value_minor, view.currency)} hint={caveat ?? "All holdings priced"} tone={caveat ? "warning" : "default"} icon={WalletCards} />
+        <StatCard label="Cost" value={formatMoney(view.totals.cost_minor, view.currency)} icon={Landmark} />
+        <StatCard label="Income received" value={formatMoney(view.income_total_minor, view.currency)} hint={`${String(view.income.length)} payments`} icon={Coins} />
       </div>
       {view.positions.length === 0 ? (
         <EmptyState title="No holdings">No broker coverage or no trades received yet.</EmptyState>
@@ -459,10 +459,10 @@ export function TrackingHealthCard({ enabled }: { enabled: boolean }) {
   return (
     <Section title="Tracking health" description={h.note}>
       <div className="grid gap-3 sm:grid-cols-4">
-        <StatCard label="Open review cases" value={h.open_total} />
-        <StatCard label="Closed in 30 days" value={h.closed_last_30_days} hint={`${String(h.no_action_last_30_days)} no action`} />
-        <StatCard label="Stale prices" value={h.stale_price_instruments} tone={h.stale_price_instruments > 0 ? "warning" : "default"} />
-        <StatCard label="Quarantined deliveries" value={h.quarantined_deliveries_last_30_days} />
+        <StatCard label="Open review cases" value={h.open_total} icon={Inbox} />
+        <StatCard label="Closed in 30 days" value={h.closed_last_30_days} hint={`${String(h.no_action_last_30_days)} no action`} icon={CircleCheck} />
+        <StatCard label="Stale prices" value={h.stale_price_instruments} tone={h.stale_price_instruments > 0 ? "warning" : "default"} icon={Clock3} />
+        <StatCard label="Quarantined deliveries" value={h.quarantined_deliveries_last_30_days} icon={Archive} />
       </div>
     </Section>
   )
